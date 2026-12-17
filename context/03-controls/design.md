@@ -15,3 +15,6 @@
 | Q040 | Distinct controller UI | C/P | Accept input-specific layout, possibly fixed input mode per session. Switching input mid-session unclear; test. |
 
 R: controller-first interaction test from initial prototype, shared action API and inventory data. Support D-pad focus, shoulder-tab navigation, one press transfer, instant close; do not make controller imitate a mouse. Offer a manual input mode selector and test hot-switching before enforcing a session lock. Essential actions should never require a pointer.
+
+## Revision 2026-12-17
+Owner: detailed control layouts can be finalized later. Controller inclusion remains a core constraint from previous decisions; implement semantic input actions, basic controller smoke tests and focus-friendly UI structure early, defer button mapping, radial-wheel specifics, and platform-specific polish. Do not equate delaying mapping decisions with dropping controller support.

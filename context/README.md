@@ -1,6 +1,6 @@
 # Living design context
 
-Baseline: 2026-12-17. Origin: Hugues's detailed response to the original 220-question design questionnaire, preceded by research discussions. Each topic contains a numbered question/answer ledger. The wording is condensed while retaining intent; unanswered or ambiguous questions are marked rather than invented. New clarifications append to the change log.
+Baseline: 2026-12-17. Origin: Hugues's detailed response to the original 220-question design questionnaire, preceded by research discussions. Each topic contains a numbered question/answer ledger; Q001–Q220 is the original baseline and Q221+ append new questions. The wording is condensed while retaining intent; unanswered or ambiguous questions are marked rather than invented. New clarifications append to the change log.
 
 ## Status vocabulary
 - **C** confirmed owner direction; exact tuning may still require testing.
@@ -15,7 +15,7 @@ Do not collapse these into one status; a question may include a confirmed part a
 | Vision | Cross-cutting | [Vision](00-foundation/vision.md) |
 | Geography and atmosphere | Q001–012 | [World](01-world/design.md) |
 | Geography R&D | R&D | [Geodata](01-world/geodata-feasibility.md) |
-| Tablet / menus | Q013–028 | [Interface](02-interface/design.md) |
+| Tablet / menus | Q013–028, Q221 | [Interface](02-interface/design.md) |
 | Controller | Q029–040 | [Controls](03-controls/design.md) |
 | Lighting / stealth | Q041–056 | [Stealth](04-stealth/design.md) |
 | Movement | Q057–068 | [Movement](05-movement/design.md) |
@@ -29,7 +29,7 @@ Do not collapse these into one status; a question may include a confirmed part a
 | Solo progression | Q179–191 | [Single-player](13-singleplayer/design.md) |
 | Multiplayer | Q192–207 | [Multiplayer](14-multiplayer/design.md) |
 | Technical ambition | Q208–220 | [Technical](15-technical/design.md) |
-| Research | R&D | [Repository leads](15-technical/research.md) |
+| Research | R&D | [Repository leads](15-technical/research.md), [animation, characters and geodata](15-technical/animation-and-geodata.md) |
 
 ## Update protocol
 1. Add owner input to the matching question(s); create a new ID only for new questions.

@@ -25,3 +25,6 @@ Earlier repository discovery and recommendations are candidates, not compiled/ve
 
 ## License policy
 Public source is not automatically reusable; GPL/AGPL/CC BY-SA and engine EULA compatibility need separate review. Preserve notices, record exact commit and asset source/license and distinguish official sample license from permissive open source. No acquired repositories, engine, code or benchmarks at this baseline. Any prior dates/version claims must be checked before installation. Read applicable toolchain/asset terms and IGN/OSM licenses. 
+
+## 2026-12-17 focused follow-up
+See [animation, character and real-world map production](animation-and-geodata.md). Strongest new leads: native Unreal first-person renderer + official template; MPFB and free animation datasets; Rust Arnis as world-compiler reference; OSM2World for geometry export; Montréal city-published textured models and CityGML tooling. Individual asset and source code licenses differ. The tiny TrueFirstPersonPerspectivePlugin uses GPL-3.0 and ships no animations: reference only, not a dependency.

@@ -1,6 +1,6 @@
-# Decision register (v0.1)
+# Decision register (v0.2)
 
-Owner decisions summarized from the questionnaire on 2026-12-17. All 220 question IDs are recorded one time in the topic files linked from [context index](README.md); see those rows for conditional/deferred details. Status meanings in index. Record changes with date, old/new position and owner vs recommendation in CHANGELOG.md. These cross-topic D IDs are stable; add new IDs rather than recycling them.
+Owner decisions summarized from the questionnaire on 2026-12-17. The original 220 question IDs are recorded one time in the topic files linked from [context index](README.md); see those rows for conditional/deferred details. Status meanings in index. Record changes with date, old/new position and owner vs recommendation in CHANGELOG.md. These cross-topic D IDs are stable; add new IDs rather than recycling them.
 
 | ID | Status | Decision / source | Milestone |
 |---|---|---|---|
@@ -13,7 +13,7 @@ Owner decisions summarized from the questionnaire on 2026-12-17. All 220 questio
 | D-007 | C | Persistent world state and meaningful changes; Q076, Q090, Q116–130 | M2–M6 |
 | D-008 | C | Realistic fictional combat, selected destructible material interactions; no arcade hit/kill markers; Q069–082 | M4 |
 | D-009 | C | Vehicle cargo, fuel/energy economy and quiet mobility; Q098–115 | M5 |
-| D-010 | P | Marseille–Aix–Cassis inspired geography; actual region, scale and exact boundary not chosen; Q001–012 | M0–M1 |
+| D-010 | C/P | Gémenos–Sainte-Baume approved as initial pilot; larger Marseille region or other world (e.g. Montréal) still conditional; exact polygon not chosen; Q001–012 | M0–M1 |
 | D-011 | C | Collapse ≥1 year prior, mostly intact infrastructure, fear + beauty, environmental storytelling; Q008–012 | M6+ |
 | D-012 | C | Infected hearing/vision, persistent migration, solo human NPCs and multiplayer without human NPCs; Q147–164 | M3/M6 |
 | D-013 | P | Tablet starter/solar and optional upgraded device, paper journal, GPS, glow/stealth; Q013–024 | M2 |
@@ -21,12 +21,16 @@ Owner decisions summarized from the questionnaire on 2026-12-17. All 220 questio
 | D-015 | C/P | Solo saved worlds/reload/sleep; later multiplayer rules distinct; Q133–146, Q165, Q193 | M3/M6 |
 | D-016 | C | Prioritize good FPS and visual realism; PC now, optional console later; Q209–211 | All |
 | D-017 | R | Unreal-first candidate, validate engine/plugin version and costs; M0 evidence before commitment. | M0 |
-| D-018 | R | Multi-scale regional graybox plus Gémenos pilot; exact area requires owner approval and measurements. | M0/M1 |
+| D-018 | C/P | Gémenos pilot accepted by owner on 2026-12-17; multi-scale AOI sizes and exact boundaries remain proposed. | M0/M1 |
 | D-019 | R | 120-minute test day, solo sleep, tunable clock; Q166 remains open. | M3 |
-| D-020 | R | Layered physical inventory and electronic apps; manual explicit tab intent beats context suggestions, optional alternate control layouts without session binding if feasible. | M2 |
+| D-020 | R | Revised: distinct electronic apps but a single canonical physical inventory screen; no layout switch for battery state. Context hints never override explicit action. | M2 |
+| D-021 | C | One inventory interface regardless of power; exact visual presentation may be non-diegetic and is deferred; Q025, Q221. | M2 |
+| D-022 | C | Reusable footprint-scaled building/interior templates with purposeful variation, acceptable repetition; Q007. | M1/M6/M7 |
+| D-023 | C/P | Practical initial survival-game fidelity, later substantially higher visual polish where feasible; avoid AAA-quality requirement for all world assets. Q209/218. | M1/M6/M7 |
+| D-024 | C | Detailed controller button/layout decisions later; preserve input abstraction and basic viability testing from early milestones. | M1/M2 |
 
 ## Open / deferred design queue
-- **Now:** Q001–004 AOI and exact setting; Q013–020 device origin, power fallback, stealth interface; Q029/031/036/040 menu interaction experiments; Q062 interaction cancellation; Q097 weight feel; Q166 time cadence; Q215 tuning approach.
+- **Now:** Q001–004 AOI exact polygon (pilot area accepted; full-world setting open); Q013–020 device origin and stealth interface; Q221 unified inventory presentation; Q029/031/036/040 menu interaction experiments (layout details deferred); Q062 interaction cancellation; Q097 weight feel; Q166 time cadence; Q215 tuning approach.
 - **Prototype tuning:** Q070 loot/firearm availability (fictional balancing), Q078 shared damage, Q098–103 vehicle prevalence and energy, Q119 physical delivery, Q137 medical depth, Q153–155 population policies, Q167 seasons.
 - **Later:** loot respawn/depletion Q086/Q101/Q174; narrative Q179–190, building destruction Q079; NPC factions/companions Q159–164; full multiplayer decisions Q037–039/Q195/Q197/Q203–207; community maps/editor/SDK Q212–216.
 - All unspecified details remain open even if the broad feature is confirmed. No approved engine version, region polygon, map capacity, day-length, weight tuning, release date or monetization.

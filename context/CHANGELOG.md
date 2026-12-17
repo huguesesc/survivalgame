@@ -12,3 +12,11 @@ Template for each subsequent decision update:
 - New position and status (C/P/D/O/R)
 - Rationale/owner wording and affected milestones
 - Evidence or experiment, remaining unknowns
+
+## 2026-12-17 — Owner refinement v0.2
+- D-010/D-018 (Q001–004): prior assistant-proposed Gémenos pilot is now owner accepted; exact AOI and ultimate full world still open. Montréal raised by owner as comparison. The assistant found municipal textured LOD2 and terrain datasets; comparative research added, no switch of pilot.
+- D-020/D-021 (Q025, new Q221): previous proposal allowed a physical gear fallback view differing from the tablet. Owner wants one physical inventory interface in all conditions; accepts some non-diegetic presentation; exact on-screen appearance deferred. Revised recommendation preserves same view when device unpowered.
+- D-022 (Q007): use size-adapted reusable interior templates; some repetition fine, meaningful variation rather than unique buildings everywhere.
+- D-023 (Q209/Q218): start with practical DayZ-like graphical ambition, selective higher realism later; Red Dead 2 is aspirational reference, not deliverable/asset copying.
+- D-024 (Q029–040): defer detailed button layouts without deferring controller-compatible architecture.
+- Research: native Unreal first-person rendering and official horror template, ALS/animation assets, MPFB, FreeMoCap, Arnis, OSM2World, CityGML/CityJSON and Montréal open data; license cautions retained. No downloads, compile, engine selection or perf benchmark.

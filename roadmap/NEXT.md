@@ -2,13 +2,13 @@
 
 As of 2026-12-17, documentation is established; no game engine installation or project implementation yet. No speculative bulk downloads.
 
-1. **M0 / GEO-01** — Define candidate polygon/extent around Gémenos and 2×2/4×4 km nested test region; verify relevant IGN and OSM datasets/licensing; build data extraction/terrain importer design, estimate actual file counts and bytes. Deliver source manifest and tile benchmark, not an entire city. Owner to confirm pilot before final setting commitment.
-2. **M0 / DEV-01** — Local hardware, SSD inventory and Unreal version/CLI/agent integration feasibility. A minimal project, repeatable compile/package, source-control/asset rules. Compare Lyra architecture vs small original foundation. Do not select experimental dependencies before license/compatibility checks.
-3. **M1/M2 / UX-01** — Paper/interactive mockups for physical backpack fallback, tablet with context shortcuts, controller focus and quick wheel; test using 10 representative tasks with keyboard/mouse and controller, decide layout before binding actual gameplay.
+1. **M0 / GEO-01** — Define candidate polygon/extent around Gémenos and 2×2/4×4 km nested test region; verify relevant IGN and OSM datasets/licensing; build data extraction/terrain importer design, estimate actual file counts and bytes. Deliver source manifest and tile benchmark, not an entire city. Gémenos pilot confirmed; exact polygon and final setting still open. Consider a small Montréal CityGML conversion benchmark only after the common pipeline is working.
+2. **M0 / DEV-01** — Local hardware, SSD inventory and Unreal version/CLI/agent integration feasibility. A minimal project, repeatable compile/package, source-control/asset rules. Compare Lyra architecture vs small original foundation; evaluate Epic first-person template, native renderer and Epic animation sample/ALS or CC0 animations. Do not select experimental dependencies before license/compatibility checks.
+3. **M1/M2 / UX-01** — Paper/interactive mockups for ONE inventory screen independent of tablet power; explore tablet framing without duplicate views. Keep action abstraction and controller focus; defer final button layout. Test 10 representative tasks at M2.
 
 ## Questions worth discussing next
-- Should we use the Gémenos / Saint-Pons pilot as first geography, with Marseille–Aix–Cassis as a long-term envelope, or pick a different region?
-- Do you prefer physically opening a bag with a readable overlay, a compact terminal that still presents inventory when power is unavailable, or context switching between both?
+- Select exact Gémenos / Saint-Pons 2×2 km pilot polygon. Later compare Montréal sample tile only if useful.
+- When we reach UI work: what should ONE inventory view look like on screen (Q221)? No battery-dependent change of physical inventory layout.
 - Should 120 minutes be the first adjustable solo day-cycle test (with optional 60/180 min profiles), or another cadence?
 - What minimum acceptable input latency and interface speed feels right on your actual controller? Test rather than guess.
 
