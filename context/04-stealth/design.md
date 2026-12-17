@@ -1,0 +1,22 @@
+# Darkness, stealth and energy
+| ID | Question | Status | Owner direction |
+|---|---|---|---|
+| Q041 | Dark nights | C | Genuinely difficult without light; beautiful starry sky without light pollution. |
+| Q042 | Moon phases | C | Affect usable natural light. |
+| Q043 | Dark interiors | C | Windowless rooms, basements remain dark even daytime; small believable light leakage at doors avoids unfair navigation traps. |
+| Q044 | Eye adaptation | P | Gradual, not overpowered. |
+| Q045 | Flashlight visibility | C | Beam visible to distant players. |
+| Q046 | Independent light direction | P | Explore held, backpack-clipped, headlamp and weapon-mounted game lights; wants suggestions. |
+| Q047 | Brightness modes | C | Lower mode actually reduces visibility/range; trade-off with visibility to others. |
+| Q048 | Batteries | C | Disposable, rechargeable and crankable lights; availability and duration balanced. |
+| Q049 | Alternative lights | C/P | Headlamps, lanterns, candles, lighter, portable/crank lights; fire/rain/heating later. |
+| Q050 | Appearance and movement visibility | C | Clothing color, silhouette, movement matter. |
+| Q051 | Infected light response | C | Reasonable reaction; especially at night, not omniscient; primarily strategic risk for other players. |
+| Q052 | Sight vs sound | C | Hearing stronger, vision still meaningful close by; stealth past unaware infected viable. |
+| Q053 | Weather masks sound | C | Rain, thunder and wind can reduce perceived movement noise. |
+| Q054 | Footstep sounds | C/P | Ground surface mandatory; footwear effects worth testing. |
+| Q055 | Restore building electricity | C | Power off/on; solar or generator and simple wiring. |
+| Q056 | Base electricity | C | Reasonable source and distribution system; avoid overly complex micromanagement. |
+
+Additional: footprints and tire tracks depend on biome, moisture, snow/mud and persistence; vehicle sound and light feed AI perception. Darkness must be mechanically consistent across performance settings; competitive gamma/exposure abuse deferred until multiplayer, accessibility not disabled. 
+R: one abstract perception signal system (sound events, visibility score, light emission, environmental masking); no HUD by default. Optional accessible noise/light feedback and discoverable instrument. Prototype distinct flashlight sockets plus independent held light aiming only if it improves control. Fair AI scripted scenarios test quiet dark movement vs noisy/lit movement, never rely on real-world evasion optimization.

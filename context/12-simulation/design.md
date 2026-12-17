@@ -1,0 +1,20 @@
+# World time, weather, biomes
+| ID | Question | Status | Owner direction |
+|---|---|---|---|
+| Q165 | Offline evolution | C | Solo world evolves while game runs only. |
+| Q166 | Day length | O | Wants recommendation. |
+| Q167 | Seasonal cycles | P/O | Desirable; choose cadence after gameplay; no fixed cycle yet. |
+| Q168 | Winter effects | C | Significantly changes survival; regional differences. |
+| Q169 | Snow | C | Accumulates and melts. |
+| Q170 | Rain effects | C | Rain/fog, wetness, collection and visibility. |
+| Q171 | Storms | C | Occasional major weather effects. |
+| Q172 | Frozen/flooded water | P | Occasionally; flooding technically complicated, investigate later. |
+| Q173 | Damaged infrastructure | C | Electricity and water partially functional, repairable. |
+| Q174 | Resource depletion | D | Policy deferred. |
+| Q175 | Restore infrastructure | C | Yes, local scale. |
+| Q176 | Overgrowth | C/P | Gradual over long intervals; technical implementation later. |
+| Q177 | Regional shortages | P | Solo simulation experiment. |
+| Q178 | Random starting conditions | P | Particularly different multiplayer regions; solo undecided. |
+
+Cross-cutting: footprint and tire-track signals should vary by biome, moisture, snow, surface, weather and decay. Persistent meaningful tracks can be time-limited, not unbounded geometry.
+R: initial solo day 120 real minutes (about 80 daylight/40 dark on an illustrative balanced day; vary by season/latitude). Test 60/120/180-minute presets, sleep skip for solo only. Start with a configurable time/weather clock and two biomes/surface types; seasons later, potentially 7–14 in-game days per season as an experiment, not final balance. Public server clock independent and consistent across players. Avoid weather simulation that makes low PC graphics give competitive advantage.

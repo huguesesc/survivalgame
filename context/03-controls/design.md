@@ -1,0 +1,17 @@
+# Controller and keyboard/mouse
+| ID | Question | Status | Owner direction |
+|---|---|---|---|
+| Q029 | Grid, list or hybrid | P | Grid with reduced travel; explore wheel quick-access (GTA/RDR-like concept) plus long-term backpack management. |
+| Q030 | Automatic spatial organization on controller | C/P | Auto-fit/arrange shortcuts for controller; evaluate details. |
+| Q031 | Radial quick-action hold | P | Maybe; explore wheels, not decided. |
+| Q032 | Tap vs hold | C | Different actions e.g. crouch/prone, back/instant close; select/take and inspect/equip, intuitive. |
+| Q033 | Direct loot | C | Pick up in world without menu. |
+| Q034 | Take all | P | Consider quick transfer subject to capacity. |
+| Q035 | Context suggestions | C | Suggest compatible attachments/replacements rather than force; useful comparisons. |
+| Q036 | Menu while moving | P | Maybe auto-walk, like an intentional option; evaluate exposure and safe interruption. |
+| Q037 | Aim assist | D | Later. |
+| Q038 | Mixed-input multiplayer | D | Later. |
+| Q039 | Full remapping | D | Later decision; agent recommendation: action abstraction early. |
+| Q040 | Distinct controller UI | C/P | Accept input-specific layout, possibly fixed input mode per session. Switching input mid-session unclear; test. |
+
+R: controller-first interaction test from initial prototype, shared action API and inventory data. Support D-pad focus, shoulder-tab navigation, one press transfer, instant close; do not make controller imitate a mouse. Offer a manual input mode selector and test hot-switching before enforcing a session lock. Essential actions should never require a pointer.

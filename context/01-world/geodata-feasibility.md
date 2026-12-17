@@ -1,0 +1,37 @@
+# Real geodata feasibility study — 2026-12-17
+
+**Recommendation, not a decided setting:** establish a multi-scale regional world compiler around Marseille–Aix–Cassis, and build the first playable region around Gémenos / Saint-Pons / Sainte-Baume foothills. A 2×2 km playable pilot and 4×4 km graybox are reasonable experiments. A much larger roughly 32×32 to 40×40 km envelope (1,024–1,600 km²) is a long-term scenario, not a surveyed bounds polygon or guaranteed feasible target. Select exact boundaries after a GIS extent and density audit.
+
+## Candidate regions
+- **Gémenos–Aubagne–Sainte-Baume:** preferred pilot. Mix of town, industrial/road infrastructure, garrigue, forest, elevation and rural outskirts; naturally expandable toward Marseille, Cassis, Aix. Gémenos / Saint-Pons has diverse vegetation and a valley/torrent; official references: https://departement13.fr/vivre-en-provence/espaces-naturels/parcs-et-domaines/les-parcs/saint-pons and https://www.tourisme-paysdaubagne.fr/decouvrir/nature/massif-de-la-sainte-baume/
+- **Cassis / La Ciotat hinterland:** dramatic coastal and rural scenery, settlements, marine mobility potential; coastal access and vertical terrain are challenging. Pilot could confine itself to outskirts.
+- **Hyères / Giens:** town, wetlands, coastline, peninsula and water travel; different biome and vehicle tradeoffs. https://hyeres.fr/presqu-ile-de-giens/
+- **Sisteron / Durance valley:** mountains, river/transport corridor, compact urban surroundings, variation in climate/terrain; less urban asset burden than Marseille centre. https://provence-alpes-cotedazur.com/decouvrir/espaces-naturels/vallee-durance/
+
+## Open data acquisition
+1. IGN RGE ALTI (1 m or 5 m terrain) for heightfield; native projected coordinates in metres (Lambert-93 where appropriate), resample to engine-supported tiled dimensions, retain vertical datum and provenance. https://www.data.gouv.fr/datasets/rge-alti-r
+2. IGN BD TOPO for buildings, roads, infrastructure and classifications; OSM for complementary road/path topology, labels and land use. IGN BD ORTHO for orthophoto references/land-cover derivation; optionally evaluate LiDAR HD for canopy/building height and missing elevation, after checking data terms, coverage and download volumes. https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge
+3. Use open-data downloads/services and attribution; do not scrape proprietary satellite/Street View imagery. OSM is ODbL: attribution and derived database/produced-work obligations must be reviewed before distribution. Keep source layers separate and document license, download date, extent, transforms. https://www.openstreetmap.org/copyright and https://osmfoundation.org/wiki/Attribution_Guidelines and https://wiki.openstreetmap.org/wiki/Open_Data_License/Produced_Work_-_Guideline
+4. QGIS/GDAL/Python extraction; tiled heights, projected road splines, footprints/height attributes, biome polygons. Build a deterministic intermediate JSON/GeoPackage manifest (tile IDs, bounding box, grid origin, source/provenance, seeds). Use OSM/IGN geometry for broad recognizable geography; create original modular facade/roof/building archetypes, not copyrighted assets or exact private interiors. Height from actual data where licensed/available, otherwise estimate and flag.
+5. Unreal Landscape + World Partition and procedural vegetation; simplified exterior geometry first. Only authored accessible buildings get room geometry, interactions and persistent gameplay objects; progressively increase coverage. Native Landscape dimensions and component cost matter: https://dev.epicgames.com/documentation/unreal-engine/landscape-technical-guide-in-unreal-engine and https://dev.epicgames.com/documentation/unreal-engine/importing-and-exporting-landscape-heightmaps-in-unreal-engine
+6. Store raw downloads/caches external to Git (NAS archive), active tiles and build caches on SSD. Keep scripts, manifests, attribution, reproducible configs and small fixtures in Git. Use separate artifact storage/LFS if necessary. No geodata downloaded yet.
+
+## Storage calculation (decimal GB, uncompressed)
+Heightfield = (width / sample interval) × (height / sample interval) × 2 bytes (16-bit, ignoring border). Orthophoto full-area RGB = same formula × 3 bytes. Actual compressed downloads, tile overlaps, mipmaps, masks, meshes, collision, navmesh, shader caches and packaging differ substantially. Orthophotos are useful offline, not necessarily baked into game textures.
+
+| Square extent | Area | Height 1m | Height 2m | Height 5m | RGB imagery 0.5m | RGB imagery 0.25m |
+|---|---:|---:|---:|---:|---:|---:|
+| 2×2 km | 4 km² | 8 MB | 2 MB | 0.32 MB | 48 MB | 192 MB |
+| 4×4 km | 16 km² | 32 MB | 8 MB | 1.28 MB | 192 MB | 768 MB |
+| 16×16 km | 256 km² | 512 MB | 128 MB | 20.48 MB | 3.07 GB | 12.29 GB |
+| 32×32 km | 1,024 km² | 2.048 GB | 512 MB | 81.92 MB | 12.288 GB | 49.152 GB |
+| 40×40 km | 1,600 km² | 3.2 GB | 800 MB | 128 MB | 19.2 GB | 76.8 GB |
+
+Terrain geometry is not the main storage risk. Detailed unique buildings, high-resolution material libraries, foliage, interiors, impostors, navigation, caches and synthesized meshes dominate. Shared meshes/materials and instance placement make repeated structures relatively cheap; photogrammetry per building or fully unique textures/interiors are expensive. As **budget caps for experiments, not predictions**, target 10–30 GB packaged pilot and 40–80 GB active working project excluding engine/toolchain; measure actual GB per km² by density (urban versus rural) and shared library. Reserve 200–350 GB free SSD for engine, toolchain, active project, temporary build/cache, verify actual machine capacity before installing. Full metro may cost hundreds of GB in development assets, packaged size cannot responsibly be predicted until tile profiling. Maintain source archive separate and stream only active cells. A map that is geographically large but sparsely populated is much cheaper than one with fully unique accessible interiors.
+
+## First measurable map study (M0/M1)
+- Author three AOI manifests: 2×2 km chosen pilot, 4×4 km surrounding graybox, regional envelope (tentative).
+- Extract heights/footprints/roads, count buildings, road length, coverage and missing height attributes; log per tile. No private interior scraping.
+- Generate tiled heightmap and simplified building/road geometry at correct coordinates. Verify 10 reference landmarks against source with threshold ≤5 m horizontal in the pilot (proposed), elevation agreement within source/resampling limits; test seam and road slope QA.
+- Report source bytes, generated bytes, import and build time, packaged bytes, runtime RAM/VRAM, 1% lows, streaming hitches. Compare urban/rural cells and extrapolate with uncertainty, not linear copy count.
+- Establish target LOD/HLOD and asset reuse policy, 1 small accessible settlement, then expand only after performance gate. 
