@@ -18,8 +18,19 @@ target_include_directories(survival_core PUBLIC include)
 target_compile_features(survival_core PUBLIC cxx_std_20)
 core_settings(survival_core)
 
+# M6 headless 60-minute vertical-slice stress harness (Package 7).
+set(SURVIVAL_PILOT_DATA_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../data/gemenos_pilot")
+add_executable(survival_headless_slice tools/survival_headless_slice.cpp)
+target_link_libraries(survival_headless_slice PRIVATE survival_core)
+target_compile_definitions(survival_headless_slice PRIVATE
+    SURVIVAL_DEFAULT_DATA_DIR="${SURVIVAL_PILOT_DATA_DIR}")
+core_settings(survival_headless_slice)
+
 include(CTest)
 if(BUILD_TESTING)
+    add_test(NAME test_headless_vertical_slice
+             COMMAND survival_headless_slice --data-dir ${SURVIVAL_PILOT_DATA_DIR}
+                     --seed 4242 --verify-determinism)
     foreach(name IN ITEMS test_inventory_invariants test_simulation_stealth test_input_abstraction
                           test_combat_medical test_vehicles_mobility)
         add_executable(${name} tests/${name}.cpp)
