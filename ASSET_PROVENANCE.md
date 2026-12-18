@@ -1,15 +1,15 @@
 # Asset and data provenance (K19)
 
-Package 1, 2026-12-18. **No third-party payloads acquired or distributed.** These are candidate sources and draft credits. Reading a listing does not establish a retrieval date, a right to distribute a particular file or a passing K19 result. See the [license audit](LICENSE_AUDIT.md) before import.
+Package 1 began with candidate sources only. Package 2 acquired the IGN-ALT and OSM batches below on 2026-12-18 for offline review. Release inventory remains open. Reading a listing does not establish a retrieval date, a right to distribute a particular file or a passing K19 result. See the [license audit](LICENSE_AUDIT.md) before import.
 
 ## Source manifest
 
 | ID and source URL | License to check | Attribution text or notice to retain | Retrieved / revision | Intended boundary |
 |---|---|---|---|---|
-| IGN-ALT [RGE ALTI](https://www.data.gouv.fr/datasets/rge-alti-r) | Licence Ouverte Etalab 2.0 | Source IGN, RGE ALTI, mise à jour {date} | — / — | Offline elevation → candidate runtime terrain |
+| IGN-ALT [RGE ALTI](https://www.data.gouv.fr/datasets/rge-alti-r) | Licence Ouverte Etalab 2.0 | Source IGN, RGE ALTI® | 2026-12-18 / WMS grid hashes below | Offline terrain and grounding |
 | IGN-TOP [BD TOPO](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge) | Licence Ouverte Etalab 2.0 | Source IGN, BD TOPO, mise à jour {date} | — / — | Offline features → candidate runtime roads and buildings |
 | IGN-ORT [BD ORTHO](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge) | Licence Ouverte Etalab 2.0 | Source IGN, BD ORTHO, mise à jour {date} | — / — | Offline reference only, review any derivatives separately |
-| OSM [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0 | © OpenStreetMap contributors, data under ODbL 1.0, https://www.openstreetmap.org/copyright | — / — | Separate offline layer, hold runtime derivatives for ODbL review |
+| OSM [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0 | © OpenStreetMap contributors, data under ODbL 1.0, https://www.openstreetmap.org/copyright | 2026-12-18 / 2026-12-18T00:42:21Z | Offline vectors and masks, hold runtime derivatives for ODbL review |
 | ALS [ALS-Refactored](https://github.com/Sixze/ALS-Refactored) | MIT code | Retain complete [release notice](https://github.com/Sixze/ALS-Refactored/blob/4.15/LICENSE.md) for 4.15 or corresponding pinned notice | — / 4.15 candidate | Runtime code candidate, bundled assets pending |
 | EPIC-FP [First Person](https://dev.epicgames.com/documentation/en-us/unreal-engine/first-person-template-in-unreal-engine) | Epic UE5 EULA for installed templates | Epic Games, Unreal Engine marks and notices per applicable EULA | — / — | UE5 runtime candidate |
 | EPIC-MM [Game Animation Sample](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016) | Epic acquisition terms pending | Epic Games, Game Animation Sample, verify required notices | — / — | UE5 runtime candidate on hold |
@@ -19,6 +19,17 @@ Package 1, 2026-12-18. **No third-party payloads acquired or distributed.** Thes
 | QUA [Quaternius Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) | CC0 1.0 where marked | Quaternius, Universal Animation Library (optional) | — / — | Verified clips only for runtime |
 | MPFB-ART [MPFB core assets](https://static.makehumancommunity.org/about/license.html) | CC0 1.0 | MakeHuman Community, MPFB core assets (optional) | — / — | Verified mesh and texture exports only for runtime |
 | MPFB-TOOL [MPFB Blender add-on](https://github.com/makehumancommunity/mpfb2) | GPL | MakeHuman Community, preserve tool notices | — / — | Offline only, never package Python code |
+
+## Package 2 · M0 / GEO-01 · 2026-12-18
+
+The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of this inventory. Its five input rows preserve the complete request URLs and parameters, SHA-256, bytes, source IDs and UTC retrieval dates. Artifact rows identify dependencies and checksums for all 15 payload files. See [bounds, transforms and processing](tools/world_compiler/README.md). Local raw responses, sidecars and archived license texts live under ignored `data/raw/`. No bulk inputs, Python wheels or font files are part of the review bundle.
+
+| Source | Acquisition and credit | Scope and unresolved evidence |
+|---|---|---|
+| IGN-ALT | Institut national de l’information géographique et forestière. GET `https://data.geopf.fr/wms-r`, WMS 1.3.0 GetMap, `ELEVATION.ELEVATIONGRIDCOVERAGE.HIGHRES`, EPSG:2154, GeoTIFF. Four 2,002² tiles, 64,130,120 bytes. Source IGN, RGE ALTI®, [Licence Ouverte Etalab 2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md). | Elevation mosaic, slope, ground samples, previews. The [IGN product record](https://www.data.gouv.fr/datasets/rge-alti-r) reports a 2024 update cutoff. Neither tile vintage nor vertical datum was supplied in the responses. Confirm NGF-IGN69, partner rights and the applicable last-update credit before release. |
+| OSM | © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [copyright and attribution](https://www.openstreetmap.org/copyright). GET `https://overpass.openstreetmap.fr/api/interpreter`, 3,443,092 bytes, OSM base 2026-12-18T00:42:21Z. `https://overpass-api.de/api/interpreter` failed to connect and `https://overpass.kumi.systems/api/interpreter` returned a server error document. | Projected and clipped vector records, D-022 metadata, forest and managed-land masks, previews. Retain the ODbL notice on the OSM-derived data. Classify combined layers and provide appropriate attribution, derivative database access and share-alike terms before public use. |
+
+Offline processing uses the tool versions in the manifest. The map uses Matplotlib's bundled DejaVu Sans for rendered labels. No third-party generator scripts used. License texts cached from [Etalab](https://raw.githubusercontent.com/etalab/licence-ouverte/master/LO.md) and [Open Data Commons](https://opendatacommons.org/licenses/odbl/1-0/) on 2026-12-18. Until the open items and release inventory are reconciled, keep the outputs for project review.
 
 ## From acquisition to release
 

@@ -38,3 +38,9 @@ Terrain geometry is not the main storage risk. Detailed unique buildings, high-r
 
 ## Alternative — Montréal
 Municipal open-data portal publishes CC BY 4.0 2020 textured LOD2 CityGML building models (roof photogrammetry, extrapolated walls), a DTM and a surface model. This could reduce exterior graybox labor compared with footprint extrusion, but coverage/file sizes, texture rights, mesh quality, conversion, interiors and dense urban runtime cost still require tile testing. Data and conversion links: [pipeline research](../15-technical/animation-and-geodata.md). Do not abandon Gémenos merely because another data source looks promising.
+
+## 2026-12-18 · M0 / GEO-01 measurement
+
+D-010 / D-018, Q001–004. The [nested squares and both CRS envelopes](../../tools/world_compiler/README.md) are **P/R**. GIS centre 915200 E, 6247550 N places the valley entrance, Maison du Parc and abbey in the core. The proposed core has 42 building centroids and 12 named features (11 distinct names). The denser village centre lies in the surround. Review the [map](../../data/gemenos_pilot/map.png) for the desired town/forest balance before selecting a polygon. No final setting change.
+
+The [Linux experiment](../../roadmap/KPI_SCORECARD.md) now measures real IGN terrain and OSM coverage. First-pass geometry is limited by the source, particularly building heights. BD TOPO, road grades, independent location checks, UE import and streaming costs remain open.

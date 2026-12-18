@@ -1,9 +1,9 @@
 # Next three work packages
 
-**2026-12-18 · Package 1 done** — M0 repository foundation and DEV-01 scaffolding are in place. See the [candidate license audit](../LICENSE_AUDIT.md), [manifest](../ASSET_PROVENANCE.md) and [static checks](KPI_SCORECARD.md). M0 remains open. No speculative bulk downloads.
+**2026-12-18 · Package 2 ready for review** — [GEO-01](../tools/world_compiler/README.md) produced a real [map](../data/gemenos_pilot/map.png), [GLB](../data/gemenos_pilot/preview.glb) and [manifest](../data/gemenos_pilot/manifest.json). [Linux compiler tests](KPI_SCORECARD.md) passed. M0 remains open.
 
 1. **M0 / DEV-01** — Next run the [Legion inventory and UE 5.5 verification](../unreal/README.md). Blocked here by the lack of Windows, PowerShell and UE5. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
-2. **M0 / GEO-01** — Define candidate polygon/extent around Gémenos and 2×2/4×4 km nested test region; verify relevant IGN and OSM datasets/licensing; build data extraction/terrain importer design, estimate actual file counts and bytes. Deliver source manifest and tile benchmark, not an entire city. Gémenos pilot confirmed; exact polygon and final setting still open. Consider a small Montréal CityGML conversion benchmark only after the common pipeline is working.
+2. **M0 / GEO-01** — Review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Import one terrain into UE5 on Windows, check orientation and scale, then measure urban/rural streaming and package cost. Keep expansion gated.
 3. **M1/M2 / UX-01** — Paper/interactive mockups for ONE inventory screen independent of tablet power; explore tablet framing without duplicate views. Keep action abstraction and controller focus; defer final button layout. Test 10 representative tasks at M2.
 
 ## Questions worth discussing next

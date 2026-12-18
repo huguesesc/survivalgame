@@ -45,3 +45,7 @@ Experiment: one tiny comparable cell for Gémenos and Montréal only after first
 
 ## Building templates and visual evolution
 Start with 4–6 interoperable original archetypes (small single-storey house, larger two-storey home, apartment block, shop/workshop, warehouse, rural outbuilding). Take footprint, height/stories, orientation and source attributes; generate outer façade/roof and size-adapted room graph, reusable doors/windows/furniture/loot metadata. Deterministic seeded variation in materials, floorplan, furniture, weathering and entry; don't stretch doors/stairs to impossible scales. Validate room connectivity, clearances, navigation, collision. Reuse shared meshes/textures; keep source IDs and persistent game objects stable when upgrading visual assets. DayZ-scale visual ambition initially; later improve selective high-value scenes, not all square kilometers at once. 
+
+## 2026-12-18 · Package 2
+
+The [GEO-01 compiler](../../tools/world_compiler/README.md) uses real IGN and OSM data offline. Q007 / D-022 now has an experimental six-template assignment and preview boxes for 2,148 clipped footprints. Floor counts, heights and classifications are mostly inferred. No room generation, animation, runtime assets or engine import tested. The [manifest](../../data/gemenos_pilot/manifest.json) links the output to the source records. Distribution review remains open.

@@ -23,10 +23,11 @@ Package 1 provides repository rules and an **uncompiled UE5.5 scaffold**. No gam
 
 | Location | Purpose |
 |---|---|
+| [GEO-01 compiler](tools/world_compiler/README.md) and [map](data/gemenos_pilot/map.png) | Package 2 offline terrain, OSM layers, D-022 assignments and 3D preview. Proposed extent P/R |
 | [unreal/](unreal/README.md) | C++ runtime module, game and editor targets, configuration and Windows build/package instructions |
 | [scripts/verify_toolchain.ps1](scripts/verify_toolchain.ps1) | Read-only Legion hardware and toolchain inventory |
 | [scripts/setup_windows_legion.ps1](scripts/setup_windows_legion.ps1) | Generate Visual Studio files via an existing UE 5.5 installation and print manual commands |
-| [ASSET_PROVENANCE.md](ASSET_PROVENANCE.md) and [LICENSE_AUDIT.md](LICENSE_AUDIT.md) | Planned sources, K19 release checks and runtime/offline boundaries |
+| [ASSET_PROVENANCE.md](ASSET_PROVENANCE.md) and [LICENSE_AUDIT.md](LICENSE_AUDIT.md) | Acquisition records, planned sources, K19 release checks and runtime/offline boundaries |
 | [context/](context/README.md) and [roadmap/](roadmap/ROADMAP.md) | Living design records, milestone gates and evidence |
 
 Keep large downloads, raw geographic data, caches and generated artifacts out of Git. Only small reviewed binaries belong in source control. No Git LFS setup is required.

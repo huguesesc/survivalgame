@@ -26,3 +26,9 @@ Template for each subsequent decision update:
 - Added an uncompiled UE 5.5 trial scaffold (agent M0/DEV-01 proposal; D-017 remains R). The prior documentation-only baseline now includes [project sources and a Windows runbook](../unreal/README.md), read-only inventory and project-generation helpers, Git exclusions and line-ending rules. The subsystem documents the D-002/D-003 integration boundary. No gameplay or shared core implemented.
 - Added [candidate provenance](../ASSET_PROVENANCE.md) and a [license review](../LICENSE_AUDIT.md). No third-party payloads imported. The requested 08-technical research path points to the existing 15-technical topic.
 - [K19/K20 evidence](../roadmap/KPI_SCORECARD.md) records the limits of Linux static checks. Windows toolchain, Editor, packaged launch, performance and bounded tile work remain open. No decision or question status changed. D-017 remains R.
+
+## 2026-12-18 — Package 2 · M0 / GEO-01
+
+- Owner requested a real, bounded compiler experiment. Q001–004 / D-010 / D-018 previously had a pilot region and indicative sizes only. The [proposed concentric squares](../tools/world_compiler/aoi_gemenos.json) now specify both CRSs and remain **P/R**. No polygon or full-world decision changed.
+- Q007 / D-022 previously described reusable templates. Six experimental types now scale to real footprints with seeded variants. Box geometry only. Interior choices remain open.
+- Replaced the no-download research baseline with [five cached source records](../ASSET_PROVENANCE.md), a [compact review bundle](../data/gemenos_pilot/manifest.json) and [Linux checks](../roadmap/KPI_SCORECARD.md). The French Overpass mirror supplied the snapshot after two host failures. UE5, independent control points, release rights and runtime gates remain open.

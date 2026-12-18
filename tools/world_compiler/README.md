@@ -1,0 +1,50 @@
+# GEO-01 · Gémenos / Saint-Pons
+
+Offline M0 experiment. [Diagnostic map](../../data/gemenos_pilot/map.png) · [Preview GLB](../../data/gemenos_pilot/preview.glb) · [Manifest](../../data/gemenos_pilot/manifest.json) · [Provenance](../../ASSET_PROVENANCE.md).
+
+## Proposed bounds · D-010 / D-018 · P/R
+
+Both squares share grid centre **915200 E, 6247550 N**. The western core includes the village fringe at the valley entrance. Le Fauge, Maison du Parc, the chapel, mill and abbey lead east into the wooded foothills. The abbey's easternmost footprint vertex sits about 27 m inside the core. The village centre and Source de Saint-Pons are in the surround. These are working bounds for an experiment, subject to owner review.
+
+| Extent | Lambert-93 EPSG:2154 (west, south, east, north in m) | WGS84 EPSG:4326 envelope (west, south, east, north in degrees) |
+|---|---|---|
+| Core 2,000 × 2,000 m | 914200, 6246550, 916200, 6248550 | 5.638056411067436, 43.28531296851759, 5.663500078696183, 43.30389793532545 |
+| Surround 4,000 × 4,000 m | 913200, 6245550, 917200, 6249550 | 5.625340325540321, 43.276018623310726, 5.67622766294132, 43.31318855514402 |
+
+The metric squares in [aoi_gemenos.json](aoi_gemenos.json) define the cut lines. The geographic envelopes include corner slivers. Overpass takes south, west, north, east. Geometry uses longitude first.
+
+## Reproduce from repository root
+
+Use the existing Python 3.13 environment with the versions in [pyproject.toml](pyproject.toml). The source checkout works without installation.
+
+```bash
+source .venv/bin/activate
+export PYTHONPATH="$PWD/tools"
+python -m world_compiler fetch
+python -m world_compiler compile
+python -m world_compiler qa
+.venv/bin/pytest -v
+```
+
+Only `fetch` uses the network. IGN requests are sequential with at least 1.2 s sleep and exponential backoff. Overpass uses a descriptive user agent, JSON Accept header and three hosts in order. A successful HTTP status alone cannot validate a response. Each raw file has a JSON sidecar with exact request, retrieval date, size and digest. Preserve these together in the ignored `data/raw/` archive. The CLI accepts `--raw DIR` and `--out DIR`. Use a separate raw directory for a fresh snapshot and a dedicated output directory for comparisons. A new live fetch may change data, landmark IDs and hashes. Archive versioned inputs for exact reproduction.
+
+`compile` validates the cache, builds and checks a temporary bundle before replacing files. `qa` reads only the compiled bundle. Tests skip raw integration cases when the cache is absent. With the cache present the suite expects it to match the current bundle and compares all files from two separate builds, including the manifest. Digest reproducibility was tested on one Linux toolchain. Different PROJ, GEOS, raster or font builds can affect bytes.
+
+## Elevation and UE5 import trial
+
+IGN supplies four 2,002 × 2,002 float32 GeoTIFFs in the requested projection at 1 m spacing. Each 2 km quadrant includes a 1 m halo. The WMS WKT names EPSG:2154 and matches the projection parameters but omits the datum authority and uses a fallback ellipsoid. Use the requested Lambert-93 grid directly. Mainland NGF-IGN69 is an assumption pending vertical metadata verification. No vertical conversion. Reject nodata and average duplicate samples. Bilinear sampling uses pixel centres at half metres and includes both landscape endpoints. The two landscapes are alternative resolutions over overlapping ground. Import separately for evaluation.
+
+For the [Epic Landscape height convention](https://dev.epicgames.com/documentation/en-us/unreal-engine/landscape-technical-guide-in-unreal-engine), each 1009² grayscale uint16 PNG represents 1,008 intervals (8 × 8 components with 2 × 2 sections of 63 quads each). Column zero is west, row zero north. Map local east to UE +X and south to +Y. Align the centre vertex with XY zero. Verify orientation and datum in Editor before relying on placement.
+
+- XY scale in cm equals `100 × side_m / 1008`. Core **198.4126984**, surround **396.8253968**.
+- Both use the same mosaic range including halos. Let `q = (max_m - min_m) / 65535` and store `round((z_m - min_m) / q)`. The engine uses `world_z_cm = actor_z_cm + (code - 32768) × Z_scale / 128`.
+- Thus `Z_scale = 12800 × q` (**132.9328138**) and `actor_z_cm = 100 × (min_m + 32768 × q)` (**44799.26042**) for absolute elevation. Use full precision in the manifest. Quantization alone is bounded by half a code, about 5.2 mm. This says nothing about survey accuracy.
+- Eight-bit slope scales 0–90° to 0–255. Forest marks mapped forest and wood. Landuse marks managed land including developed areas, meadows, farms and recreation grounds. Exact class lists are in the manifest. Both masks are independent, binary and limited to OSM coverage. Zero can mean unmapped.
+
+## Layer contract
+
+Each local JSON feature has a stable OSM type/id (with a component suffix if split), a local metre geometry, and a sampled centroid. For every local vertex add the centre to recover EPSG:2154, then transform to EPSG:4326 with pyproj `always_xy=True`. The anchor fields are `xy`, `epsg2154`, `lonlat` and `elevation_m`. Landmark GeoJSON uses WGS84 point geometry and the same fields in properties. Named area anchors use the source centroid. Footprints and linework use clipped geometry snapped to 1 cm. Building and landmark elevations come from the 1 m mosaic. Line anchors summarize each segment. Road grades and 3D splines remain open. Overpass's bounding box selection can omit crossing or enclosing features with no nodes inside it.
+
+D-022 assigns six experimental archetypes from tags and minimum rotated rectangles. The manifest lists base length, width, default floors and storey height in that order. `scale_xy` scales the long and short axes. `obb_xy` is the box centre and `yaw_deg` is counterclockwise from grid east modulo 180°. Variation is the first 12 hex digits of SHA-256 over `D-022/v1/{id}`. Explicit numeric floor and metric height tags take priority. Estimation flags distinguish inferred values. Tiny objects, ruins, courtyards, slivers and partial boundary footprints need review before gameplay use.
+
+The indexed GLB uses metres, east / up / south, a 253² terrain grid and one merged mesh of colored boxes. Each box base meets its preview triangle at the box centre. Flat bases may intersect slopes. The GLB omits interior geometry, collision and road meshes. Mesh validation is structural. Three.js and UE5 trials remain open.

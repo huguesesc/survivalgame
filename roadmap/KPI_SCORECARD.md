@@ -7,7 +7,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
-| K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | NOT RUN |
+| K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | NOT RUN |
@@ -21,9 +21,9 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
-| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | NOT RUN |
-| K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | No distribution inventory. Candidate manifest only |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Partial static checks only. Core and engine suites NOT RUN |
+| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
+| K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources recorded. No distribution inventory |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 20 Linux compiler tests passed. Gameplay and engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
 
@@ -39,3 +39,25 @@ Baseline on 2026-12-17 was NOT RUN for all KPIs. Evidence below covers the worki
 | K20 · repository | `git check-ignore --no-index` matched 29 exclusions and preserved five source/manifest examples. `git check-attr` verified four binary types and ten line-ending cases. Local document links resolved. `git diff --check` passed for tracked changes. |
 
 K01–K18 remain NOT RUN. No core invariant suite exists yet. UHT, UBT, Editor, packaging, gameplay tests and measurements await [Windows verification](../unreal/README.md). Neither K19 nor K20 has passed its release gate.
+
+## 2026-12-18 · M0 Package 2 · GEO-01
+
+Baseline at `c1f44b5` was no compiler run. Codex reviewed the uncommitted working tree on Debian 13 x86-64, Intel Xeon VM with 8 logical CPUs, Python 3.13.5, pytest 9.2.0. CPU only, one compiler process, no game workload. [Runbook and proposed AOI](../tools/world_compiler/README.md) · [tool versions, input hashes and outputs](../data/gemenos_pilot/manifest.json).
+
+| Check | Observed |
+|---|---|
+| K04 · internal alignment | 63 named features across the surround, 12 in the core with 11 distinct names. Ten labels on the map. Tests checked OSM names and source anchors, centroid samples against the same IGN mosaic, and exact uint16 agreement at 505² shared vertices. Maximum observed tile overlap difference before blending 0.11847 m. Core vertex range 165.18–661.23 m, surround 107.68–788.11 m. Independent ≤5 m survey check, road grades and UE visual seams NOT RUN. |
+| K18 · offline volume | 67,573,212 input bytes excluding sidecars. 16 compiled files including manifest, 8,589,661 bytes, below the 10 MB review target. GLB 2,217,468 bytes. The two overlapping landscape sets use 1,553,983 and 2,074,108 bytes. One timed cached compile including QA took 4.171 s wall time. No import, shared asset or packaged streaming measurements. |
+| K19 · provenance | [Batch inventory](../ASSET_PROVENANCE.md) covers four IGN responses and one Overpass response with retrieval dates and SHA-256. 2,148/2,148 building heights and 2,130/2,148 floor counts estimated. Tile vintage, vertical datum and release review open. No distribution inventory, so coverage against the 100% target remains unmeasured. |
+| K20 · Linux regression | With `PYTHONPATH=tools`, `.venv/bin/python -m world_compiler fetch` reused the live cache, `time .venv/bin/python -m world_compiler compile` and `.venv/bin/python -m world_compiler qa` exited 0. 2,148 footprints, 533 roads/trails (142,331.37 m), 15 waterways, 115 land-use polygons and 63 landmark records. `.venv/bin/pytest -v` passed 20/20 in 9.98 s, no skips. Two fresh processes with different Python hash seeds matched every output in the review bundle including the manifest. |
+
+K18 density comparison uses each 4 km² IGN quadrant. Assign each building to its clipped centroid's cell and sum UTF-8 bytes of compact JSON records, excluding array delimiters and separators. This measures building metadata only.
+
+| Quadrant | Buildings | Record bytes | Decimal GB/km² |
+|---|---:|---:|---:|
+| SW, village and outskirts | 1,329 | 799,411 | 0.000199853 |
+| NW | 797 | 472,057 | 0.000118014 |
+| SE | 20 | 11,846 | 0.000002962 |
+| NE, foothills | 2 | 1,078 | 0.000000270 |
+
+Manifest SHA-256 `45d4baa80753ded8b16c7186df3254ef84fc66c6d1fc0ac8ebeb4087c8a2b14c`. K01–K03 and all UE5 runtime KPIs remain **NOT RUN**. Structural GLB checks do not establish Three.js compatibility. M0 exit and K18–K20 release gates remain open.
