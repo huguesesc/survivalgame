@@ -171,3 +171,23 @@ $ /workspace/survivalgame/.venv/bin/pytest -q
 Local logs under `/tmp/survival_core_build/` include `package5-build.log`, `package5-ctest.log`, `package5-pytest.log` and `Testing/Temporary/LastTest.log`. Additional GCC run in `/tmp/survival_core_san5/` used `-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie`, linker flag `-no-pie` and `ASAN_OPTIONS=detect_leaks=0`. All 5 suites passed in 2.26 s. Leak checks disabled.
 
 Windows/RTX, UE5, packaged restart, controller driving, base logistics and game performance remain **NOT RUN**. M0–M5 gates remain open.
+
+## 2026-12-18 · Package 6b · UE5 Python importer (mock `unreal`)
+
+Baseline: 29 passed, 3 skipped on `fd53a3b`. Target: all existing cases plus the new importer cases passing. Tested on the Linux x86-64 worktree with Python 3.13.5 and pytest 9.2.0, against the committed `data/gemenos_pilot/` bundle.
+
+```text
+$ /workspace/survivalgame/.venv/bin/pytest -q
+........................................................sss........      [100%]
+64 passed, 3 skipped in 5.35s
+```
+
+The 35 new cases cover these areas:
+- SHA-256, size and missing-artifact rejection with zero spawns.
+- 8-bit, RGB and wrong-size heightmap rejection.
+- The cm/yaw transform, plus Landscape X/Y/Z scale and origin for both AOIs.
+- Bit-exact PNG decoding against Pillow, and heightmap orientation against landmark elevations.
+- Full `surround` counts (2148 · 533 · 63) and `core` filtering (42 · 12, matching `core_anchor_counts`).
+- The duplicate guard and replace, and rollback at five failure points, including a failed replace that keeps the prior import.
+
+The three skips are the existing raw-cache world-compiler tests. UE 5.5 Editor execution, Landscape import and Windows/RTX remain **NOT RUN**.

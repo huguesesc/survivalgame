@@ -78,3 +78,37 @@ cmake --build build/core-win64 --config Release
 ```
 
 All `unreal/` C++ remains **uncompiled on Linux** (UBT/UHT/MSVC linking have not run here).
+
+## Package 6b · Gémenos–Saint-Pons pilot importer (Editor Python)
+
+[`Content/Python/import_gemenos_pilot.py`](Content/Python/import_gemenos_pilot.py) places the GEO-01 bundle from `data/gemenos_pilot/` into the open level. The bundle and AOI remain **P/R** under D-010/D-018. Before touching the level it checks the existence, byte size and SHA-256 of all 15 manifest artifacts. It also confirms the selected heightmap is a 16-bit grayscale 1009 × 1009 PNG and recomputes the Landscape scale from the manifest.
+
+| AOI | Heightmap | Landscape location (cm) | Scale X/Y/Z | Buildings · road splines · landmarks |
+|---|---|---|---|---|
+| `surround` (default, 4 × 4 km, Gémenos village and Abbaye de Saint-Pons) | `surround_height.png` | (−200000, −200000, 44799.26) | 396.825 / 396.825 / 132.933 | 2148 · 533 · 63 |
+| `core` (2 × 2 km, abbey side only, village centroid lies outside) | `core_height.png` | (−100000, −100000, 44799.26) | 198.413 / 198.413 / 132.933 | 42 · 152 clipped pieces · 12 |
+
+- **Frames.** Local Lambert-93 metres relative to `transforms.subtract_origin_m` map to left-handed UE cm `(100·E, −100·N, 100·H)`. The grid yaw is counterclockwise from east, so UE yaw = `−yaw_deg`, normalised to [−180, 180). Z scale = `(max_m − min_m)·100·128/65535`, following UE's rule that 512 cm = 100 % over the 16-bit range. Actor Z = `100·min_m + 256·z_scale`. Both PNGs share the global min and quantum.
+- **Actors.** All actors go under the `GemenosPilot/` outliner folder with tag `GemenosPilot` plus `key=value` metadata tags.
+  - A `Note` marker.
+  - A `Landscape`.
+  - D-022 OBB placeholders: `StaticMeshActor` with `/Engine/BasicShapes/Cube` scaled to the OBB length × width × height. Tagged `template_id`, `variation_id`, `floors`, `height_m`, `length_m`, `width_m` and `kind`.
+  - Road/trail `SplineComponent`s with world-space points draped on the heightmap and tagged `road_class`. The bundle has no surface attribute.
+  - `TargetPoint` landmarks tagged `id`, `name` and `elevation_m`.
+- **Landscape fallback.** UE 5.5 Python has no stable heightmap-file import call. By default the script places a transformed `Landscape` actor and logs the exact file, location and scale for **Landscape Mode → Import from File**. Pass `landscape_importer=callable(spec, unreal)` to use your own import helper.
+- **Safety.**
+  - A second import aborts if any `GemenosPilot` actor exists. With `replace_existing=True`, the new import is spawned first and the old tagged actors are removed only after it succeeds.
+  - If anything fails mid-import, every newly spawned actor is destroyed and the error is re-raised.
+
+**One-click usage in UE 5.5.** Enable the **Python Editor Script Plugin**. `Content/Python` is on the Editor's Python path automatically. Open or create an empty level, then use the Output Log in **Python** mode:
+
+```python
+import import_gemenos_pilot as g; g.import_gemenos_pilot()                                   # surround (default)
+import import_gemenos_pilot as g; g.import_gemenos_pilot("core", replace_existing=True)    # 2x2 km core
+```
+
+Or in **Cmd** mode: `py "import_gemenos_pilot.py" --aoi core --replace-existing`. For startup or batch use, add the script under *Project Settings → Plugins → Python → Startup Scripts*, or pass `-ExecutePythonScript="import_gemenos_pilot.py --aoi surround"` to `UnrealEditor.exe`. The bundle is located relative to the script (`../../../data/gemenos_pilot`). Pass `bundle=` for another checkout.
+
+**Verification status.** Verified only headlessly on Linux against the real `data/gemenos_pilot/` bundle. The test file is [`tools/ue_importer_tests/test_import_gemenos_pilot.py`](../tools/ue_importer_tests/test_import_gemenos_pilot.py) and uses a mock `unreal` module. It covers hashes, sizes, missing files, heightmap format, transforms, counts, AOI clipping, the duplicate guard and rollback.
+
+**Not yet executed inside the UE 5.5 Editor on Windows.** The real `EditorActorSubsystem`, `SubobjectDataSubsystem` spline attachment, the Landscape actor spawn and Landscape Mode import are untested. So are orientation against the rendered terrain and Editor performance with about 2,750 actors.
