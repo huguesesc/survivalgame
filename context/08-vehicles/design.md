@@ -21,3 +21,7 @@
 | Q115 | Weather/terrain restrictions | C/P | Mud, snow, ice, floods influence passability, possible equipment modifiers. |
 
 Additional: access cabin storage from seats; trunk from appropriate location; external straps/racks have separate access states. Vehicles generate noise/light/track events; persistence includes pose, cargo, condition, fuel/charge, components. R: one bicycle and one vehicle archetype first; abstract fuel transfer, no real-world siphoning instructions. Simulate cargo storage independently from cosmetic cargo rendering; materialize selected meshes, avoid physics for every stored prop.
+
+## Package 5 experiment · 2026-12-18
+
+Q102–106/Q113 · Bicycle, quiet EV and combustion utility profiles test cargo, energy and infected hearing. Charging uses supplied powered time. Drive steps enforce the same ±1e9 m per-axis limit as fleet restores. Q103 stays P and Q101 stays D. Physical access, handling and electrical infrastructure remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

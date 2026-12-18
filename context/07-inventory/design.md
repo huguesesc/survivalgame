@@ -22,3 +22,7 @@ R: shared nested container transaction layer for inventory, storage, cargo, pock
 ## Package 3 experiment · 2026-12-18
 
 Q089–090/Q097 · A proposed transaction model now checks nested weight, volume and slots. Its soft movement curve is experimental. Q097 still requires playtesting. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 5 experiment · 2026-12-18
+
+Q089–090/Q093 · Treatments and fuel use one M2 unit per successful command. Under D-002 the host must check proximity and ownership for both actions. Vehicle registration creates paired cargo roots for the existing nested transfer engine. Partial liquid transfers and Q097 weight feel remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

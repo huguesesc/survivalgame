@@ -12,14 +12,16 @@ endfunction()
 
 add_library(survival_core STATIC
     src/json.cpp src/inventory.cpp src/inventory_save.cpp
-    src/simulation.cpp src/simulation_save.cpp src/input.cpp)
+    src/simulation.cpp src/simulation_save.cpp src/input.cpp
+    src/combat.cpp src/combat_save.cpp src/vehicles.cpp src/vehicles_save.cpp)
 target_include_directories(survival_core PUBLIC include)
 target_compile_features(survival_core PUBLIC cxx_std_20)
 core_settings(survival_core)
 
 include(CTest)
 if(BUILD_TESTING)
-    foreach(name IN ITEMS test_inventory_invariants test_simulation_stealth test_input_abstraction)
+    foreach(name IN ITEMS test_inventory_invariants test_simulation_stealth test_input_abstraction
+                          test_combat_medical test_vehicles_mobility)
         add_executable(${name} tests/${name}.cpp)
         target_link_libraries(${name} PRIVATE survival_core)
         core_settings(${name})

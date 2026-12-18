@@ -25,6 +25,20 @@ Object encode(Unequip e) {
     return {{"op","unequip"}, {"rig",e.rig.value}, {"slot",e.slot}};
 }
 
+Object encode(ConsumeOne c) {
+    return {{"op","consume_one"}, {"item",c.item.value}};
+}
+Object capacity(CargoCapacity c) {
+    return {{"grams",c.grams}, {"ml",c.ml}, {"slots",c.slots}};
+}
+Object encode(RegisterCargo c) {
+    return {{"op","register_cargo"}, {"vehicle",c.vehicle.value}, {"trunk",c.trunk.value}, {"cab",c.cab.value},
+            {"trunk_capacity",capacity(c.trunk_capacity)}, {"cab_capacity",capacity(c.cab_capacity)}};
+}
+CargoCapacity decode_capacity(const Value& v) {
+    return {v.at("grams").uint(), v.at("ml").uint(), v.at("slots").uint()};
+}
+
 InventoryCommand decode(const Value& v) {
     auto n = [&](const char* key) { return v.at(key).uint(); };
     const auto& op = v.at("op").as<std::string>();
@@ -34,6 +48,9 @@ InventoryCommand decode(const Value& v) {
     if (op == "merge") return Merge{{n("source")}, {n("target")}};
     if (op == "equip") return Equip{{n("rig")}, small(v.at("slot")), {n("item")}};
     if (op == "unequip") return Unequip{{n("rig")}, small(v.at("slot"))};
+    if (op == "consume_one") return ConsumeOne{{n("item")}};
+    if (op == "register_cargo") return RegisterCargo{{n("vehicle")}, {n("trunk")}, {n("cab")},
+        decode_capacity(v.at("trunk_capacity")), decode_capacity(v.at("cab_capacity"))};
     throw json::Error("unknown inventory command");
 }
 
@@ -58,10 +75,13 @@ std::string InventorySave::save(const InventoryWorld& world) {
         defs[key] = Object{{"weight_grams",d.weight_grams}, {"volume_ml",d.volume_ml},
                            {"stackable",d.stackable}, {"max_stack",d.max_stack}};
     Array containers, items, slots, ledger;
-    for (const auto& [id, c] : state.containers)
-        containers.emplace_back(Object{{"id",id.value}, {"kind",code(c.kind)},
+    for (const auto& [id, c] : state.containers) {
+        Object record{{"id",id.value}, {"kind",code(c.kind)},
             {"max_weight_grams",c.max_weight_grams}, {"max_volume_ml",c.max_volume_ml},
-            {"max_slots",c.max_slots}});
+            {"max_slots",c.max_slots}};
+        if (c.vehicle) record["vehicle"] = c.vehicle.value;
+        containers.emplace_back(std::move(record));
+    }
     for (const auto& [id, i] : state.items)
         items.emplace_back(Object{{"id",id.value}, {"definition",i.definition},
             {"location",i.location.value}, {"count",i.count},
@@ -90,9 +110,13 @@ Result InventorySave::load(std::string_view bytes, InventoryWorld& destination) 
             initial.definitions.emplace(key, ItemDefinition{v.at("weight_grams").uint(),
                 v.at("volume_ml").uint(), v.at("stackable").as<bool>(), v.at("max_stack").uint()});
         for (const auto& v : root.at("containers").as<Array>()) {
-            Container c{enumeration(v.at("kind"), ContainerKind::VehicleTrunk),
+            Container c{enumeration(v.at("kind"), ContainerKind::VehicleCab),
                         v.at("max_weight_grams").uint(), v.at("max_volume_ml").uint(),
                         v.at("max_slots").uint()};
+            if (v.as<Object>().contains("vehicle")) {
+                c.vehicle = EntityId{v.at("vehicle").uint()};
+                check(bool(c.vehicle));
+            }
             check(initial.containers.emplace(ContainerId{v.at("id").uint()}, c).second);
         }
         for (const auto& v : root.at("items").as<Array>()) {

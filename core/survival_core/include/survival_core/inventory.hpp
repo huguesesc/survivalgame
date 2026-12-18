@@ -27,10 +27,11 @@ struct ItemInstance {
     bool operator==(const ItemInstance&) const = default;
 };
 
-enum class ContainerKind { PlayerRig, Backpack, Pouch, WorldContainer, VehicleTrunk };
+enum class ContainerKind { PlayerRig, Backpack, Pouch, WorldContainer, VehicleTrunk, VehicleCab };
 struct Container {
     ContainerKind kind;
     Quantity max_weight_grams, max_volume_ml, max_slots;
+    EntityId vehicle{}; // Unassigned for legacy trunks.
     bool operator==(const Container&) const = default;
 };
 
@@ -62,7 +63,18 @@ struct Merge { ItemId source, target; };
 struct Equip { ContainerId rig; unsigned slot; ItemId item; };
 struct Unequip { ContainerId rig; unsigned slot; };
 struct Drop { ItemId item; ContainerId from, world; };
-using InventoryCommand = std::variant<Transfer, Split, Merge, Equip, Unequip, Drop>;
+struct ConsumeOne { ItemId item; };
+struct CargoCapacity {
+    Quantity grams, ml, slots;
+    Container container(ContainerKind kind, EntityId owner) const { return {kind, grams, ml, slots, owner}; }
+};
+struct RegisterCargo {
+    EntityId vehicle;
+    ContainerId trunk, cab;
+    CargoCapacity trunk_capacity, cab_capacity;
+};
+using InventoryCommand = std::variant<Transfer, Split, Merge, Equip, Unequip, Drop,
+                                      ConsumeOne, RegisterCargo>;
 using InventoryTransaction = Transaction<InventoryCommand>;
 
 class InventoryWorld {
@@ -74,6 +86,12 @@ public:
     std::uint64_t revision() const { return revision_; }
     ItemId next_item_id() const { return next_; }
 
+    // Authority queries avoid copying a UI snapshot for each simulation step.
+    std::size_t vehicle_count() const;
+    std::optional<Container> container(ContainerId id) const;
+    std::optional<Load> load(ContainerId id) const;
+    Result consume_one(ItemId item, std::string_view required_definition,
+                       std::uint64_t expected_revision);
     Result submit(InventoryCommand command, std::uint64_t expected_revision);
     Result transfer_item(ItemId item, ContainerId from, ContainerId to);
     Result split_stack(ItemId item, Quantity count);

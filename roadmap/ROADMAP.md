@@ -8,12 +8,16 @@
 | M1 | First-person feel + map graybox | 3–6 weekends | M0 | Planned |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Planned |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Planned |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Planned |
-| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Planned |
+| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
+| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Linux core tested · driving and shelter pending |
 | M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Planned |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 5 · 2026-12-18
+
+The [standalone core](../core/survival_core/README.md) now connects M4 treatments and M5 cargo and refueling to M2, and vehicle noise to M3. [Linux evidence](KPI_SCORECARD.md) covers five materials, five component types, six wound zones, three vehicle types and in-memory restores. No gate closed. The playable lab still needs feedback and feel review. The vehicle loop still needs controller driving, shelter integration and a packaged restart.
 
 ## Package 4 · 2026-12-18
 

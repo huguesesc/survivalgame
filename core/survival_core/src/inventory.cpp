@@ -35,12 +35,18 @@ Result validate(PhysicalInventory& state, Loads& loads, bool clear_displaced) {
             return {InvalidArgument};
     }
     std::map<ContainerId, Node> nodes;
+    std::set<EntityId> trunks, cabs;
     for (const auto& [id, c] : state.containers) {
-        if (!id || c.kind < ContainerKind::PlayerRig || c.kind > ContainerKind::VehicleTrunk)
+        if (!id || c.kind < ContainerKind::PlayerRig || c.kind > ContainerKind::VehicleCab)
             return {InvalidArgument};
+        if (c.kind == ContainerKind::VehicleCab) {
+            if (!c.vehicle || !cabs.insert(c.vehicle).second) return {InvalidArgument};
+        } else if (c.vehicle && (c.kind != ContainerKind::VehicleTrunk ||
+                                 !trunks.insert(c.vehicle).second)) return {InvalidArgument};
         nodes.try_emplace(id);
         loads.try_emplace(id);
     }
+    if (trunks != cabs) return {InvalidArgument};
     for (const auto& [id, item] : state.items) {
         if (!id || !nodes.contains(item.location) || !state.definitions.contains(item.definition))
             return {InvalidArgument};
@@ -140,6 +146,22 @@ struct Apply {
         state.items.erase(src);
         return {};
     }
+    Result operator()(ConsumeOne c) const {
+        auto it = state.items.find(c.item);
+        if (it == state.items.end()) return {NotFound};
+        if (it->second.container_id) return {InvalidArgument};
+        if (--it->second.count == 0) state.items.erase(it);
+        return {};
+    }
+    Result operator()(RegisterCargo c) const {
+        if (!c.vehicle || !c.trunk || !c.cab) return {InvalidArgument};
+        auto trunk = c.trunk_capacity.container(ContainerKind::VehicleTrunk, c.vehicle);
+        auto cab = c.cab_capacity.container(ContainerKind::VehicleCab, c.vehicle);
+        if (!state.containers.emplace(c.trunk, trunk).second ||
+            !state.containers.emplace(c.cab, cab).second)
+            return {Conflict};
+        return {};
+    }
     Result operator()(Equip e) const {
         if (!state.items.contains(e.item)) return {NotFound};
         state.quick_slots[{e.rig, e.slot}] = e.item;
@@ -168,6 +190,32 @@ Result InventoryWorld::create(PhysicalInventory initial, InventoryWorld& destina
 
 InventoryViewSnapshot InventoryWorld::view(unsigned power) const {
     return {state_, loads_, revision_, std::min(power, 100u)};
+}
+
+std::size_t InventoryWorld::vehicle_count() const {
+    return std::count_if(state_.containers.begin(), state_.containers.end(),
+        [](const auto& entry) { return entry.second.kind == ContainerKind::VehicleCab; });
+}
+
+std::optional<Container> InventoryWorld::container(ContainerId id) const {
+    auto it = state_.containers.find(id);
+    if (it == state_.containers.end()) return std::nullopt;
+    return it->second;
+}
+
+std::optional<Load> InventoryWorld::load(ContainerId id) const {
+    auto it = loads_.find(id);
+    if (it == loads_.end()) return std::nullopt;
+    return it->second;
+}
+
+Result InventoryWorld::consume_one(ItemId id, std::string_view required, std::uint64_t revision) {
+    // Preflight under the session's single writer. No untrusted definition
+    // strings enter the ledger. Submission rechecks revision and item existence.
+    auto it = state_.items.find(id);
+    if (it == state_.items.end()) return {NotFound};
+    if (it->second.definition != required) return {InvalidArgument};
+    return submit(ConsumeOne{id}, revision);
 }
 
 Result InventoryWorld::submit(InventoryCommand command, std::uint64_t expected_revision) {

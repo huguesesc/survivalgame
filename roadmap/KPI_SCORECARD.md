@@ -11,19 +11,19 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
-| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Stale revision checks passed |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Truncated input rejected. Interrupted disk writes NOT RUN |
-| K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | NOT RUN |
+| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Interrupted disk writes NOT RUN |
+| K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN |
 | K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | NOT RUN |
 | K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | NOT RUN |
-| K13 | Fictional damage/destruction persistence | 100% scripted materials/object states agree with spec after save and restart | M4 | NOT RUN |
-| K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | NOT RUN |
+| K13 | Fictional damage/destruction persistence | 100% scripted materials/object states agree with spec after save and restart | M4 | Five materials and five component kinds tested in memory. Packaged restart NOT RUN |
+| K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | 20/20 Linux in-memory transport scenarios passed. Base, controller and process restart NOT RUN |
 | K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 3/3 Linux core suites and 32/32 pytest cases passed (20 compiler, 12 viewer). Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 5/5 Linux core suites and 32/32 pytest cases passed (20 compiler, 12 viewer). Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
 
@@ -131,3 +131,43 @@ No skips. The 12 viewer cases cover Node syntax and logic, shortcut focus rules,
 Tab advanced from Inventory to a map marker and from Close to Torch. Shift+Tab returned to Close. With the canvas clicked, Tab opened the dialog and Esc restored canvas focus. I toggled the dialog from buttons and left selects, sliders, text inputs, textareas and editable text alone. The physical section's HTML matched at 100% and 0% power. With all three modules offline, moving Torch to Pouch and assigning slot 4 succeeded.
 
 This smoke test used the JavaScript fixture. Independent geometry controls, timed tasks on both physical inputs and the full K07 action set remain open. No browser FPS measured. K01–K03, Windows/RTX, UE5 and packaged-game tests remain **NOT RUN**.
+
+## 2026-12-18 · Package 5 · M4 and M5 core
+
+The Package 4 baseline was three CTest suites and 32 pytest cases. K13 and K14 were unmeasured. Codex tested the Package 5 review fixes based on `f8b8daf` on Debian 13.8 x86-64, Intel Xeon VM, 8 logical CPUs. GCC 14.2.0, CMake/CTest 4.5.1, Python 3.13.5 and pytest 9.2.0. CPU only. [Exact commands](../core/survival_core/README.md) and [test sources](../core/survival_core/tests/). The first compile caught a missing test include. After correction the clean four-job Release build passed with zero warnings under `-O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -O2`.
+
+| Check | Observed |
+|---|---|
+| K08 · conservation | SplitMix64 seed `0xcab`, 20 instances and eight containers including a nested pack. 1,000 successful randomized moves and 292 rejections. Expected items, counts, locations, revision and 29,500 g total root load matched after every attempt. All five treatment actions checked exact consumption. Rejections included stale revisions, wrong items and a container-owning item. |
+| K09 · persistence | Schema 1 combat, inventory and fleet bytes matched after in-memory restores. Invalid fields, duplicate IDs, broken cargo links, stale inventory revisions and malformed JSON rejected. The loader rejected both mismatched pairings of combat and inventory saves taken before and after consuming a bandage. Live combat and inventory bytes stayed unchanged. No disk interruption or joint crash recovery tested. |
+| K10 · hearing | At 5 m/s and 10 m from the emitted sound, after one 50 ms clear-weather M3 step with no actor, a stationary infected stayed idle for the bicycle, investigated the EV and entered alert for the combustion utility. Single controlled comparison. |
+| K13 · materials and wounds | All five material profiles checked for partial penetration, range loss, exact stop and excess resistance. All five component kinds transitioned from intact through damaged to breached. Damaged and breached health survived restore. Six zones exercised. In the two-wound case, 10 s of bleeding left 93 blood and 24.5 shock in game units. |
+| K14 · transport | 20/20 load, refuel, drive, restore, unload and refuel scenarios passed with alternating trunk and cab, checking remaining fuel and consumed items. Separate cases covered load and speed costs, solar and generator charge, an empty EV, overfill rejection and a full M3 sound queue. A truck reached (+1e9, −1e9) m and reloaded there. Steps beyond either tested limit left the fleet and sound queue unchanged. |
+
+### K20 · Linux Release console results
+
+```text
+$ /workspace/survivalgame/.venv/bin/ctest --test-dir /tmp/survival_core_build --output-on-failure
+Test project /tmp/survival_core_build
+    Start 1: test_inventory_invariants
+1/5 Test #1: test_inventory_invariants ........   Passed    0.23 sec
+    Start 2: test_simulation_stealth
+2/5 Test #2: test_simulation_stealth ..........   Passed    0.02 sec
+    Start 3: test_input_abstraction
+3/5 Test #3: test_input_abstraction ...........   Passed    0.00 sec
+    Start 4: test_combat_medical
+4/5 Test #4: test_combat_medical ..............   Passed    0.00 sec
+    Start 5: test_vehicles_mobility
+5/5 Test #5: test_vehicles_mobility ...........   Passed    0.02 sec
+
+100% tests passed out of 5
+
+Total Test time (real) =   0.27 sec
+$ /workspace/survivalgame/.venv/bin/pytest -q
+................................                                         [100%]
+32 passed in 10.19s
+```
+
+Local logs under `/tmp/survival_core_build/` include `package5-build.log`, `package5-ctest.log`, `package5-pytest.log` and `Testing/Temporary/LastTest.log`. Additional GCC run in `/tmp/survival_core_san5/` used `-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie`, linker flag `-no-pie` and `ASAN_OPTIONS=detect_leaks=0`. All 5 suites passed in 2.26 s. Leak checks disabled.
+
+Windows/RTX, UE5, packaged restart, controller driving, base logistics and game performance remain **NOT RUN**. M0–M5 gates remain open.

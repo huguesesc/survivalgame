@@ -91,6 +91,7 @@ public:
     void clear_actor() { actor_.reset(); actor_track_.reset(); }
     Result add_agent(InfectedAgent agent);
     Result emit_noise(NoiseEvent event);
+    Result emit_sound(NoiseEvent event) { return emit_noise(event); }
     Result tick(double dt_sec);
 
     const auto& clock() const { return clock_; }

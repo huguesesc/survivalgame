@@ -17,3 +17,7 @@
 | Q082 | Interface feedback | C | No hit/kill markers or damage numbers; audio/animation feedback instead. |
 
 R: modular abstract game-material classes, balance-driven projectile/damage rules, readable objects and persistent state. Prototype a few fictional interaction types, not real ballistic tables. Keep full structural collapse outside initial slice.
+
+## Package 5 experiment · 2026-12-18
+
+Q075–077/Q082 · The core tests range loss, resistance and residual damage for five fictional materials. Doors, shutters, windows, vehicle tires and vehicle glass retain damage across in-memory reloads. No marker UI. Tuning and feedback remain open, Q078 stays P and Q079 stays D. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

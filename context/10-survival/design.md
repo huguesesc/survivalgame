@@ -19,3 +19,7 @@
 | Q146 | Death | C/D | Solo earlier save; multiplayer policy deferred. |
 
 R: broad status bands plus inspect details; tune survival decay against full day length. Avoid multiplayer progression that gives unfair mechanical advantage. Save/load in solo; permadeath optional later.
+
+## Package 5 experiment · 2026-12-18
+
+Q137 · A six-zone prototype tracks trauma, bleeding, fractures, blood volume and shock. Five treatment actions consume M2 supplies. Combat restores require the matching M2 revision to keep wounds and consumed supplies in sync. Effects are fictional test parameters. Medical depth and play balance remain open. Q146 is unchanged. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

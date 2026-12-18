@@ -45,3 +45,10 @@ Template for each subsequent decision update:
 - Added a [loopback viewer](../tools/graybox_viewer/README.md) for the existing GEO-01 terrain, layers, landmarks and D-022 building metadata. Recorded the pinned Three.js dependency in [provenance](../ASSET_PROVENANCE.md) and the [license audit](../LICENSE_AUDIT.md).
 - Q025/Q221 · The JavaScript mockup keeps one physical inventory across power states. Restricted Tab to the focused canvas and left I available for native form input and editing. The preview runs independently of the Package 3 core.
 - [Linux evidence](../roadmap/KPI_SCORECARD.md) covers 32 pytest cases, 3 CTest suites and a Chrome keyboard and inventory smoke test. No browser FPS, Windows/RTX or UE5 results. M0–M3 remain open. No design status changed. The D-010/D-018 bounds remain P/R, D-017/D-019/D-020 remain R and Q166/Q221 stay open.
+
+## 2026-12-18 — Package 5 · M4 and M5 standalone experiments
+
+- Owner requested extending the Package 3 M1–M3 [C++20 core](../core/survival_core/README.md) under D-002. Q075–077/Q082 and Q137 now have fictional penetration, component damage, localized wounds and treatment tests. D-008 remains C. No feedback UI added.
+- Q089–090/Q093 and Q102–106/Q113 now have M2 consumption and cargo registration, vehicle economy, M3 hearing and schema 1 restore tests. D-007 and D-009 remain C. Coefficients and capacities are experimental. Q103 remains P, Q101 remains D and no decision or question status changed.
+- Addressed review findings by checking the inventory revision on combat restore and the vehicle position before queuing sound. Documented host responsibility for proximity and ownership checks on treatment and refueling under D-002.
+- [Linux results](../roadmap/KPI_SCORECARD.md) cover five CTest suites and 32 pytest cases after review. M0–M5 remain open. No Windows, UE5, packaged restart or physical driving checks. The D-010/D-018 bounds remain P/R and D-017/D-019/D-020 remain R.
