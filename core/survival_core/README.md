@@ -1,4 +1,4 @@
-# Proposed C++20 core · Packages 3 and 5
+# Proposed C++20 core · Packages 3, 5 and 7
 
 This standalone library implements the D-002 boundary for single-player experiments across M1–M5. It has no engine, network, filesystem or third-party dependency. [USurvivalCoreSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalCoreSubsystem.h) remains a candidate host. D-017 stays R.
 
@@ -13,7 +13,63 @@ From the repository root with the existing CMake and GCC toolchain, run
 /workspace/survivalgame/.venv/bin/pytest -q
 ```
 
-Successful test output, including timings, is in `Testing/Temporary/LastTest.log` under that directory. The [scorecard](../../roadmap/KPI_SCORECARD.md) records the measured run. CMake builds the `survival_core` static library and five test executables. Consumers can set `BUILD_TESTING=OFF` when embedding the library. Compile the library with C++20 and exception support for its internal JSON codec. MSVC compilation and Unreal linking remain untested.
+Successful test output, including timings, is in `Testing/Temporary/LastTest.log` under that directory. The [scorecard](../../roadmap/KPI_SCORECARD.md) records the measured run. CMake builds the `survival_core` static library, the `survival_headless_slice` tool and five test executables. The library itself still has no filesystem dependency; only the tool reads files. Consumers can set `BUILD_TESTING=OFF` when embedding the library. Compile the library with C++20 and exception support for its internal JSON codec. MSVC compilation and Unreal linking remain untested.
+
+## M6 headless vertical slice · Package 7
+
+[`tools/survival_headless_slice.cpp`](tools/survival_headless_slice.cpp) is a zero-dependency stress harness (standard library plus `survival_core::json`). It loads the real `data/gemenos_pilot/manifest.json`, `landmarks.geojson` and `buildings.json`, checks their counts against `manifest.feature_counts`, and plays one scripted 60-minute solo session on local Gémenos-Saint-Pons coordinates. The world extent is the manifest surround bbox minus `transforms.subtract_origin_m`, i.e. x, y ∈ [−2000, 2000] m. It is a harness for the core, not gameplay. No Unreal, MSVC or Windows build was involved.
+
+```sh
+/workspace/survivalgame/.venv/bin/cmake -S core/survival_core -B /tmp/survival_core_build_7 -DCMAKE_CXX_COMPILER=/usr/bin/g++ -DCMAKE_BUILD_TYPE=Release
+/workspace/survivalgame/.venv/bin/cmake --build /tmp/survival_core_build_7 --clean-first --parallel 4
+/tmp/survival_core_build_7/survival_headless_slice [--data-dir DIR] [--seed N] [--verify-determinism]
+```
+
+- `--data-dir` defaults to the first of `data/gemenos_pilot` (repository root), `../../data/gemenos_pilot` (this directory) or the source path compiled in by CMake.
+- `--seed` defaults to 4242 and feeds the core's `SplitMix64`.
+- `--verify-determinism` runs the full session twice and requires identical saves, state hash and counters.
+- The exit code is 0 on success, 1 on an invariant or determinism failure, and 2 on bad arguments or pilot data. The last stdout line is always a single JSON object.
+- CTest registers `test_headless_vertical_slice` as `--data-dir <source>/../../data/gemenos_pilot --seed 4242 --verify-determinism`.
+
+**Loop.** The loop runs 72,000 ticks of `dt` = 0.05 s, totalling 3,600 s. This is the core's fixed M3 step, and `drive_step` is defined over exactly one step. Each tick routes intents through `InputRouter`, applies authoritative commands, steps `Simulation` and `CombatWorld`, and then checks invariants. The base is the `Gémenos` landmark. The session cycles through six tasks: a standing foot loot run, a bicycle run, a crouched foot run, a QuietEv run, a sprint foot run and a CombustionUtility run. Each task alternates between KB/M and gamepad input.
+
+- Foot runs visit the 36 buildings closest to base.
+- Each vehicle class drives to the buildings closest to up to three landmarks within its distance band (300–1000, 1000–2000 or 2000–3200 m). At the destination, the player loots into the trunk.
+- Back at base, the player unloads to a world cache (M2 `Drop`), restocks medical supplies and ammunition with merges, re-equips quick slots 1–4 and refuels the utility vehicle by consuming real `fuel` items.
+- QuietEv recharges from solar power whenever ambient light is above 0.45.
+- Building containers come from `buildings.json` entries. Their capacity is derived from the manifest `templates` footprint (length × width × floors), and their loot tables are keyed by `template_id`.
+- 32 infected patrol between real building positions: 20 near the base and 12 near the vehicle destinations.
+- Noise sources are footsteps (22, 38 or 55 dB), doors (50 dB), gunshots (120 dB) and vehicles (the core's profile).
+- Weather changes every 5 minutes. D-019 stays **R** with a 120-minute day from noon, so the session ends at midnight and the flashlight toggles at dusk.
+- Wounds come from bites, from a scripted ambush at each destination and from glass cuts. `CombatWorld::treat` consumes carried items through M2. Before mounting a vehicle, the player waits until any bleeding is treated.
+
+**Invariants.** On every tick, the harness checks the following:
+- Clock, player, the 32 infected, tracks, vehicles, patients, components and tablet battery are finite and within the manifest extent or their value ranges.
+- The root container loads sum to the expected total mass.
+- If the M2 revision changed, a full audit runs. It checks that the item-ID set and the units per definition match the expected values after counted consumption and merges, checks mass, enforces every container's weight, volume and slot bounds, and runs a D-021 parity check.
+
+The D-021 check (C) compares `view(100)`, `view(0)` and `view(live battery)`. Physical state, loads and revision must be identical. The tablet battery drains to 0% at 50 minutes, so the check also runs at a real 0% charge. Every 7,200 ticks, the harness saves all four worlds, restores them into fresh instances in the README order, requires byte-identical re-serialization plus matching revision, ledger size and next item ID, and only then publishes them. A deliberately broken mass ledger in a throwaway copy made the tool exit with `INVARIANT FAILURE: per-tick mass conservation`. Controller state is not part of the core saves: task plan, PRNG, riding flag and battery. Player pose continuity is checked against the restored `Simulation` actor.
+
+### Measured Linux run · 2026-12-18
+
+Environment: GCC 14.2.0 (Debian), Release with `-Wall -Wextra -Wpedantic -O2`, an 8-vCPU Intel Xeon container and seed 4242. Timings are single-threaded CPU wall time per tick and include the invariant checks, audits and reloads.
+
+| Metric | Value |
+|---|---:|
+| Compiler warnings, Release and ASan builds (`--clean-first`) | 0 |
+| CTest, Release | 6/6 passed (`test_headless_vertical_slice` 3.44 s, determinism verified, hash `f0172eab667b354d`) |
+| CTest, ASan + UBSan (`detect_leaks=0`) | 6/6 passed, no sanitizer reports (`test_headless_vertical_slice` 26.69 s) |
+| Direct run: ticks × dt | 72,000 × 0.05 s = 3,600 s |
+| Wall time / avg / p95 / max per tick | 1528.6 ms / 0.0212 ms / 0.0265 ms / 8.48 ms (the max is a save/reload tick, 8.43 ms) |
+| Pilot loaded | 63 landmarks, 2,148 buildings |
+| Inventory transfers / rejections / merges | 113 / 3 / 36 (22 buildings looted, final revision 282) |
+| Shots / component strikes / components damaged | 57 / 73 / 47 |
+| Wounds / medical treatments / minimum blood volume | 26 / 50 / 95.7 |
+| Vehicle boardings (2 per sortie): bicycle / QuietEv / utility | 10 / 10 / 10 (3.18 / 10.44 / 24.14 km, 16 refuels, 1209.7 s solar) |
+| Infected / peak hunting / peak tracks | 32 / 32 / 1,024 |
+| Save/reloads, D-021 checks, inventory audits | 10, 230 (all parity OK), 158 |
+
+The direct run and the CTest run produced the same state hash. Seed 7 also passed `--verify-determinism`. Timing varies between runs: CTest's run measured 1600.9 ms wall time, 0.022 ms average and 8.63 ms max. These are headless core costs on Linux only. They say nothing about UE5 or Windows frame time, MSVC compilation or Unreal linking, all of which remain untested. D-017 stays **R**.
 
 ## Authority and projections
 
