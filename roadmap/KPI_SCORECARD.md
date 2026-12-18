@@ -10,7 +10,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
-| K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux physical projections equal at 0% and 100%. Rendered UI NOT RUN |
+| K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
 | K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Stale revision checks passed |
 | K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Truncated input rejected. Interrupted disk writes NOT RUN |
 | K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | NOT RUN |
@@ -22,8 +22,8 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
-| K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 3/3 Linux core suites and 20/20 world compiler tests passed. Engine suites NOT RUN |
+| K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 3/3 Linux core suites and 32/32 pytest cases passed (20 compiler, 12 viewer). Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
 
@@ -97,3 +97,37 @@ Captured from the same run's CTest log.
 ```
 
 The benchmark timed 1,000 individual `Simulation::tick(0.05)` calls with `steady_clock` in one single-threaded run. It used 32 active agents on patrol routes, one crouching actor with tablet glow, overcast weather, tracks and one sprint noise every 20 ticks. Timing includes perception, movement, clock and track updates. It excludes event submission, serialization, rendering and networking. No warm-up or performance pass threshold. This is a first Linux CPU observation. K01–K03, physical device usability, K10–K12 pilot gates, UE5 workloads and FPS remain **NOT RUN**. D-017 and D-019 remain R. D-010/D-018 polygon remains P/R.
+
+## 2026-12-18 · Package 4 · Browser preview
+
+Codex tested the working tree based on `9a527d2` on Debian 13.8 x86-64, Intel Xeon VM, 8 logical CPUs. Python 3.13.5, pytest 9.2.0, Node 24.22.3 and CTest 4.5.1. The existing Release build used GCC with `-O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -O2`. Package 3 had 20 pytest cases and 3 CTest suites. The target is all suites passing with the [viewer tests](../tools/graybox_viewer/tests/) included.
+
+### K20 · Linux console results
+
+```text
+$ /workspace/survivalgame/.venv/bin/pytest -q
+................................                                         [100%]
+32 passed in 10.57s
+$ /workspace/survivalgame/.venv/bin/ctest --test-dir /tmp/survival_core_build --output-on-failure
+Test project /tmp/survival_core_build
+    Start 1: test_inventory_invariants
+1/3 Test #1: test_inventory_invariants ........   Passed    0.23 sec
+    Start 2: test_simulation_stealth
+2/3 Test #2: test_simulation_stealth ..........   Passed    0.02 sec
+    Start 3: test_input_abstraction
+3/3 Test #3: test_input_abstraction ...........   Passed    0.00 sec
+
+100% tests passed out of 3
+
+Total Test time (real) =   0.25 sec
+```
+
+No skips. The 12 viewer cases cover Node syntax and logic, shortcut focus rules, GEO-01 checksums and geometry, attribution, inventory markup and HTTP serving including loopback TCP. CTest log at `/tmp/survival_core_build/Testing/Temporary/LastTest.log` on the test host.
+
+### Separate Chrome smoke test · K04/K06/K07/K19
+
+[Loopback viewer](../tools/graybox_viewer/README.md) with `--port 0 --no-browser`, Playwright 1.65.2, headless Chrome 157.0.8103.78, 1440 × 900, SwiftShader enabled. The Browser plugin was unavailable. The map rendered, Next populated the building inspector and Storm showed 20 dB masking. Chrome logged WebGL ReadPixels stall warnings during capture. [CDN module hashes](../ASSET_PROVENANCE.md) record the four responses. Release coverage remains unmeasured.
+
+Tab advanced from Inventory to a map marker and from Close to Torch. Shift+Tab returned to Close. With the canvas clicked, Tab opened the dialog and Esc restored canvas focus. I toggled the dialog from buttons and left selects, sliders, text inputs, textareas and editable text alone. The physical section's HTML matched at 100% and 0% power. With all three modules offline, moving Torch to Pouch and assigning slot 4 succeeded.
+
+This smoke test used the JavaScript fixture. Independent geometry controls, timed tasks on both physical inputs and the full K07 action set remain open. No browser FPS measured. K01–K03, Windows/RTX, UE5 and packaged-game tests remain **NOT RUN**.

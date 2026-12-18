@@ -15,6 +15,10 @@
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
 
+## Package 4 · 2026-12-18
+
+The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect the proposed Gémenos bounds and building templates (M1), try the inventory at zero power (M2) and compare time and weather readouts (M3). [Linux checks](KPI_SCORECARD.md) cover the preview and standalone core separately. M0 remains in progress. First-person navigation, controller tasks, rendered simulation and Windows packaging still need evidence. The bounds remain P/R and the 120-minute default remains R.
+
 ## M0 — Studio / benchmarks
 - [ ] Verify device specs, disk budget, engine versions, plugin licenses, choose engine using repeatable benchmark rather than assumption. No large download until local space measured.
 - [ ] Git discipline, asset manifest/provenance, agent commands (build/test/capture), shared modules, architecture notes. Start native Unreal minimal C++ project or official sample comparison; don't integrate overlapping plugins.

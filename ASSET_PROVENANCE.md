@@ -10,6 +10,7 @@ Package 1 began with candidate sources only. Package 2 acquired the IGN-ALT and 
 | IGN-TOP [BD TOPO](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge) | Licence Ouverte Etalab 2.0 | Source IGN, BD TOPO, mise à jour {date} | — / — | Offline features → candidate runtime roads and buildings |
 | IGN-ORT [BD ORTHO](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge) | Licence Ouverte Etalab 2.0 | Source IGN, BD ORTHO, mise à jour {date} | — / — | Offline reference only, review any derivatives separately |
 | OSM [OpenStreetMap](https://www.openstreetmap.org/copyright) | ODbL 1.0 | © OpenStreetMap contributors, data under ODbL 1.0, https://www.openstreetmap.org/copyright | 2026-12-18 / 2026-12-18T00:42:21Z | Offline vectors and masks, hold runtime derivatives for ODbL review |
+| THREE [three@0.170.0](https://www.jsdelivr.com/package/npm/three?version=0.170.0) | [MIT](https://github.com/mrdoob/three.js/blob/r170/LICENSE) | Copyright © 2010-2024 three.js authors. Retain the full MIT notice with copies. | 2026-12-18 / r170 | Package 4 browser preview via jsDelivr CDN import map only |
 | ALS [ALS-Refactored](https://github.com/Sixze/ALS-Refactored) | MIT code | Retain complete [release notice](https://github.com/Sixze/ALS-Refactored/blob/4.15/LICENSE.md) for 4.15 or corresponding pinned notice | — / 4.15 candidate | Runtime code candidate, bundled assets pending |
 | EPIC-FP [First Person](https://dev.epicgames.com/documentation/en-us/unreal-engine/first-person-template-in-unreal-engine) | Epic UE5 EULA for installed templates | Epic Games, Unreal Engine marks and notices per applicable EULA | — / — | UE5 runtime candidate |
 | EPIC-MM [Game Animation Sample](https://www.fab.com/listings/880e319a-a59e-4ed2-b268-b32dac7fa016) | Epic acquisition terms pending | Epic Games, Game Animation Sample, verify required notices | — / — | UE5 runtime candidate on hold |
@@ -30,6 +31,17 @@ The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of
 | OSM | © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [copyright and attribution](https://www.openstreetmap.org/copyright). GET `https://overpass.openstreetmap.fr/api/interpreter`, 3,443,092 bytes, OSM base 2026-12-18T00:42:21Z. `https://overpass-api.de/api/interpreter` failed to connect and `https://overpass.kumi.systems/api/interpreter` returned a server error document. | Projected and clipped vector records, D-022 metadata, forest and managed-land masks, previews. Retain the ODbL notice on the OSM-derived data. Classify combined layers and provide appropriate attribution, derivative database access and share-alike terms before public use. |
 
 Offline processing uses the tool versions in the manifest. The map uses Matplotlib's bundled DejaVu Sans for rendered labels. No third-party generator scripts used. License texts cached from [Etalab](https://raw.githubusercontent.com/etalab/licence-ouverte/master/LO.md) and [Open Data Commons](https://opendatacommons.org/licenses/odbl/1-0/) on 2026-12-18. Until the open items and release inventory are reconciled, keep the outputs for project review.
+
+## Package 4 · Graybox viewer · 2026-12-18
+
+The [import map](tools/graybox_viewer/index.html) pins `three@0.170.0` and its add-ons. The following SHA-256 values identify the response bodies observed in the Linux Chrome smoke test. Module paths are relative to `https://cdn.jsdelivr.net/npm/three@0.170.0/`. No library files are vendored. The viewer reuses the GEO-01 batch above.
+
+| Module path | Bytes | SHA-256 |
+|---|---:|---|
+| `build/three.module.js` | 1314681 | `ce1fa418de16a19495a9f72495580e3015d7745c296d3ce0485897f902ddedfb` |
+| `examples/jsm/controls/OrbitControls.js` | 32134 | `80efaadea4f8a636a65fb0bd08bfef62f3d93a0bb94e2e7500f23176c5c07f4e` |
+| `examples/jsm/loaders/GLTFLoader.js` | 110273 | `45139faddd5aaf48ed2d62203d976e5cbd703db1a592de40527f9f6cf58abd44` |
+| `examples/jsm/utils/BufferGeometryUtils.js` | 31768 | `c25b7930e570e9ec56173cd3b866ec8d2e10016630db3937efb439daf1cedbf6` |
 
 ## From acquisition to release
 

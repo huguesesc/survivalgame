@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Gémenos · Graybox viewer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <svg class="brand" viewBox="0 0 40 36" aria-hidden="true"><path d="M2 30 17 4l8 14 5-8 9 20H2Zm9 0 6-10 6 10m-3-7 5-5"/></svg>
+    <h1>Gémenos <span>Graybox viewer</span></h1>
+    <button id="home" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/></svg>
+      Overview
+    </button>
+    <button class="primary" id="hud" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5V2h6v3M5 21h14a2 2 0 0 0 2-2v-7a8 8 0 0 0-8-8h-2a8 8 0 0 0-8 8v7a2 2 0 0 0 2 2ZM7 21v-8h10v8M9 9h6"/></svg>
+      Inventory <kbd>I</kbd>
+    </button>
+  </header>
+  <main>
+    <section id="viewport" aria-label="Interactive terrain">
+      <canvas id="world" tabindex="-1" aria-label="Gémenos and Saint-Pons terrain and building models"></canvas>
+      <div id="markers"></div>
+      <div id="status" role="status">Loading Gémenos…</div>
+      <div class="guide">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a building</div>
+    </section>
+    <aside aria-label="Map controls">
+      <fieldset id="map-tools" disabled>
+        <section>
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>Landmark jump</h2>
+          <select id="jump" aria-label="Jump to landmark"><option value="">Choose a landmark…</option></select>
+        </section>
+        <section id="layers">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5Z M2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Map layers</h2>
+          <label><i style="--key:#9cb68f"></i>Terrain / Buildings GLB<input type="checkbox" checked id="model"></label>
+          <label><i style="--key:#ffe19a"></i>Roads &amp; Trails<input type="checkbox" checked id="roads"></label>
+          <label><i style="--key:#32baff"></i>Waterways<input type="checkbox" checked id="water"></label>
+          <label><i style="--key:#ff7954"></i>2 × 2 km Core Boundary<input type="checkbox" checked id="core"></label>
+          <label><i style="--key:var(--mint)"></i>Landmarks<input type="checkbox" checked id="places"></label>
+        </section>
+        <section id="inspector">
+          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10"/></svg>Building inspector <small>D-022</small></h2>
+          <select id="template" aria-label="Search by template ID"><option value="">All templates</option></select>
+          <div class="row">
+            <button id="prev" aria-label="Previous building">‹</button>
+            <output id="result">Select a building</output>
+            <button id="next" aria-label="Next building">›</button>
+          </div>
+          <dl id="metadata" aria-live="polite"></dl>
+        </section>
+      </fieldset>
+    </aside>
+    <section id="environment" aria-label="Day-night and weather">
+      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Time &amp; weather</h2>
+      <div class="row">
+        <output id="clock" for="time">12:00</output>
+        <button id="play">Play</button>
+        <select id="cycle" aria-label="Real minutes per day">
+          <option value="60">60 min</option><option value="120" selected>120 min · R</option><option value="180">180 min</option>
+        </select>
+      </div>
+      <input id="time" type="range" min="0" max="1440" value="720" aria-label="Time of day">
+      <div class="ticks"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+      <label class="row">Weather <select id="weather"><option>Clear</option><option>Overcast</option><option>Rain</option><option>Fog</option><option>Storm</option></select></label>
+      <h3>Stealth preview</h3>
+      <dl>
+        <dt>Ambient light</dt><dd id="light"></dd>
+        <dt>Visibility multiplier</dt><dd id="visibility"></dd>
+        <dt>Acoustic masking</dt><dd id="masking"></dd>
+      </dl>
+    </section>
+  </main>
+  <footer>
+    <span>Gémenos AOI · Provisional P/R</span>
+    <a href="https://www.etalab.gouv.fr/licence-ouverte-open-licence/" target="_blank" rel="noopener">IGN RGE ALTI® · Licence Ouverte Etalab 2.0</a>
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL 1.0</a>
+  </footer>
+  <dialog id="inventory" aria-labelledby="inventory-title">
+    <div class="row">
+      <h2 id="inventory-title">Inventory <small>D-021</small></h2>
+      <button id="close" autofocus>Close <kbd>Esc</kbd></button>
+    </div>
+    <section id="physical">
+      <div class="totals">
+        <label>Total weight <output id="weight"></output><progress id="weight-bar"></progress></label>
+        <label>Total volume <output id="volume"></output><progress id="volume-bar"></progress></label>
+      </div>
+      <p id="feedback" role="status">Select an item, then choose a destination or quick slot.</p>
+      <div id="containers"></div>
+      <h3>Quick Slots · 1–4</h3>
+      <div id="slots"></div>
+    </section>
+    <section id="electronics">
+      <label for="power">Tablet Power <output id="charge" for="power"></output></label>
+      <input type="range" id="power" min="0" max="100" value="75">
+      <div id="modules"><span>GPS Map <b></b></span><span>Signal <b></b></span><span>Field Notes <b></b></span></div>
+    </section>
+  </dialog>
+</body>
+</html>

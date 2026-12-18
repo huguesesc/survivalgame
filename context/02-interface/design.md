@@ -27,3 +27,7 @@ Q221 (O) — What should the single inventory's on-screen presentation be (plain
 ## Package 3 experiment · 2026-12-18
 
 Q025/Q221 · The detached inventory projection compares equal at 0% and 100% power apart from power metadata. Visual presentation and task completion remain untested. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 4 experiment · 2026-12-18
+
+Q025/Q221 · The [browser mockup](../../tools/graybox_viewer/README.md) uses one dialog across power levels. Tab opens it only from the focused map canvas. The I shortcut leaves form fields and editable text alone. [Linux checks](../../roadmap/KPI_SCORECARD.md) cover keyboard focus and a zero-power transfer. Final presentation and game bindings remain open.

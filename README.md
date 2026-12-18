@@ -19,6 +19,8 @@ Read the context before implementation. Update topic files and the decision regi
 
 ## Development workspace · 2026-12-18
 
+Run `python3 tools/graybox_viewer/serve.py` from the repository root to open the [Package 4 graybox viewer](tools/graybox_viewer/README.md) on `127.0.0.1`. Explore the proposed Gémenos pilot, inspect buildings, compare time and weather, and try the inventory at zero power. This lightweight browser preview uses WebGL and jsDelivr. Windows/RTX and UE5 benchmarks remain pending.
+
 Package 3 adds a **proposed C++20 core implementing D-002 separation**. The Linux tests cover semantic inputs, nested inventory transactions, persistence and stealth simulation. See the [build instructions](core/survival_core/README.md) and [measured evidence](roadmap/KPI_SCORECARD.md). The UE5.5 scaffold remains uncompiled and D-017 remains R. The Windows package, playable scene and FPS baseline are pending.
 
 | Location | Purpose |

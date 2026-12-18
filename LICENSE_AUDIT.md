@@ -24,6 +24,10 @@ For permissive code, archive the exact grant. Retain MIT notices, BSD notices, c
 | [GDAL](https://gdal.org/en/stable/license.html) and [rasterio](https://github.com/rasterio/rasterio/blob/main/LICENSE.txt) | Offline Python map compiler only. GDAL is mainly MIT with file-specific exceptions and optional drivers. Rasterio is BSD-3-Clause. Inspect the actual wheels, native libraries and drivers. |
 | [Shapely](https://github.com/shapely/shapely#license) and [pyproj](https://github.com/pyproj4/pyproj) | Offline Python map compiler only. Shapely is BSD-3-Clause with a separate LGPL GEOS dependency. Pyproj is MIT. Check PROJ, grid data and bundled binaries separately. Never stage the Python environment. |
 
+## Package 4 · Browser preview only · 2026-12-18
+
+The [graybox viewer](tools/graybox_viewer/README.md) loads `three@0.170.0` through a pinned jsDelivr CDN import map. The [r170 MIT license](https://github.com/mrdoob/three.js/blob/r170/LICENSE) credits © 2010-2024 three.js authors. Preserve the full copyright and permission notice with any redistributed copies or substantial portions. [Observed modules and hashes](ASSET_PROVENANCE.md) include OrbitControls, GLTFLoader and its BufferGeometryUtils dependency. No Three.js code is bundled in Git or the UE scaffold. Recheck dependencies and notices before redistribution. GEO-01 release questions and K19 remain open.
+
 ## Geographic data
 
 - [IGN RGE](https://www.data.gouv.fr/datasets/referentiel-a-grande-echelle-rge) lists RGE ALTI, BD TOPO and BD ORTHO under [Licence Ouverte Etalab 2.0](https://github.com/etalab/licence-ouverte/blob/master/LO.md). Check each delivery and any partner rights. Credit the grantor and the actual last update of the reused data. Retrieval date is a separate field. Retain changes and avoid implying endorsement.

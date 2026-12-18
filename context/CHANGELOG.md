@@ -39,3 +39,9 @@ Template for each subsequent decision update:
 - Q025/Q221, Q029–040 and Q089–090 now have Linux checks for one physical inventory across power states, shared actions, nested capacity and transaction invariants. D-020 remains R. The display, final bindings and Q097 weight feel remain open.
 - Q041–054, Q149–154 and Q165–171 now have controlled light, sound, weather, track and infected experiments. Q166 stays open. D-019's 120-minute test profile and D-017 remain R. The D-010/D-018 polygon remains P/R. No owner decision status changed.
 - [K07–K09 and K20 evidence](../roadmap/KPI_SCORECARD.md) records the clean Linux run and sanitizer limitation. M0–M3 remain open pending review, Windows/engine checks, physical controls and playable scenes.
+
+## 2026-12-18 — Package 4 · Gémenos browser preview
+
+- Added a [loopback viewer](../tools/graybox_viewer/README.md) for the existing GEO-01 terrain, layers, landmarks and D-022 building metadata. Recorded the pinned Three.js dependency in [provenance](../ASSET_PROVENANCE.md) and the [license audit](../LICENSE_AUDIT.md).
+- Q025/Q221 · The JavaScript mockup keeps one physical inventory across power states. Restricted Tab to the focused canvas and left I available for native form input and editing. The preview runs independently of the Package 3 core.
+- [Linux evidence](../roadmap/KPI_SCORECARD.md) covers 32 pytest cases, 3 CTest suites and a Chrome keyboard and inventory smoke test. No browser FPS, Windows/RTX or UE5 results. M0–M3 remain open. No design status changed. The D-010/D-018 bounds remain P/R, D-017/D-019/D-020 remain R and Q166/Q221 stay open.
