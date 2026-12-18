@@ -1,6 +1,10 @@
 # Focused research — animation, characters and real-world map production
 Research: 2026-12-17. Public repository and official documentation inspection only. No local execution or compatibility/asset license audit beyond the cited descriptions. Prioritize a small, original scene and native UE features.
 
+## 2026-12-18 · Package 1
+
+The [license audit](../../LICENSE_AUDIT.md) and [provenance manifest](../../ASSET_PROVENANCE.md) record the current evaluation boundaries. Treat the research below as leads only. The [DEV-01 scaffold](../../unreal/README.md) targets UE 5.5 for a Windows trial. Check template availability on that release. No sample, plugin, character assets or geographic data have been imported.
+
 ## First-person animation / camera
 | Candidate | Relevant capability | Use / caveat |
 |---|---|---|

@@ -20,3 +20,9 @@ Template for each subsequent decision update:
 - D-023 (Q209/Q218): start with practical DayZ-like graphical ambition, selective higher realism later; Red Dead 2 is aspirational reference, not deliverable/asset copying.
 - D-024 (Q029–040): defer detailed button layouts without deferring controller-compatible architecture.
 - Research: native Unreal first-person rendering and official horror template, ALS/animation assets, MPFB, FreeMoCap, Arnis, OSM2World, CityGML/CityJSON and Montréal open data; license cautions retained. No downloads, compile, engine selection or perf benchmark.
+
+## 2026-12-18 — Package 1 · M0 repository foundation and DEV-01 scaffold
+
+- Added an uncompiled UE 5.5 trial scaffold (agent M0/DEV-01 proposal; D-017 remains R). The prior documentation-only baseline now includes [project sources and a Windows runbook](../unreal/README.md), read-only inventory and project-generation helpers, Git exclusions and line-ending rules. The subsystem documents the D-002/D-003 integration boundary. No gameplay or shared core implemented.
+- Added [candidate provenance](../ASSET_PROVENANCE.md) and a [license review](../LICENSE_AUDIT.md). No third-party payloads imported. The requested 08-technical research path points to the existing 15-technical topic.
+- [K19/K20 evidence](../roadmap/KPI_SCORECARD.md) records the limits of Linux static checks. Windows toolchain, Editor, packaged launch, performance and bounded tile work remain open. No decision or question status changed. D-017 remains R.

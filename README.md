@@ -3,6 +3,8 @@
 Original first-person survival sandbox. Single-player first, co-op and public multiplayer designed for later. This repository is the durable source of truth for the project, not a finished game.
 
 ## Start here
+- [Initial implementation handoff](initial_agent_handoff.md)
+- [Animation and geodata research](context/15-technical/animation-and-geodata.md)
 - [Context index and editing rules](context/README.md)
 - [Design vision](context/00-foundation/vision.md)
 - [Roadmap and gates](roadmap/ROADMAP.md)
@@ -15,4 +17,16 @@ Original first-person survival sandbox. Single-player first, co-op and public mu
 
 Read the context before implementation. Update topic files and the decision register when Hugues clarifies a feature; use stable IDs and retain superseded decisions. An assistant proposal does not become an approved design without confirmation. Implement against milestone acceptance criteria and record evidence, not merely code.
 
-Initial baseline: 2026-12-17. All roadmap timelines and KPI targets are proposals. No engine project or gameplay implementation exists yet.
+## M0 workspace · 2026-12-18
+
+Package 1 provides repository rules and an **uncompiled UE5.5 scaffold**. No gameplay, engine selection, Windows build or performance baseline yet.
+
+| Location | Purpose |
+|---|---|
+| [unreal/](unreal/README.md) | C++ runtime module, game and editor targets, configuration and Windows build/package instructions |
+| [scripts/verify_toolchain.ps1](scripts/verify_toolchain.ps1) | Read-only Legion hardware and toolchain inventory |
+| [scripts/setup_windows_legion.ps1](scripts/setup_windows_legion.ps1) | Generate Visual Studio files via an existing UE 5.5 installation and print manual commands |
+| [ASSET_PROVENANCE.md](ASSET_PROVENANCE.md) and [LICENSE_AUDIT.md](LICENSE_AUDIT.md) | Planned sources, K19 release checks and runtime/offline boundaries |
+| [context/](context/README.md) and [roadmap/](roadmap/ROADMAP.md) | Living design records, milestone gates and evidence |
+
+Keep large downloads, raw geographic data, caches and generated artifacts out of Git. Only small reviewed binaries belong in source control. No Git LFS setup is required.

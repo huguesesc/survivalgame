@@ -4,7 +4,7 @@
 
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
-| M0 | Studio setup and feasibility | 1–3 weekends | — | Not started (context documented) |
+| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Package 1 scaffold](NEXT.md), Windows and tile evidence pending |
 | M1 | First-person feel + map graybox | 3–6 weekends | M0 | Planned |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Planned |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Planned |
