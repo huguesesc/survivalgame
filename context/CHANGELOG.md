@@ -59,3 +59,9 @@ Template for each subsequent decision update:
 - Added `USurvivalCoreSubsystem`, `UInventoryViewModel`, `ASurvivalCharacterBase`, and `USurvivalInputConfig` delegating authoritative state to `survival_core` under D-002, D-021, and D-024.
 - Kept `unreal/` explicitly marked **uncompiled on Linux / ready for UE 5.5 compile on Windows Legion**. No UE5 build, editor launch, or FPS claimed.
 - Deferred Package 6b (`unreal/Content/Python/import_gemenos_pilot.py` + `tools/ue_importer_tests/`) and Package 7 (M6 headless 60-minute solo survival vertical slice) to `roadmap/NEXT.md` after Codex reached its 5-hour usage limit.
+
+## 2026-12-18 — Package 6b · UE5 Python pilot importer (mock-`unreal` tests only)
+
+- Added [`unreal/Content/Python/import_gemenos_pilot.py`](../unreal/Content/Python/import_gemenos_pilot.py). It validates every GEO-01 artifact hash and size and the 16-bit heightmap, then plans and places the Landscape, D-022 OBB placeholders, road/trail splines and named landmarks for the P/R `surround` (default) or `core` AOI. It has a duplicate-import guard and rollback. No decision, question or AOI status changed.
+- Roads carry the OSM highway class only. `roads_trails.json` has no surface attribute, and none was invented.
+- [35 mock-`unreal` pytest cases](../tools/ue_importer_tests/test_import_gemenos_pilot.py) pass on Linux. The script has **not** run inside the UE 5.5 Editor. See [unreal/README.md](../unreal/README.md#package-6b--gémenossaint-pons-pilot-importer-editor-python).
