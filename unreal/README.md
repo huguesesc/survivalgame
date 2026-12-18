@@ -1,6 +1,6 @@
 # SurvivalGame · DEV-01 on Windows
 
-**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. There are no gameplay systems, project maps, input bindings or third-party plugins installed here.
+**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. Project maps, input-mapping assets and third-party plugins are not installed yet; Package 6a adds uncompiled C++ bridge classes to `core/survival_core`.
 
 ## Inventory and project generation
 
@@ -60,3 +60,21 @@ Keep console output, `unreal/Saved/Logs/` and packaged logs locally. Record the 
 ## Integration boundary
 
 The runtime module registers a game instance subsystem with empty lifecycle hooks. Under D-002 and D-003 both input schemes will send semantic commands through this adapter. The planned `core/survival_core/` C++20 library will validate and simulate locally for solo play. UI reads snapshots and events. A separate persistence adapter will serialize versioned state and stable IDs. No library, save format or network transport is linked yet.
+
+## Package 6a · C++20 `survival_core` bridge (uncompiled on Linux)
+
+`SurvivalGame.Build.cs` now links `core/survival_core` (C++20, exceptions enabled for `json.hpp`, `EnhancedInput` dependency) and adds four bridge classes delegating authoritative state to `survival_core` under D-002:
+
+- `USurvivalCoreSubsystem` — single-writer `UGameInstanceSubsystem` owning `InventoryWorld`, `Simulation`, `CombatWorld`, `VehicleWorld`, and `InputRouter`, with save/restore hooks.
+- `UInventoryViewModel` — UI-facing projection of detached read-only `InventoryViewSnapshot` (one physical inventory view regardless of tablet power per D-021).
+- `ASurvivalCharacterBase` — character base forwarding semantic Enhanced Input events to `USurvivalCoreSubsystem` / `InputRouter` and querying the soft movement multiplier.
+- `USurvivalInputConfig` — `UDataAsset` for semantic `UInputAction` references without hardcoding physical button layouts (D-024).
+
+**Before running `Build.bat` on Windows (VS 2022 x64, release CRT):** build `build\core-win64\Release\survival_core.lib` from the repository root:
+
+```powershell
+cmake -S core/survival_core -B build/core-win64 -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF
+cmake --build build/core-win64 --config Release
+```
+
+All `unreal/` C++ remains **uncompiled on Linux** (UBT/UHT/MSVC linking have not run here).

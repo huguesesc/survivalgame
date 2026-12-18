@@ -52,3 +52,10 @@ Template for each subsequent decision update:
 - Q089–090/Q093 and Q102–106/Q113 now have M2 consumption and cargo registration, vehicle economy, M3 hearing and schema 1 restore tests. D-007 and D-009 remain C. Coefficients and capacities are experimental. Q103 remains P, Q101 remains D and no decision or question status changed.
 - Addressed review findings by checking the inventory revision on combat restore and the vehicle position before queuing sound. Documented host responsibility for proximity and ownership checks on treatment and refueling under D-002.
 - [Linux results](../roadmap/KPI_SCORECARD.md) cover five CTest suites and 32 pytest cases after review. M0–M5 remain open. No Windows, UE5, packaged restart or physical driving checks. The D-010/D-018 bounds remain P/R and D-017/D-019/D-020 remain R.
+
+## 2026-12-18 — Package 6a · UE5 C++20 `survival_core` bridge (uncompiled on Linux)
+
+- Wired `core/survival_core/` into `unreal/Source/SurvivalGame/SurvivalGame.Build.cs` (C++20, exceptions enabled, `EnhancedInput`, Win64 release-CRT `survival_core.lib`).
+- Added `USurvivalCoreSubsystem`, `UInventoryViewModel`, `ASurvivalCharacterBase`, and `USurvivalInputConfig` delegating authoritative state to `survival_core` under D-002, D-021, and D-024.
+- Kept `unreal/` explicitly marked **uncompiled on Linux / ready for UE 5.5 compile on Windows Legion**. No UE5 build, editor launch, or FPS claimed.
+- Deferred Package 6b (`unreal/Content/Python/import_gemenos_pilot.py` + `tools/ue_importer_tests/`) and Package 7 (M6 headless 60-minute solo survival vertical slice) to `roadmap/NEXT.md` after Codex reached its 5-hour usage limit.
