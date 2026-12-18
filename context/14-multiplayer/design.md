@@ -20,3 +20,7 @@
 
 Public multiplayer: no human NPCs; human-player interaction via roleplay/visual identifiers/voice, infected still present; co-op may retain solo NPCs as a distinct ruleset. 
 R: separate authoritative action validation and snapshots from UI/input, stable entity/item IDs, replication-friendly data model, persistence behind interfaces, local authority in solo. Periodic 2-client testing early, not full production matchmaking. Later security, moderation, exploit prevention, fairness and backup gates. Offline character rule needs owner review of griefing and disconnect edge cases.
+
+## Package 3 experiment · 2026-12-18
+
+Q192–194/Q200 · The single-writer command API checks stale revisions and records outcomes. The experiment covers local conflicts only. Session authorization, replication and multi-client testing remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

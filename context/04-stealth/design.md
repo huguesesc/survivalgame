@@ -20,3 +20,7 @@
 
 Additional: footprints and tire tracks depend on biome, moisture, snow/mud and persistence; vehicle sound and light feed AI perception. Darkness must be mechanically consistent across performance settings; competitive gamma/exposure abuse deferred until multiplayer, accessibility not disabled. 
 R: one abstract perception signal system (sound events, visibility score, light emission, environmental masking); no HUD by default. Optional accessible noise/light feedback and discoverable instrument. Prototype distinct flashlight sockets plus independent held light aiming only if it improves control. Fair AI scripted scenarios test quiet dark movement vs noisy/lit movement, never rely on real-world evasion optimization.
+
+## Package 3 experiment · 2026-12-18
+
+Q041–054 · Scripted tests compare quiet darkness in rain against light and noise. The 2D experiment uses distance and cone checks. Occlusion, surfaces, eye adaptation and rendered lighting remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

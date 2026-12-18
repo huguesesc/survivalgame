@@ -18,3 +18,7 @@ R: controller-first interaction test from initial prototype, shared action API a
 
 ## Revision 2026-12-17
 Owner: detailed control layouts can be finalized later. Controller inclusion remains a core constraint from previous decisions; implement semantic input actions, basic controller smoke tests and focus-friendly UI structure early, defer button mapping, radial-wheel specifics, and platform-specific polish. Do not equate delaying mapping decisions with dropping controller support.
+
+## Package 3 experiment · 2026-12-18
+
+Q029–040 · Both input adapters can use the same semantic actions. Synthetic events exercise radial scaling, glyph switching and explicit action priority. Physical mappings and controller usability remain open under D-024. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

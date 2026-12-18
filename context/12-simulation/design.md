@@ -18,3 +18,7 @@
 
 Cross-cutting: footprint and tire-track signals should vary by biome, moisture, snow, surface, weather and decay. Persistent meaningful tracks can be time-limited, not unbounded geometry.
 R: initial solo day 120 real minutes (about 80 daylight/40 dark on an illustrative balanced day; vary by season/latitude). Test 60/120/180-minute presets, sleep skip for solo only. Start with a configurable time/weather clock and two biomes/surface types; seasons later, potentially 7–14 in-game days per season as an experiment, not final balance. Public server clock independent and consistent across players. Avoid weather simulation that makes low PC graphics give competitive advantage.
+
+## Package 3 experiment · 2026-12-18
+
+Q165–171 · The standalone clock tests 60/120/180-minute profiles and weather-dependent signals. D-019 remains R and Q166 open. The 120-minute default uses an illustrative equal day/night split for this test only. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

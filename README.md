@@ -17,12 +17,13 @@ Original first-person survival sandbox. Single-player first, co-op and public mu
 
 Read the context before implementation. Update topic files and the decision register when Hugues clarifies a feature; use stable IDs and retain superseded decisions. An assistant proposal does not become an approved design without confirmation. Implement against milestone acceptance criteria and record evidence, not merely code.
 
-## M0 workspace · 2026-12-18
+## Development workspace · 2026-12-18
 
-Package 1 provides repository rules and an **uncompiled UE5.5 scaffold**. No gameplay, engine selection, Windows build or performance baseline yet.
+Package 3 adds a **proposed C++20 core implementing D-002 separation**. The Linux tests cover semantic inputs, nested inventory transactions, persistence and stealth simulation. See the [build instructions](core/survival_core/README.md) and [measured evidence](roadmap/KPI_SCORECARD.md). The UE5.5 scaffold remains uncompiled and D-017 remains R. The Windows package, playable scene and FPS baseline are pending.
 
 | Location | Purpose |
 |---|---|
+| [core/survival_core/](core/survival_core/README.md) | Standalone M1–M3 experiments with one command API, detached UI snapshots and versioned saves. D-019 day length remains R |
 | [GEO-01 compiler](tools/world_compiler/README.md) and [map](data/gemenos_pilot/map.png) | Package 2 offline terrain, OSM layers, D-022 assignments and 3D preview. Proposed extent P/R |
 | [unreal/](unreal/README.md) | C++ runtime module, game and editor targets, configuration and Windows build/package instructions |
 | [scripts/verify_toolchain.ps1](scripts/verify_toolchain.ps1) | Read-only Legion hardware and toolchain inventory |

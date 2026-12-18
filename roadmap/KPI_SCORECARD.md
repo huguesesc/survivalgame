@@ -10,9 +10,9 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
-| K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | NOT RUN |
-| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | NOT RUN |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | NOT RUN |
+| K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux physical projections equal at 0% and 100%. Rendered UI NOT RUN |
+| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Stale revision checks passed |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Truncated input rejected. Interrupted disk writes NOT RUN |
 | K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | NOT RUN |
 | K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | NOT RUN |
 | K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | NOT RUN |
@@ -23,7 +23,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 20 Linux compiler tests passed. Gameplay and engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 3/3 Linux core suites and 20/20 world compiler tests passed. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
 
@@ -61,3 +61,39 @@ K18 density comparison uses each 4 km² IGN quadrant. Assign each building to it
 | NE, foothills | 2 | 1,078 | 0.000000270 |
 
 Manifest SHA-256 `45d4baa80753ded8b16c7186df3254ef84fc66c6d1fc0ac8ebeb4087c8a2b14c`. K01–K03 and all UE5 runtime KPIs remain **NOT RUN**. Structural GLB checks do not establish Three.js compatibility. M0 exit and K18–K20 release gates remain open.
+
+## 2026-12-18 · Package 3 · proposed M1–M3 C++20 core
+
+The Package 2 baseline had no simulation library or CTest suite. Codex reviewed the uncommitted changes based on `47ee384` on Debian 13.8 x86-64, Intel Xeon Processor KVM guest, 8 logical CPUs. GCC 14.2.0, CMake and CTest 4.5.1. All six library and three test translation units used `-std=c++20 -Wall -Wextra -Wpedantic -O2`. Clean build with four parallel jobs, zero compiler warnings. [Exact reproduction commands](../core/survival_core/README.md) and [test sources](../core/survival_core/tests/). Local ignored evidence under `cmake-build-linux/` includes `compile.log`, `compile_commands.json`, `ctest.log` and `Testing/Temporary/LastTest.log`.
+
+| Check | Observed |
+|---|---|
+| K07 · projection | At 0% and 100% the same physical structure, quick slots, loads and revision compared equal. Equip, unequip, transfer and drop use a power-independent authority. Essential task completion in a real UI remains unmeasured. |
+| K08 · transactions | SplitMix64 seed `0x5eed`, 20 instances across six containers. 1,000 successful randomized transfers and 726 rejected attempts. After each attempt an independent parent walk checked exact item identities, counts, locations, cycles, loads and capacity. 1,420 g conserved, zero loss, duplication or cycles. Separate tests exercised conflicting submissions against one revision. No network clients. |
+| K09 · persistence | 25/25 inventory save/load cycles matched the same canonical bytes and physical state. Checked v0 migration, equipped references, retired IDs, ledger continuity, malformed graphs and truncated input. A separate simulation save restored 32 agents, pending sound, tracks and fractional time. Continued state matched across different time chunks. No interrupted file write, backup or restart test. |
+| K20 · regression | Clean optimized CTest output below. The existing `.venv/bin/pytest -q` run passed 20 tests in 9.97 s. An extra GCC run under `cmake-build-linux/sanitizers/` used `-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie` and linker flag `-no-pie`. The first run failed at LeakSanitizer shutdown under tracing. With `ASAN_OPTIONS=detect_leaks=0`, 3/3 passed in 2.31 s. Leak checking remains unverified. |
+
+### Optimized CTest output
+
+```text
+Test project /workspace/survivalgame/cmake-build-linux
+    Start 1: test_inventory_invariants
+1/3 Test #1: test_inventory_invariants ........   Passed    0.22 sec
+    Start 2: test_simulation_stealth
+2/3 Test #2: test_simulation_stealth ..........   Passed    0.02 sec
+    Start 3: test_input_abstraction
+3/3 Test #3: test_input_abstraction ...........   Passed    0.00 sec
+
+100% tests passed out of 3
+
+Total Test time (real) =   0.24 sec
+```
+
+Captured from the same run's CTest log.
+
+```text
+1000 randomized transfers, 726 randomized rejections, 1420 g conserved, 25 canonical reloads
+32 agents, 1000 ticks, average 0.003575967 ms/tick, max 0.011284000 ms/tick
+```
+
+The benchmark timed 1,000 individual `Simulation::tick(0.05)` calls with `steady_clock` in one single-threaded run. It used 32 active agents on patrol routes, one crouching actor with tablet glow, overcast weather, tracks and one sprint noise every 20 ticks. Timing includes perception, movement, clock and track updates. It excludes event submission, serialization, rendering and networking. No warm-up or performance pass threshold. This is a first Linux CPU observation. K01–K03, physical device usability, K10–K12 pilot gates, UE5 workloads and FPS remain **NOT RUN**. D-017 and D-019 remain R. D-010/D-018 polygon remains P/R.

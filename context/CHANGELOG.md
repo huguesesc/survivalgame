@@ -32,3 +32,10 @@ Template for each subsequent decision update:
 - Owner requested a real, bounded compiler experiment. Q001–004 / D-010 / D-018 previously had a pilot region and indicative sizes only. The [proposed concentric squares](../tools/world_compiler/aoi_gemenos.json) now specify both CRSs and remain **P/R**. No polygon or full-world decision changed.
 - Q007 / D-022 previously described reusable templates. Six experimental types now scale to real footprints with seeded variants. Box geometry only. Interior choices remain open.
 - Replaced the no-download research baseline with [five cached source records](../ASSET_PROVENANCE.md), a [compact review bundle](../data/gemenos_pilot/manifest.json) and [Linux checks](../roadmap/KPI_SCORECARD.md). The French Overpass mirror supplied the snapshot after two host failures. UE5, independent control points, release rights and runtime gates remain open.
+
+## 2026-12-18 — Package 3 · M1–M3 standalone experiments
+
+- Owner requested implementation of a [proposed C++20 core](../core/survival_core/README.md) following D-002. The prior baseline had a subsystem declaration and offline compiler only. The library separates semantic input, authoritative commands, physical projections, fixed-step simulation and schema 1 saves. No new dependencies, assets or engine integration.
+- Q025/Q221, Q029–040 and Q089–090 now have Linux checks for one physical inventory across power states, shared actions, nested capacity and transaction invariants. D-020 remains R. The display, final bindings and Q097 weight feel remain open.
+- Q041–054, Q149–154 and Q165–171 now have controlled light, sound, weather, track and infected experiments. Q166 stays open. D-019's 120-minute test profile and D-017 remain R. The D-010/D-018 polygon remains P/R. No owner decision status changed.
+- [K07–K09 and K20 evidence](../roadmap/KPI_SCORECARD.md) records the clean Linux run and sanitizer limitation. M0–M3 remain open pending review, Windows/engine checks, physical controls and playable scenes.

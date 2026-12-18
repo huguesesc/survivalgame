@@ -18,3 +18,7 @@
 | Q097 | Weight curve | O | Needs experimentation, no arbitrary debilitating limits. |
 
 R: shared nested container transaction layer for inventory, storage, cargo, pockets, hands. Model dimensions/capacity, weight, identity, condition and fill; additional details only on inspect. Soft weight curves (stamina/recovery first, modest movement effect), not a steep punitive cutoff. Test heavy objects with hands outside slots, accessible auto-fit, deliberate sorting, exact conservation on transfers, no cycles or duplication. Loot/respawn rules configurable but not chosen.
+
+## Package 3 experiment · 2026-12-18
+
+Q089–090/Q097 · A proposed transaction model now checks nested weight, volume and slots. Its soft movement curve is experimental. Q097 still requires playtesting. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

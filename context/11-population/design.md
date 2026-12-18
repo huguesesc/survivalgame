@@ -21,3 +21,7 @@
 | Q164 | Traveling traders | C | Travel between settlements, solo. |
 
 R: persistent region population count/seed, cheap migration plus detailed spawning nearby, tiered AI. Start with one infected archetype and basic hearing/sight/light tests; add distinct groups only when simulation verified. Human NPCs later provide solo activity and exercise future shared action contracts.
+
+## Package 3 experiment · 2026-12-18
+
+Q149–154 · A 32-agent test exercises persistent waypoints, last perceived positions, suspicion and save continuation. Group behavior, distant simulation and population policy remain separate work. [Linux evidence](../../roadmap/KPI_SCORECARD.md).

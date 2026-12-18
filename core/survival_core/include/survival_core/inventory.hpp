@@ -1,0 +1,99 @@
+#pragma once
+
+#include "authority.hpp"
+
+#include <map>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <variant>
+#include <vector>
+
+namespace survival_core {
+
+using Quantity = std::uint64_t;
+struct ItemDefinition {
+    Quantity weight_grams, volume_ml;
+    bool stackable{false};
+    Quantity max_stack{1};
+    bool operator==(const ItemDefinition&) const = default;
+};
+
+struct ItemInstance {
+    std::string definition;
+    ContainerId location;
+    Quantity count{1};
+    std::optional<ContainerId> container_id{};
+    bool operator==(const ItemInstance&) const = default;
+};
+
+enum class ContainerKind { PlayerRig, Backpack, Pouch, WorldContainer, VehicleTrunk };
+struct Container {
+    ContainerKind kind;
+    Quantity max_weight_grams, max_volume_ml, max_slots;
+    bool operator==(const Container&) const = default;
+};
+
+struct PhysicalInventory {
+    std::map<std::string, ItemDefinition> definitions;
+    std::map<ContainerId, Container> containers;
+    std::map<ItemId, ItemInstance> items;
+    // Only assigned slots are stored. References never own or duplicate items.
+    std::map<std::pair<ContainerId, unsigned>, ItemId> quick_slots;
+    bool operator==(const PhysicalInventory&) const = default;
+};
+
+struct Load {
+    Quantity weight_grams{}, volume_ml{}, slots{};
+    double movement_multiplier(Quantity comfortable_grams) const;
+    bool operator==(const Load&) const = default;
+};
+
+struct InventoryViewSnapshot {
+    PhysicalInventory physical;
+    std::map<ContainerId, Load> loads;
+    std::uint64_t revision;
+    const unsigned tablet_power_pct;
+};
+
+struct Transfer { ItemId item; ContainerId from, to; };
+struct Split { ItemId item; Quantity count; };
+struct Merge { ItemId source, target; };
+struct Equip { ContainerId rig; unsigned slot; ItemId item; };
+struct Unequip { ContainerId rig; unsigned slot; };
+struct Drop { ItemId item; ContainerId from, world; };
+using InventoryCommand = std::variant<Transfer, Split, Merge, Equip, Unequip, Drop>;
+using InventoryTransaction = Transaction<InventoryCommand>;
+
+class InventoryWorld {
+public:
+    // Trusted bootstrap. Replaces destination only on success.
+    static Result create(PhysicalInventory initial, InventoryWorld& destination);
+    InventoryViewSnapshot view(unsigned tablet_power_pct) const;
+    const auto& ledger() const { return ledger_; }
+    std::uint64_t revision() const { return revision_; }
+    ItemId next_item_id() const { return next_; }
+
+    Result submit(InventoryCommand command, std::uint64_t expected_revision);
+    Result transfer_item(ItemId item, ContainerId from, ContainerId to);
+    Result split_stack(ItemId item, Quantity count);
+    Result merge_stack(ItemId source, ItemId target);
+    Result equip_quick_slot(ContainerId rig, unsigned slot, ItemId item);
+    Result unequip_quick_slot(ContainerId rig, unsigned slot);
+    Result drop_to_world(ItemId item, ContainerId from, ContainerId world);
+
+private:
+    friend struct InventorySave;
+    PhysicalInventory state_;
+    std::map<ContainerId, Load> loads_;
+    ItemId next_{1}; // Zero indicates exhaustion.
+    std::uint64_t revision_{};
+    std::vector<InventoryTransaction> ledger_;
+};
+
+struct InventorySave {
+    static std::string save(const InventoryWorld& world);
+    static Result load(std::string_view bytes, InventoryWorld& destination);
+};
+
+} // namespace survival_core
