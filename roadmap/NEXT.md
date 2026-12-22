@@ -1,14 +1,20 @@
 # Next three work packages
 
+**2026-12-22 · Package 8** — [Windows verification](KPI_SCORECARD.md) passed for the standalone core and optional disk adapter. The [reproduction steps](../core/survival_core/README.md) include the test-disabled library build. Three compiler integration cases still need the archived raw inputs. UE linking and packaged play remain unverified.
+
+### Earlier queue
+
 **2026-12-18 · Wave 2 handoff (Codex 5-hour limit reached)** — Packages 4 (`f8b8daf`), 5 (`a9e21f4`), and 6a (UE5 C++ bridge module, uncompiled on Linux) are pushed on `main`. Remaining Wave 2 packages queued for Grok Build CloudAgents (or next Codex window after 06:30 CET):
 - **Package 6b (UE5 Python Importer + Linux mock tests):** Build `unreal/Content/Python/import_gemenos_pilot.py` (reading `data/gemenos_pilot/manifest.json`, validating SHA-256 hashes, computing exact UE5 Landscape Z-scale and left-handed cm/yaw transforms, placing road splines, D-022 OBB building placeholders, and named landmarks) plus `tools/ue_importer_tests/test_import_gemenos_pilot.py` using a lightweight mock `unreal` module on Linux.
 - **Package 7 (M6 Headless 60-Minute Solo Survival Vertical-Slice Harness):** Build `core/survival_core/tools/survival_headless_slice.cpp` loading real `data/gemenos_pilot/` metadata and running an integrated 3,600 s simulated solo survival scenario exercising M1–M5 together with 32 persistent infected, vehicle cargo/fuel/acoustics, combat/medical treatment, 10 mid-session save/reload cycles, conservation/NaN assertions, CPU tick stats, and CTest integration.
 
 **2026-12-18 · Package 5 review fixes tested** — The [standalone core](../core/survival_core/README.md) rejects mismatched combat and inventory revisions and out-of-bounds driving. [Linux evidence](KPI_SCORECARD.md) covers five CTest suites and 32 pytest cases. M0–M5 remain open. The [Package 4 viewer](../tools/graybox_viewer/README.md) runs separately via `python3 tools/graybox_viewer/serve.py`.
 
-1. **M0 / DEV-01** — Next run the [Legion inventory and UE 5.5 verification](../unreal/README.md). Blocked here by the lack of Windows, PowerShell and UE5. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
+### Active priorities
+
+1. **M0 / DEV-01** — Next run the [Legion inventory and UE 5.5 verification](../unreal/README.md). The Win64 Release library exists. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
 2. **M0 / GEO-01** — Use Landmark jump and the core boundary layer to review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Import one terrain into UE5 on Windows, check orientation and scale, then measure urban/rural streaming and package cost. Keep expansion gated.
-3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Review stale commands and restore failures, then test the single-writer adapter and interrupted disk saves. Connect the inventory to core snapshots and commands before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot when Windows and engine tooling are available.
+3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Exercise the six-world snapshot through a packaged restart, including backup recovery after truncation. Connect the inventory to core snapshots and commands before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot once the engine build is ready.
 
 ## Questions worth discussing next
 - Select exact Gémenos / Saint-Pons 2×2 km pilot polygon. Later compare Montréal sample tile only if useful.

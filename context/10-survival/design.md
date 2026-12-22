@@ -23,3 +23,7 @@ R: broad status bands plus inspect details; tune survival decay against full day
 ## Package 5 experiment · 2026-12-18
 
 Q137 · A six-zone prototype tracks trauma, bleeding, fractures, blood volume and shock. Five treatment actions consume M2 supplies. Combat restores require the matching M2 revision to keep wounds and consumed supplies in sync. Effects are fictional test parameters. Medical depth and play balance remain open. Q146 is unchanged. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 8 experiment · 2026-12-22
+
+Q131/Q133–135/Q139/Q141 · The solo core tests day-scaled needs, sheltered sleep, rain and wind exposure, clothing wear, water and food safety. Raw and spoiled food are refused. Recipes, illness and final balance remain open. Status bands and inspection are experimental. Q166 remains open and D-019 stays R. See [verification](../../roadmap/KPI_SCORECARD.md).

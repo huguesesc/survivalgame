@@ -101,6 +101,19 @@ WeatherEffects effects(WeatherState weather) {
     return {};
 }
 
+Climate Simulation::climate() const {
+    const double sun = std::max(0.0, std::sin(clock_.solar_elevation()));
+    const double air = 9 + 24 * sun;
+    switch (weather_) {
+    case WeatherState::Clear: return {air, 1, 0, sun};
+    case WeatherState::Overcast: return {air - 4, 3, 0, sun * 0.55};
+    case WeatherState::Rain: return {air - 7, 5, 0.6, sun * 0.3};
+    case WeatherState::Fog: return {air - 5, 1, 0, sun * 0.4};
+    case WeatherState::Storm: return {air - 10, 12, 1, sun * 0.1};
+    }
+    return {};
+}
+
 double received_db(const NoiseEvent& event, Vec2 listener, WeatherState weather) {
     return event.source_db - 20 * std::log10(std::max(1.0, distance(event.origin, listener)))
            - effects(weather).acoustic_masking_db;
@@ -151,7 +164,7 @@ Result Simulation::add_agent(InfectedAgent a) {
 
 Result Simulation::emit_noise(NoiseEvent event) {
     if (!valid(event.origin) || !std::isfinite(event.source_db) ||
-        event.kind < NoiseKind::FootstepWalk || event.kind > NoiseKind::Door)
+        event.kind < NoiseKind::FootstepWalk || event.kind > NoiseKind::Generator)
         return {ErrorCode::InvalidArgument};
     if (noises_.size() == max_noises) return {ErrorCode::Capacity};
     noises_.push_back(event);
@@ -184,13 +197,18 @@ void Simulation::step() {
     noises_.clear();
 }
 
-Result Simulation::tick(double dt_sec) {
+Result Simulation::can_tick(double dt_sec) const {
     if (!(dt_sec >= 0 && dt_sec <= 86400)) return {ErrorCode::InvalidArgument};
     auto elapsed = remainder_ns_ + static_cast<std::uint64_t>(std::llround(dt_sec * 1e9));
     auto days = (clock_.phase_ms_ + (elapsed / step_ns) * step_ms) / (clock_.minutes_ * 60000ULL);
     if (days > std::numeric_limits<std::uint64_t>::max() - clock_.days_)
         return {ErrorCode::Exhausted};
-    remainder_ns_ = elapsed;
+    return {};
+}
+
+Result Simulation::tick(double dt_sec) {
+    if (auto r = can_tick(dt_sec); !r) return r;
+    remainder_ns_ += static_cast<std::uint64_t>(std::llround(dt_sec * 1e9));
     while (remainder_ns_ >= step_ns) {
         step();
         remainder_ns_ -= step_ns;

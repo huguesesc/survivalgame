@@ -18,3 +18,7 @@
 | Q130 | Vulnerability | C | NPCs and environmental effects; public multiplayer no human NPCs, infected may congregate. |
 
 R: start with camp, one barricade type, persistent storage, then support/placement validation and simple power network. The owner wants substantial freedom, limited by effort/materials rather than excessive rules; tune anti-spam later. Save semantic state (not every fragment).
+
+## Package 8 experiment · 2026-12-22
+
+Q116/Q118/Q120–124/Q127/Q130 · The standalone core links a camp or occupied building to a storage root and tests timed barricades, support, damage, repairs, solar power, generator noise, batteries and appliance supply. Damage is host-reported. Direct storage benefits from cooling. Work costs and rates are test parameters. Q119 stays P and Q128 stays D. See [verification](../../roadmap/KPI_SCORECARD.md).

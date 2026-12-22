@@ -4,7 +4,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
-| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | NOT RUN |
+| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built. UE package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
@@ -12,20 +12,57 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
 | K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Interrupted disk writes NOT RUN |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed |
 | K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN |
 | K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | NOT RUN |
-| K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | NOT RUN |
+| K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | Windows fixed steps, day scaling, sleep interruption, midnight and battery depletion passed |
 | K13 | Fictional damage/destruction persistence | 100% scripted materials/object states agree with spec after save and restart | M4 | Five materials and five component kinds tested in memory. Packaged restart NOT RUN |
-| K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | 20/20 Linux in-memory transport scenarios passed. Base, controller and process restart NOT RUN |
+| K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | 20/20 Linux in-memory transport scenarios passed. Windows base logistics passed. Controller and process restart NOT RUN |
 | K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 5/5 Linux core suites and 32/32 pytest cases passed (20 compiler, 12 viewer). Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 5/5 Linux core suites and 32/32 pytest cases passed (20 compiler, 12 viewer). Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-22 · Package 8 · K01 / K08–K10 / K12 / K14 / K20
+
+Codex verified the uncommitted working tree based on `fd53a3b` on branch `pkg-8-windows-shelter-survival-persistence`. Windows Lenovo 83LT, AMD Ryzen 9 8940HX, VS 2022 Community, MSVC 19.44.35230.0, MSBuild 17.14.60+43b635718, Windows SDK 10.0.26100.0. Release x64 C++20, `/W4 /permissive- /EHsc /utf-8`. No graphics workload or performance claim. Earlier dated results below describe their own revisions.
+
+**Baseline** — MSVC C2017 and C3850 at inventory test line 161. Native Python failed layer statistics and the accented landmark check. The sandbox also denied MSBuild FileTracker and pytest temporary directories. Final verification used native access. The first expanded CTest run passed 7/8. A partial battery charge prevented blackout. Accounting for partial draw fixed the failing scenario.
+
+**Build evidence** — Run the [six Windows commands](../core/survival_core/README.md#reproduce-package-8-on-windows). For both requested trees, an additional `cmake --build <tree> --config Release --target clean` followed configure and preceded the parallel build. Both configure/build pairs exited 0 with no compiler warnings. Both produced separate `survival_core.lib` and `survival_persistence.lib`. The extra isolation check below exited 0 and produced only `survival_core.lib` (2,426,698 bytes).
+
+```powershell
+cmake -S core/survival_core -B build/core-win64-pure -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF -DBUILD_PERSISTENCE=OFF
+cmake --build build/core-win64-pure --config Release --parallel
+```
+
+**Final tests** — Both commands exited 0. Python 3.13.17 used cp1252, `sys.flags.utf8_mode == 0` and unset `PYTHONUTF8`. The three skipped cases in `test_pipeline.py` require the missing raw OSM snapshot. No raw data fetched.
+
+```text
+1/8 Test #1: test_inventory_invariants ........   Passed    1.06 sec
+2/8 Test #2: test_simulation_stealth ..........   Passed    0.10 sec
+3/8 Test #3: test_input_abstraction ...........   Passed    0.06 sec
+4/8 Test #4: test_combat_medical ..............   Passed    0.07 sec
+5/8 Test #5: test_vehicles_mobility ...........   Passed    0.13 sec
+6/8 Test #6: test_shelter_logistics ...........   Passed    0.09 sec
+7/8 Test #7: test_physiology_survival .........   Passed    0.07 sec
+8/8 Test #8: test_atomic_persistence ..........   Passed    0.81 sec
+
+100% tests passed, 0 tests failed out of 8
+
+Total Test time (real) =   2.46 sec
+
+.........sss........                                                     [100%]
+17 passed, 3 skipped in 3.76s
+```
+
+- K09 checked 20/20 six-world disk restores and next-step equality, stale generations and inventory revisions, a valid checksum over mismatched revisions, blocked and orphaned temporary files, primary truncation, checksum corruption and two invalid copies. Last-good recovery passed within one process.
+- K08/K10/K12/K14 coverage includes timed work and repair, material and fuel spending, storage condition, sound queue saturation, infected hearing, brownout, blackout, sleep across midnight, threat interruption, cold, heat and consumption. Tuning remains experimental.
+- Local logs are `build/core-win64{,-test}/package8-*.log`, `build/core-win64-test/Testing/Temporary/LastTest.log` and `build/core-win64-pure/package8-build.log`. No power-cut, physical controller, Unreal module link, editor launch, packaged restart or FPS measurement. All product gates remain open.
 
 ## 2026-12-18 · M0 Package 1
 

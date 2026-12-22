@@ -96,7 +96,7 @@ Result SimulationSave::load(std::string_view bytes, Simulation& destination) {
         for (const auto& v : root.at("agents").as<Array>()) check(bool(w.add_agent(decode(v))));
         for (const auto& v : root.at("noises").as<Array>())
             check(bool(w.emit_noise({read_point(v.at("origin")), v.at("source_db").number(),
-                                     enumeration(v.at("kind"), NoiseKind::Door)})));
+                                     enumeration(v.at("kind"), NoiseKind::Generator)})));
         const auto& tracks = root.at("tracks").as<Array>();
         check(tracks.size() <= Simulation::max_tracks);
         for (const auto& v : tracks) {
