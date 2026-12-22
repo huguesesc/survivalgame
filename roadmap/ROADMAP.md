@@ -4,16 +4,20 @@
 
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
-| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Linux compiler evidence](KPI_SCORECARD.md), Windows and UE tile import pending |
+| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
 | M1 | First-person feel + map graybox | 3–6 weekends | M0 | Planned |
-| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Planned |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Planned |
+| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · UI pending |
+| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
-| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Linux core tested · driving and shelter pending |
-| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Planned |
+| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
+| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Six-world session tested · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 8 · 2026-12-22
+
+[Windows evidence](KPI_SCORECARD.md) covers native MSVC builds, 8/8 CTest suites, 20 disk round trips, backup recovery and 17 passing world-compiler cases with 3 raw-data skips. [Session](../core/survival_core/README.md) connects M2 inventory, M3 survival, M4 combat and M5 logistics in a headless update path. No gate closed. Next prove a packaged restart with actor, supplies, shelter and vehicle state intact. Unreal linking, controller use and full-loop playability still need evidence.
 
 ## Package 5 · 2026-12-18
 

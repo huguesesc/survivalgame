@@ -33,12 +33,15 @@ private:
 };
 
 enum class WeatherState { Clear, Overcast, Rain, Fog, Storm };
+struct Climate {
+    double ambient_c, wind_mps, rain, sunlight;
+};
 struct WeatherEffects {
     double visibility_multiplier, acoustic_masking_db, track_decay_multiplier;
 };
 WeatherEffects effects(WeatherState weather);
 
-enum class NoiseKind { FootstepWalk, FootstepSprint, Vehicle, Gunshot, Door };
+enum class NoiseKind { FootstepWalk, FootstepSprint, Vehicle, Gunshot, Door, Generator };
 struct NoiseEvent {
     Vec2 origin;
     double source_db;
@@ -93,6 +96,9 @@ public:
     Result emit_noise(NoiseEvent event);
     Result emit_sound(NoiseEvent event) { return emit_noise(event); }
     Result tick(double dt_sec);
+    Result can_tick(double dt_sec) const;
+    std::size_t noise_slots() const { return max_noises - noises_.size(); }
+    Climate climate() const;
 
     const auto& clock() const { return clock_; }
     WeatherState weather() const { return weather_; }

@@ -33,7 +33,7 @@ private:
 
 enum class ErrorCode {
     Ok, InvalidArgument, NotFound, Conflict, Cycle, Capacity, InvalidStack,
-    InvalidSlot, Exhausted, InvalidSave, UnsupportedVersion
+    InvalidSlot, Exhausted, InvalidSave, UnsupportedVersion, IoError
 };
 
 struct [[nodiscard]] Result {

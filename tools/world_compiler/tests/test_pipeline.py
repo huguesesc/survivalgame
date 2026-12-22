@@ -38,7 +38,7 @@ def test_cache_integrity(tmp_path):
 
 
 def test_source_alignment():
-    source = json.loads((RAW / "osm.json").read_text())
+    source = json.loads((RAW / "osm.json").read_text(encoding="utf-8"))
     elements = {f"{e['type']}/{e['id']}": e for e in source["elements"]}
     grid, overlap = terrain.mosaic(RAW)
     assert np.isfinite(grid).all() and overlap < 0.5
