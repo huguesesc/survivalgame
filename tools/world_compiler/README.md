@@ -47,7 +47,7 @@ Each local JSON feature has a stable OSM type/id (with a component suffix if spl
 
 The Package 2 D-022 preview assigns six experimental box types from tags and minimum rotated rectangles. The manifest lists base length, width, default floors and storey height in that order. `scale_xy` scales the long and short axes. `obb_xy` is the box centre and `yaw_deg` is counterclockwise from grid east modulo 180°. Variation is the first 12 hex digits of SHA-256 over `D-022/v1/{id}`. Explicit numeric floor and metric height tags take priority. Estimation flags distinguish inferred values. Tiny objects, ruins, courtyards, slivers and partial boundary footprints need review before gameplay use.
 
-The indexed GLB uses metres, east / up / south, a 253² terrain grid and one merged mesh of colored boxes. Each box base meets its preview triangle at the box centre. Flat bases may intersect slopes. The GLB omits interior geometry, collision and road meshes. Mesh validation is structural. Three.js and UE5 trials remain open.
+The indexed GLB uses metres, east / up / south, a 253² terrain grid and one merged mesh of colored boxes. Each box base meets its preview triangle at the box centre. Flat bases may intersect slopes. The GLB omits interior geometry, collision and road meshes. Mesh validation is structural. The [Three.js viewer](../graybox_viewer/README.md) exercises this mesh. UE5 import remains open.
 
 ## Package 12 · Enrich a checkout offline
 
@@ -60,6 +60,30 @@ python -m world_compiler qa --bundle data/gemenos_pilot
 sha256sum data/gemenos_pilot/{building_templates,manifest}.json
 ```
 
-The command validates `buildings.json` against the manifest, stages the gameplay layer, checks all rows and updates only `building_templates.json` and `manifest.json`. Repeating it on the same inputs and toolchain must reproduce both hashes. `compile` produces the same additional layer. The complete bundle remains under the 10 MB review budget. `qa` checks all artifacts and regenerates the compact layer for a byte comparison.
+The command validates `buildings.json` against the manifest, stages the gameplay layer, checks all rows and updates only `building_templates.json` and `manifest.json`. Repeating it on the same inputs and toolchain must reproduce both hashes. `compile` produces the same additional layer. The Package 12 bundle fit the original 10 MB review budget. `qa` checks all artifacts and regenerates the compact layer for a byte comparison.
 
 The [gameplay taxonomy](../../context/01-world/design.md) is independent of the six preview types above. Join the sorted schema 1 `buildings` array by full source ID. For the Package 6b importer use `world_compiler.templates.load_building_templates(bundle)` followed by `ue_placement(row)`. Both work without third-party Python packages. See the [field and transform contract](../../context/15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25) and [M5 opening rules](../../context/09-construction/design.md#package-12--shelter-candidates--2026-12-25).
+
+## Package 14 · Build and query ecology offline
+
+Use a complete Package 12 or later bundle and the pinned compiler environment. From the repository root run the following without `fetch`.
+
+```bash
+export PYTHONPATH="$PWD/tools"
+python -m world_compiler build-ecology --bundle data/gemenos_pilot
+python -m world_compiler qa --bundle data/gemenos_pilot
+sha256sum data/gemenos_pilot/{ecology_zones,manifest}.json
+```
+
+The command verifies the source digests in a temporary copy, rebuilds the layer and runs full QA before replacing the layer and then the manifest. Full `compile` produces both D-022 and ecology. After changing building assignments rerun `build-ecology` before handoff. The 4 m grid keeps direct indexing across the surround. Package 14 raises the offline bundle limit from 10 to 15 decimal MB. The [18-file result](../../roadmap/KPI_SCORECARD.md) uses 10,847,953 bytes.
+
+With `tools` on the Python path the reader uses only the standard library. Verify and parse once, then query many times.
+
+```python
+from world_compiler.ecology import load_ecology, surface_at
+
+zones = load_ecology("data/gemenos_pilot")
+assert surface_at(zones, 1015.457, -320.990) == "stream_bank"
+```
+
+Use local east/north metres including the outer ±2,000 m edges. Out-of-bounds and nonfinite coordinates raise `ValueError`. See the [grid and candidate rules](../../context/15-technical/animation-and-geodata.md#package-14--ecology-import-contract), [core and surround counts](../../context/01-world/design.md) and [offline tests](tests/test_ecology.py). Risk bands, resource yields and routing hints are experimental game data. No raw network access, runtime sounds, authoritative collections or new save fields are involved.

@@ -18,3 +18,7 @@
 R: tune gameplay via versioned data profiles, not dozens of visible sliders at first; solo presets plus advanced custom options later; multiplayer server rules published/consistent and not player-adjustable. Keep performance profiles independent of meaningful gameplay lighting/visibility.
 
 R: keep the geometry/building IDs, interaction collision and save state decoupled from visual meshes. Upgrade materials, vegetation, silhouettes, lighting, animation, sound and hero locations incrementally. A small scene can reach high visual quality; an entire AAA-scale world at that fidelity is not a realistic solo-project promise.
+
+## Package 14 · Integration gap
+
+D-002/D-017 · The [UE 5.5 scaffold](../../unreal/Source/SurvivalGame/Private/SurvivalCoreSubsystem.cpp) advances simulation and combat and captures four subsystems. The [standalone session](../../core/survival_core/src/session_snapshot.cpp) also advances shelter and physiology in a fixed step. **R** Before a packaged restart trial, give the host a single session clock and use the existing [disk adapter](../../core/survival_persistence/include/survival_persistence/atomic_save.hpp). Avoid advancing simulation twice. Compare a shelter battery and thirst immediately after restore and one step later. The [ecology import contract](animation-and-geodata.md#package-14--ecology-import-contract) keeps compiled terrain independent of those changes.

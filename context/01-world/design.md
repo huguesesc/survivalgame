@@ -70,3 +70,29 @@ The compiler takes every fourth sample of the 1,009² surround elevation grid fo
 A pick identifies a group of twelve triangles in GLB order. The full source ID, including any component suffix, joins that box to one gameplay kit. Switch on archetype colours to see the five families. For a repeatable inspection, search `way/1589185565`. This commercial workshop has 133.23 m², two estimated floors, one door, five windows, two tools-zone anchors, a 0.670 score and a 6.66 kW roof estimate. Compare its opening burden to a ruin and the courtyard at `relation/2087998`. The box cannot show courtyard holes, reachable doors or interior clearance. Those remain trial-cell checks.
 
 Q011 / Q170 · Compare the same slope at noon, twilight and midnight in clear weather and fog. The lighting and Mistral presets illustrate visibility. Wind physics, rain accumulation, dark adaptation and perception tuning remain separate experiments. [Offline and browser evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · Where the pilot changes underfoot
+
+Q001–004/Q011/Q054/Q087 · The [compiled layer](../../data/gemenos_pilot/ecology_zones.json) covers the entire proposed surround. Each 4 × 4 m cell has one outdoor footstep class. The core is the middle 500 × 500 cells. Counts below include the core in the surround. These are inferred game materials. A path touching a cell can take precedence over its surroundings, so the counts cannot measure actual paved or wooded area.
+
+| Surface | Surround cells | Core cells |
+|---|---:|---:|
+| Asphalt | 9,419 | 1,711 |
+| Gravel trail | 35,144 | 10,561 |
+| Limestone scree | 300,698 | 84,195 |
+| Pine/garrigue | 359,433 | 85,468 |
+| Forest floor | 243,825 | 66,008 |
+| Urban paved | 48,878 | 0 |
+| Stream bank | 2,603 | 2,057 |
+| **Total** | **1,000,000** | **250,000** |
+
+| Candidate by anchor | Surround | Core |
+|---|---:|---:|
+| [Water collection](../10-survival/design.md) | 20 | 16 |
+| Farmland forage | 3 | 2 |
+| Exposed ridges | 247 | 60 |
+| [High-tier shelter clusters](../09-construction/design.md) | 57 | 1 |
+| [Road and trail chokepoints](../08-vehicles/design.md) | 55 | 25 |
+| Of those, vehicle candidates | 34 | 7 |
+
+**R for M1** Compare Maison du Parc, the secondary-road crossing of Le Fauge and workshop `way/1589185565` with a separate village block. The core has roads but no urban-paved polygon cells. The workshop is a singleton and the named spring is just outside the eastern edge. Moving the polygon to gain more streets would also move the forest route. Review the [AOI trade-off](../OPEN_QUESTIONS_ANALYSIS.md) before expanding. The [viewer](../../tools/graybox_viewer/README.md) shows source features and kits. Inspect ecology through the [compiler lookup](../../tools/world_compiler/README.md) until a runtime adapter exists.

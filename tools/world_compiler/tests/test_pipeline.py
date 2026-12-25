@@ -79,7 +79,7 @@ def test_determinism(raw, builds):
     assert hashes[0] == hashes[1]
     if raw == RAW:
         assert hashes[0] == {p.name: fetch.digest(p) for p in OUTPUT.iterdir()}
-    assert len(hashes[0]) == 17 and "manifest.json" in hashes[0]
+    assert len(hashes[0]) == 18 and "ecology_zones.json" in hashes[0] and "manifest.json" in hashes[0]
 
 
 def test_cache_integrity(raw, tmp_path):

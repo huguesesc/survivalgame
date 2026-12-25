@@ -7,7 +7,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built. UE package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
-| K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | 2,148 D-022 rows and 3,004 loot anchors checked offline. Independent controls and UE seams NOT RUN |
+| K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | 2,148 D-022 rows, 3,004 loot anchors and 1,000,000 surface cells checked offline. Independent controls and UE seams NOT RUN |
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | Browser switching and terrain math checked. Physical input and comfort acceptance NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
@@ -21,11 +21,48 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
-| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | 17-file pilot 9,787,802 bytes after enrichment. UE benchmarks NOT RUN |
+| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | 18-file pilot 10,847,953 bytes after ecology. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 11 passed 108/108 pytest, 9/9 named Node tests, 8/8 standalone CTest suites and two Chrome smoke runs. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 14 passed 135/135 pytest, 9/9 named Node tests and 8/8 standalone CTest suites. Chrome smoke evidence dates to Package 11. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-25 · Package 14 · K04 / K10 / K12 / K14 / K18–K20
+
+Codex reviewed the working tree based on `3e531ca` on `pkg-14-world-ecology-and-context-coherence`. Debian 13.8 x86-64, Intel Xeon guest, 8 logical CPUs, one offline compiler process per build. Python 3.13.5, pytest 9.2.0, NumPy 2.5.5, Rasterio 1.5.2, Shapely 2.2.0, Node 24.24.0. GCC 14.2.0 and CMake/CTest 3.31.6, Release with `-O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -O2`. CPU only. [Manifest](../data/gemenos_pilot/manifest.json) · [Tests](../tools/world_compiler/tests/test_ecology.py) · [Audit](../context/README.md).
+
+| Check | Baseline | Experiment target | Observed |
+|---|---|---|---|
+| K04/K10 · surfaces | No spatial material lookup | One class per 4 m cell across the 4 × 4 km surround | 1,000,000/1,000,000 cell-centre lookups matched the encoded classes. Asphalt 9,419, gravel trail 35,144, scree 300,698, pine/garrigue 359,433, forest floor 243,825, urban paved 48,878, stream bank 2,603. Edge and invalid-coordinate tests passed. |
+| K04/K12 · resources | 15 waterways and 115 land-use polygons | Source-linked water and forage, bounded exposure | 20 bank nodes (9 river, 10 stream, 1 named spring), 3 farmland pockets, 247 ridge zones. Core subset 16, 2 and 60. No tagged orchard. |
+| K04/K14 · logistics | 257 high-tier kits, 533 road/trail lines | Cover each high kit once and retain source IDs at crossings and cuts | 257/257 in 57 groups including 18 singletons. 55 points (33 road cuts and 22 water crossings), 34 vehicle candidates. Core 25 points including 7 vehicle candidates. |
+| K18/K19 · offline volume | 17 files, 9,787,802 bytes, previous review ceiling 10 MB | Package 14 total below 15,000,000 bytes, preserve both source credits | 18 files, **10,847,953 bytes** including 1,058,896 bytes of ecology and 14,301 bytes of manifest. 12 local dependencies. Original 16 payloads retained. [Provenance](../ASSET_PROVENANCE.md) updated. |
+| K20 · repeatability | No ecology checksum | Two fresh processes, identical hashes and full bundle QA | Hash seeds 42 and 73 produced the same pair below. QA passed. Tests also rebuilt a copy stripped of the ecology artifact and summary. |
+| K20 · regression | Package 11 had 108 pytest, 9 named Node and 8 CTest cases | All pass with zero skips | **135/135 pytest in 14.02 s** including 27 ecology cases, **9/9 Node**, **8/8 CTest in 0.33 s**. Zero failures or skips. |
+
+| Artifact | SHA-256 on both runs |
+|---|---|
+| `ecology_zones.json` | `39ac192405f8e2c156a871db4a8191f466dc7c216ec37e94d080b99994d42870` |
+| `manifest.json` | `b4758f57f6ae4c2e0f9bc0bf35a67d4a3cb0fac2519922914b3c424ade7032ff` |
+
+```bash
+source /tmp/sg-venv/bin/activate
+export PYTHONPATH="$PWD/tools"
+for seed in 42 73; do
+  PYTHONHASHSEED=$seed python -m world_compiler build-ecology --bundle data/gemenos_pilot
+  sha256sum data/gemenos_pilot/{ecology_zones,manifest}.json | tee /tmp/pkg14-$seed.sha
+done
+cmp /tmp/pkg14-{42,73}.sha
+python -m world_compiler qa --bundle data/gemenos_pilot
+wc -c data/gemenos_pilot/*
+/tmp/sg-venv/bin/pytest -q
+node tools/graybox_viewer/tests/logic.js
+cmake -S core/survival_core -B /tmp/pkg14-core -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/pkg14-core --parallel 4
+ctest --test-dir /tmp/pkg14-core --output-on-failure
+```
+
+The enrichment tests used the actual checked-in pilot. Three [raw pipeline cases](../tools/world_compiler/tests/test_pipeline.py) used synthetic fixtures because the original IGN/OSM cache was absent. The new static data provide scenarios for K10/K12/K14. No runtime material response, resource collection, driving route, independent survey, licensing clearance, browser smoke, Unreal build, controller, packaging or performance result was measured here. Next inspect a crossing and both sides of the core boundary in a trial cell. The Windows build and importer remain blockers.
 
 ## 2026-12-25 · Package 11 · K04–K07 / K10 / K12 / K15 / K19–K20
 

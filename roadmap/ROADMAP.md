@@ -5,7 +5,7 @@
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
 | M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
-| M1 | First- and third-person feel + map graybox | 3–6 weekends | M0 | Browser exploration and templates checked · playable graybox pending |
+| M1 | First- and third-person feel + map graybox | 3–6 weekends | M0 | Browser exploration, templates and ecology checked · playable graybox pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · UI pending |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
@@ -14,6 +14,14 @@
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 14 · 2026-12-25
+
+[Offline verification](KPI_SCORECARD.md) passed 135/135 pytest, 9/9 Node and 8/8 standalone CTest cases. Two builds matched both SHA-256 hashes. The 18-file pilot uses 10,847,953 bytes. The [19-file design audit](../context/README.md) and [engineering options](../context/OPEN_QUESTIONS_ANALYSIS.md) separate working defaults from owner decisions. No gate closed.
+
+- M1 can inspect [one million 4 m cells](../context/01-world/design.md) across seven classes. Compare the valley with the village before settling the polygon.
+- M3 has 20 water nodes, 3 forage pockets and 247 exposed ridge zones for controlled tests. Verify foot contacts, weather masking and exposure with the host in a playable scene.
+- M5–M6 can compare 57 shelter clusters and 55 chokepoints, including 34 vehicle candidates. Validate navigation and save continuity before using any location. M7 expansion still depends on measured cost, gameplay and rights.
 
 ## Package 11 · 2026-12-25
 
@@ -62,6 +70,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 
 ## M3 — Darkness, infection and survival
 - [ ] Configurable day/night/moon and basic weather, darkness and eye adaptation, two light modes and energy, fictional sound/visibility events, AI hearing/sight and limited light response.
+- [x] Compile the outdoor material grid, check every cell centre and verify deterministic regeneration from the local bundle.
 - [ ] Two surface types with differing footsteps/tracks; tracks time-limited and testable, no unbounded objects.
 - [ ] One infected archetype, perception/basic group behavior, active/distant representation boundaries; hunger/thirst/wetness/fatigue and solo sleep skip. 
 - **Exit:** predictable scripted stealth and sound/lighting scenarios; 25 active infected target on test scene, simple difficulty/time presets, K10–K12. Fairness and accessibility checked.
