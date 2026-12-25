@@ -4,15 +4,15 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
-| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built. UE package and launch NOT RUN |
+| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9 MSVC, UE compile, package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
-| K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | NOT RUN |
+| K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | Linux input parity and camera comfort checks passed. Physical devices NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
-| K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
+| K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Package 9 core tasks passed at 0%. UE gameplay tasks NOT RUN |
 | K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed. Linux 20/20 slice saves restored by a second host |
 | K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN |
 | K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | NOT RUN |
 | K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | Windows fixed steps, day scaling, sleep interruption, midnight and battery depletion passed |
@@ -23,9 +23,52 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 5/5 Linux core suites and 32/32 pytest cases passed (20 compiler, 12 viewer). Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 9 Linux 11/11 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-25 · Package 9 · K05 / K07–K09 / K20
+
+Claude Code tested the uncommitted working tree based on `3ad075d` on branch `pkg-9-ue-fps-vertical-slice`. Debian 13 x86-64, Intel Xeon VM, 8 logical CPUs, GCC 14.2.0, CMake 3.31.6, Ninja, Python 3.13, Node 24.24.0. CPU only. The baseline before changes was 8/8 CTest suites.
+
+**NOT RUN:** UE 5.5 header tool, compilation, Editor, packaging and play on the Lenovo. MSVC build of the Package 9 core. Physical keyboard, mouse or controller. FPS. No gate closed.
+
+**Release** — clean build, zero compiler warnings. [Commands](../core/survival_core/README.md#reproduce-package-9-on-linux).
+
+```text
+ 1/11 Test  #1: test_inventory_invariants ........   Passed    0.22 sec
+ 2/11 Test  #2: test_simulation_stealth ..........   Passed    0.02 sec
+ 3/11 Test  #3: test_input_abstraction ...........   Passed    0.00 sec
+ 4/11 Test  #4: test_combat_medical ..............   Passed    0.00 sec
+ 5/11 Test  #5: test_vehicles_mobility ...........   Passed    0.02 sec
+ 6/11 Test  #6: test_shelter_logistics ...........   Passed    0.00 sec
+ 7/11 Test  #7: test_physiology_survival .........   Passed    0.00 sec
+ 8/11 Test  #8: test_bodycam .....................   Passed    0.00 sec
+ 9/11 Test  #9: test_ue_contract .................   Passed    0.02 sec
+10/11 Test #10: test_atomic_persistence ..........   Passed    0.04 sec
+11/11 Test #11: test_vertical_slice ..............   Passed    0.05 sec
+100% tests passed, 0 tests failed out of 11
+Total Test time (real) =   0.40 sec
+```
+
+**AddressSanitizer and UndefinedBehaviorSanitizer** — clean Debug build, zero compiler warnings, leak checking on. 11/11 passed in 4.19 s with no sanitizer report. GCC 14 raised a false `-Wmaybe-uninitialized` inside its own `<regex>` header in the first run. That one warning is now disabled for `test_ue_contract` only.
+
+**Other suites** — `/tmp/sg-venv/bin/pytest -q` and `node tools/graybox_viewer/tests/logic.js` exited 0. The three skips need the raw OSM snapshot, which this machine does not have. A build with `BUILD_PERSISTENCE=OFF` passed its 9 suites.
+
+```text
+.....................sss........                                         [100%]
+29 passed, 3 skipped in 1.42s
+```
+
+| Check | Observed |
+|---|---|
+| K05 · input and comfort | The same action sequence on each device gave identical save bytes. Repeated events, menu changes and text entry left no stuck holds. Camera poses matched to 1e-6 from 30 to 240 Hz. Comfort 0 removed all involuntary motion. |
+| K07 · dead tablet | The full physical view compared equal at 0% and 100%. Transfer, split, merge, assign, clear and drop succeeded at 0%. |
+| K08 · conservation | Reload, firing, stations, boards and fuel matched expected totals. Stale, unopened and out-of-reach requests changed nothing. |
+| K09 · persistence | 20/20 disk saves, alternating devices, restored byte for byte by a second host. A missing file, a missing hook and a save without a player left the live session unchanged. |
+| D-008 | Twelve shots at a door and twelve at nothing gave equal results, HUD, inventory and camera strain. |
+| Step safety | A 2.02 s hitch ran 5 steps and reported 1.75 s dropped. Testing found that door sounds could fill the queue and stop the world while a generator ran. The test failed before the fix and passed after it. |
+| UE sources | `test_ue_contract` passed. Nine deliberate faults, one at a time, each made it fail. Separately, all ten `.cpp` files passed a GCC syntax check against temporary hand-written UE stand-ins kept outside the project. Neither check proves UE API use. |
 
 ## 2026-12-22 · Package 8 · K01 / K08–K10 / K12 / K14 / K20
 

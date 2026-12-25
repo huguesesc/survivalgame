@@ -88,6 +88,8 @@ public:
     std::uint64_t revision() const { return revision_; }
     ItemId next_item_id() const { return next_; }
 
+    const PhysicalInventory& physical() const { return state_; }
+
     // Authority queries avoid copying a UI snapshot for each simulation step.
     std::size_t vehicle_count() const;
     std::optional<Container> container(ContainerId id) const;

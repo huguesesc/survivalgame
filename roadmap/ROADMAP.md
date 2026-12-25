@@ -5,8 +5,8 @@
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
 | M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Planned |
-| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · UI pending |
+| M1 | First-person feel + map graybox | 3–6 weekends | M0 | C++ slice written · Linux logic tested · UE compile and feel pending |
+| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
@@ -14,6 +14,20 @@
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 9 · 2026-12-25
+
+The first-person slice now exists as C++: character, controller, body camera, interactables, one inventory ViewModel and disk saves around the tested core. [Linux evidence](KPI_SCORECARD.md) covers 11/11 suites in Release and sanitizer builds. **UE 5.5 compilation and runtime on the Lenovo are NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 9 adds | What still blocks it |
+|---|---|---|
+| M0 | Both libraries wired into the module | First UE build, launch and package |
+| M1 | Walk, sprint, crouch, lean, freelook, comfort scale | Compile, stamina, prone, climb, 10-minute loop on both devices |
+| M2 | Unified view, access checks, quick slots, saves | Widget (Q221), timed tasks, ground drops (Q224) |
+| M3 | Footstep, door and shot noise reach infected in the core | Infected actors in UE |
+| M4 | Magazine, firing, door breach without markers | Infected damage in both directions |
+| M5 | Trunk, cab, driving, boards, generator | Collision with walls, reverse, controller drive |
+| M6 | One save covers the whole loop | Schema 2 choices (Q225), packaged restart |
 
 ## Package 8 · 2026-12-22
 

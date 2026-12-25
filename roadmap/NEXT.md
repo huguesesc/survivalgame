@@ -1,5 +1,7 @@
 # Next three work packages
 
+**2026-12-25 · Package 9** — The UE 5.5 first-person slice is written and its rules pass on [Linux](KPI_SCORECARD.md). It has never been compiled by UE. The next task is the Windows build below. Everything else in M1 and M2 waits on it.
+
 **2026-12-22 · Package 8** — [Windows verification](KPI_SCORECARD.md) passed for the standalone core and optional disk adapter. The [reproduction steps](../core/survival_core/README.md) include the test-disabled library build. Three compiler integration cases still need the archived raw inputs. UE linking and packaged play remain unverified.
 
 ### Earlier queue
@@ -12,11 +14,15 @@
 
 ### Active priorities
 
-1. **M0 / DEV-01** — Next run the [Legion inventory and UE 5.5 verification](../unreal/README.md). The Win64 Release library exists. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
+1. **M0 / DEV-01** — Next build both core libraries with MSVC and compile the Package 9 module using the [Windows steps and first checks](../unreal/README.md). Expect some compile fixes. The existing Win64 library predates Package 9 and must be rebuilt. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
 2. **M0 / GEO-01** — Use Landmark jump and the core boundary layer to review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Import one terrain into UE5 on Windows, check orientation and scale, then measure urban/rural streaming and package cost. Keep expansion gated.
-3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Exercise the six-world snapshot through a packaged restart, including backup recovery after truncation. Connect the inventory to core snapshots and commands before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot once the engine build is ready.
+3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Exercise the six-world snapshot through a packaged restart, including backup recovery after truncation. Build one inventory and prompt widget on `USurvivalInventoryViewModel` before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot once the engine build is ready.
 
 ## Questions worth discussing next
+- [Q222](../context/02-interface/design.md): what drains and charges the tablet?
+- [Q223](../context/05-movement/design.md): should injury and fatigue affect aim as well as the view?
+- [Q224](../context/07-inventory/design.md): where do items dropped on open ground live?
+- [Q225](../context/15-technical/design.md): what should the next save format add? Height above ground matters first, because a save made upstairs restores at ground level.
 - Select exact Gémenos / Saint-Pons 2×2 km pilot polygon. Later compare Montréal sample tile only if useful.
 - When we reach UI work: what should ONE inventory view look like on screen (Q221)? No battery-dependent change of physical inventory layout.
 - Which cadence feels right in play after testing 60/120/180 minutes? The 120-minute prototype default remains R under D-019.
