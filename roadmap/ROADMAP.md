@@ -5,7 +5,7 @@
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
 | M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Planned |
+| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Offline templates checked · playable graybox pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · UI pending |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
@@ -14,6 +14,10 @@
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 12 · 2026-12-25
+
+[Offline evidence](KPI_SCORECARD.md) covers 2,148/2,148 [D-022 assignments](../context/01-world/design.md#package-12--d-022-building-kits-in-gémenos--2026-12-25) across five archetypes, 6,565 exterior opening candidates and 3,004 interior anchors. The 17-file bundle is 9,787,802 bytes. Two enrichment runs matched byte for byte. Pytest passed 78/78 and viewer logic passed in Node. Three compiler cases used synthetic raw inputs. Original archive replay, license review and UE execution remain open. No milestone closed.
 
 ## Package 8 · 2026-12-22
 
@@ -35,6 +39,8 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - **Exit:** reproducible project opens and packages on target Windows laptop, agent can build/test and collect evidence; one tile import with deterministic manifest; engine selection recorded. KPI K01/K02/K03 baseline established. No gameplay promises.
 
 ## M1 — Camera and world test
+- [x] Compile the D-022 gameplay layer offline and check coverage, bounds, checksums and local transforms against the pilot polygons.
+- [ ] Use the [Package 6b contract](../context/15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25) to import a trial cell. Compare ground contact, handedness, door clearance and courtyard placement with source geometry before enabling interactions.
 - [ ] First-person grounded move, sprint/stamina, crouch/prone, lean, climb/vault and basic interactions in test scene (advanced traversal later).
 - [ ] Adjustable camera effects and comfort options, input abstraction with keyboard/mouse and controller. Controller smoke test from day one; detailed mapping/layout decisions deferred. Native first-person template/rendering benchmark first, compare one locomotion/animation path; test comfort and world-body representation.
 - [ ] 2×2 km pilot terrain graybox nested within 4×4 km regional test (optional if M0 budget permits); placeholders/road splines, one small modeled accessible building, one forest/urban edge; footprint-scaled reusable shell/interior archetype. Establish basic functional visual quality before polishing. 
@@ -58,6 +64,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - **Exit:** consistent scripted game-material behavior; damaged state persists after restart; user judges feel and readability. K09/K13. Full building destruction deferred.
 
 ## M5 — Vehicle / base logistics
+- [ ] Review a kit in the playable cell and bind its [openings](../context/09-construction/design.md#package-12--shelter-candidates--2026-12-25) to the shelter core. Test fortification, damage and restart with stable IDs and unchanged loot depletion state.
 - [ ] One driveable automatic vehicle and one bicycle archetype, basic cargo zones, abstract fuel/charge transfers, noise/light events, visible selected cargo, persistence.
 - [ ] Shelter and basic building occupation, one barricade/storage type, simple placement and support rules, basic power network/charging. 
 - **Exit:** repeatable loop collect → store → drive → unload → fortify → save/load; conservation of item IDs and fuel quantities, two-client smoke if practical; K08/K09/K14. Trailers, towing, boats, RVs, elaborate power/plumbing and destruction come later.

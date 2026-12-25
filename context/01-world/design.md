@@ -18,3 +18,45 @@ See [geodata feasibility](geodata-feasibility.md). Design constraint: large regi
 
 ## 2026-12-17 refinement
 The owner accepts Gémenos as first manageable geographic pilot and wants reproducible modular building templates. Exact AOI, eventual world location and expansion are still open. Montréal is a candidate second benchmark; see [real-world and character pipeline research](../15-technical/animation-and-geodata.md). Prototype visual fidelity should be comparable in ambition to an ordinary survival sandbox (DayZ as reference, not a copied asset/style); much higher realism later if performance and resources permit.
+
+## Package 12 · D-022 building kits in Gémenos · 2026-12-25
+
+D-022 confirms reuse and footprint scaling. The numbers below describe the first gameplay metadata experiment under Q006–007. The taxonomy, thresholds and play balance remain implementation choices. Q001–004 and the [nested squares](geodata-feasibility.md) retain their existing status.
+
+### What the pilot actually contains
+
+The [manifest](../../data/gemenos_pilot/manifest.json) covers 2,148 clipped building polygons in the 4 × 4 km surround. The core column counts the subset with both centroid coordinates within ±1,000 m of the common origin. Each component counts once, including split IDs. Areas exclude holes. The six Package 2 colours in the map and GLB still describe preview boxes. The five families here select gameplay kits by source ID.
+
+| Archetype | Surround | Core | Median area, m² | Schema 1 variants and observed counts |
+|---|---:|---:|---:|---|
+| `residential` | 843 | 12 | 115.00 | `village_house` 429, `villa` 385, `apartment_block` 29 |
+| `rural_agricultural` | 134 | 4 | 23.77 | `farmhouse` 1, `barn` 20, `greenhouse` 0, `outbuilding` 113 |
+| `commercial` | 39 | 2 | 80.70 | `shopfront` 2, `workshop` 36, `market` 1, `service` 0 |
+| `civic_industrial` | 27 | 6 | 605.34 | `municipal` 4, `school` 0, `warehouse` 11, `depot` 9, `church` 3 |
+| `ruin_shed` | 1,105 | 18 | 11.49 | `small_shed` 682, `ruin` 6, `garage` 410, `utility` 7 |
+| **Total** | **2,148** | **42** | | **17 of 20 variants observed** |
+
+These are procedural assignments. Of 2,148 records, 2,113 carry only `building=yes` as their building type. The [classifier](../../tools/world_compiler/templates.py) uses 35 specific kinds, then 9 name matches, then 1 remaining civic preview hint. **2,103 assignments depend on size, shape and floors.** Treat the output as a way to select original kits. It provides no evidence about private interiors, exact use, present occupancy or loot at a real address.
+
+### How to reproduce a kit choice
+
+1. Match the retained `kind` using `KINDS`. For example, a tagged ruin stays a ruin even on a large footprint. The pilot maps `service` structures to utility and `office` to a service business. If there is no match, use the first case-insensitive name prefix in `NAME_HINTS`. A pharmacy prefix selects a shopfront, an abbey prefix selects a church. A remaining `civic_or_abbey` preview selects municipal.
+2. For the remaining records take net polygon area `A` in m² and long/short rectangle ratio `R`, both rounded to four decimals. Apply the following rules in order, stopping at the first match.
+
+| Condition | Variant |
+|---|---|
+| A < 15 | small_shed |
+| A < 45 | outbuilding if R ≥ 2.5, otherwise garage |
+| floors ≥ 3 | apartment_block |
+| A ≥ 450 | depot if R ≥ 2.5, otherwise warehouse |
+| R ≥ 3 | barn if A ≥ 150, otherwise workshop |
+| A ≥ 300 | apartment_block |
+| Remaining | villa if A ≥ 115, otherwise village_house |
+
+The reusable key is `archetype.variant`. Instance identity stays with the OSM component ID. Its seeded variation changes opening placement without multiplying kit definitions. [Frame, height and importer details](../15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25) and [opening and utility rules](../09-construction/design.md#package-12--shelter-candidates--2026-12-25) define how the same footprint reaches M1 and M5.
+
+### Implications for the playable route
+
+Only 12 of the 42 core centroids select residential kits. Both commercial candidates are workshops, so the core contains no trade-zone anchors. All six ruins fall in the core. Compare a village-edge house, a workshop and a ruin on the first route before judging whether to move the boundary. This is a recommendation for review with Hugues. Keep the denser village in the surround available for comparison.
+
+Coverage measures assignments only. The surround includes 21 boxes narrower than 1 m and two polygons with holes. Inspect clipped edges, slopes, courtyards, street access, room connectivity and player clearances before choosing an accessible shell. M1 still needs one playable example. M6 can expand from that review toward the existing 10–20 building ambition. D-023 allows higher visual fidelity later without changing the building or save identity.

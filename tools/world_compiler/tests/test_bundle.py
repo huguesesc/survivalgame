@@ -19,7 +19,7 @@ LAYERS = vectors.read(OUTPUT)
 
 def test_integrity():
     assert qa(OUTPUT) == DOC["feature_counts"]
-    assert len(DOC["artifacts"]) == 15
+    assert len(DOC["artifacts"]) == 16
     assert len(DOC["inputs"]) == 5
     assert all(len(entry["sha256"]) == 64 for entry in DOC["inputs"].values())
 

@@ -7,7 +7,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built. UE package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
-| K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
+| K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | 2,148 D-022 rows and 3,004 loot anchors checked offline. Independent controls and UE seams NOT RUN |
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
@@ -21,11 +21,42 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
-| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
+| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | 17-file pilot 9,787,802 bytes after enrichment. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | 5/5 Linux core suites and 32/32 pytest cases passed (20 compiler, 12 viewer). Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 12 passed 78/78 pytest and Node with synthetic raw fallback. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-25 · Package 12 · K04 / K18–K20
+
+Codex reviewed the working tree based on `3ad075d` on `pkg-12-building-templates-pipeline`. Debian 13.8 x86-64, Intel Xeon KVM guest, 8 logical CPUs. Python 3.13.5, pytest 9.2.0, Shapely 2.2.0, GEOS 3.14.1 and Node 24.24.0. Single compiler process per run, CPU only, no GPU workload. [Bundle manifest](../data/gemenos_pilot/manifest.json) · [Reproduction](../tools/world_compiler/README.md) · [D-022 tests](../tools/world_compiler/tests/test_templates.py).
+
+| Check | Baseline | Target for this experiment | Observed |
+|---|---|---|---|
+| K04 · coverage | Six preview types, no gameplay layer | One sorted gameplay row per source ID, five valid archetypes | 2,148/2,148 unique matches. Residential 843, rural_agricultural 134, commercial 39, civic_industrial 27, ruin_shed 1,105. 17 of 20 variants present. Core subset 42. |
+| K04 · geometry | Box dimensions and anchors only | Positive dimensions and floors, at least one opening per non-ruin, all loot inside | 2,142/2,142 non-ruins have a door. 2,223 doors and 4,342 windows within 1 mm of exterior. 3,004/3,004 anchors strictly inside including checks against holes. Tested actor-local cm and yaw conversions. |
+| K18 · offline volume | 16 files, 8,589,661 bytes | Remain below 10,000,000 bytes | 17 files, 9,787,802 bytes. Gameplay layer 1,197,205 bytes and manifest 13,046 bytes. No change to original 15 payloads. |
+| K19 · derivation | Five archived source records in manifest | Trace new layer to existing inputs | Gameplay layer derived from OSM attributes and geometry in `buildings.json`. IGN height sample joined for placement. [Provenance](../ASSET_PROVENANCE.md) updated. No new downloads or release clearance. |
+| K20 · repeatability | No gameplay checksum | Two independent processes, same layer and manifest bytes | Seeds 42 and 73 matched the hashes below. Complete bundle QA passed. |
+| K20 · tests | Before changes, `/tmp/sg-venv/bin/pytest -q -rs` gave 29 passed, 3 skipped | Zero failures or skips with offline inputs, separate Node pass | **78 passed in 8.37 s**, zero failures or skips. 66 compiler including 46 new D-022 cases and 12 viewer. Node exit 0. |
+
+```bash
+for seed in 42 73; do
+  PYTHONPATH=tools PYTHONHASHSEED=$seed /tmp/sg-venv/bin/python -m world_compiler classify-buildings --bundle data/gemenos_pilot
+  sha256sum data/gemenos_pilot/{building_templates,manifest,buildings}.json
+done
+PYTHONPATH=tools /tmp/sg-venv/bin/python -m world_compiler qa --bundle data/gemenos_pilot
+/tmp/sg-venv/bin/pytest -q
+node tools/graybox_viewer/tests/logic.js
+```
+
+| File | SHA-256 on both runs |
+|---|---|
+| `building_templates.json` | `c51f98c904d6bdf1c952b858ddd6668dae1d76ae27d7eb0eb0197f5a6d5d48cf` |
+| `manifest.json` | `0d43c6762049d00615aec7087e07fbb9b3fa14506aacb7eeeb0b240c7362284e` |
+| `buildings.json` | `b4e67e1d807388f7a5dc0a4013194a4e0aefce58ca156e2c530368a6675a7c91` |
+
+**Evidence boundary** — The enrichment, coverage, containment and placement tests read the checked-in Gémenos data. A separate test repeated enrichment with just the original manifest fields and `buildings.json`, then loaded all rows under Python `-S`. The raw cache was absent. Three [pipeline cases](../tools/world_compiler/tests/test_pipeline.py) exercised two complete builds, cache corruption and alignment on temporary synthetic inputs. Original IGN/OSM replay and independent survey accuracy remain unverified here. No K14 gameplay run, UE editor or packaged tests, frame times, streaming, controller or licensing gate claimed. Next check a trial cell in Package 6b.
 
 ## 2026-12-22 · Package 8 · K01 / K08–K10 / K12 / K14 / K20
 

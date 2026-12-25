@@ -37,16 +37,35 @@ def compile_bundle(raw, out):
     return counts
 
 
+def classify_buildings(bundle):
+    """Upgrade a verified building layer without touching any preview assets."""
+    from .manifest import write_templates
+    from .qa import check_templates
+    from .templates import TEMPLATE_FILE, read_buildings
+
+    doc = json.loads((bundle / "manifest.json").read_bytes())
+    buildings = read_buildings(bundle, doc)
+    with TemporaryDirectory(dir=bundle.parent) as tmp:
+        stage = Path(tmp)
+        write_templates(stage, doc, buildings)
+        check_templates(stage, doc, buildings)
+        for name in (TEMPLATE_FILE, "manifest.json"):
+            (stage / name).replace(bundle / name)
+    return doc["building_templates"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["fetch", "compile", "qa"])
+    parser.add_argument("command", choices=["fetch", "compile", "classify-buildings", "qa"])
     parser.add_argument("--raw", type=Path, default=RAW)
-    parser.add_argument("--out", type=Path, default=OUTPUT)
+    parser.add_argument("--out", "--bundle", type=Path, default=OUTPUT)
     args = parser.parse_args()
     if args.command == "fetch":
         fetch(args.raw)
     elif args.command == "compile":
         print(compile_bundle(args.raw, args.out))
+    elif args.command == "classify-buildings":
+        print(classify_buildings(args.out))
     else:
         from .qa import qa
         print("QA passed", qa(args.out))
