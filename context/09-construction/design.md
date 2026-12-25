@@ -62,3 +62,7 @@ The score rewards usable area up to 120 m² and a second level. Extra openings r
 - Keep timed work, damage, actual installed watts, fuel and battery charge in the authoritative save. The roof estimate is in kW while `PowerGrid.solar_w` is in W. Only installed capacity contributes to the grid. Both input schemes use the same commands. Reload the saved site without granting new equipment or rebuilding destroyed barricades from the template.
 
 [Offline checks](../../roadmap/KPI_SCORECARD.md) verify the metadata and transforms. Editor spawning, host registration, reachability, balance and a packaged fortify/save/reload loop remain open.
+
+## Package 14 · Neighbourhood review
+
+[Clustering](../../tools/world_compiler/ecology.py) assigns every high-tier kit once to a leader within 100 m. Of 57 groups, 39 contain multiple sites and 18 are singletons. Use the cluster for route comparison only. Q116 allows occupying other sites. A leader change must leave each building's opening IDs, installed equipment, ownership and saved damage intact.

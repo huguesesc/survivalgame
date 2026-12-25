@@ -1,6 +1,7 @@
 """Run acquisition, a fully offline build or standalone bundle verification."""
 import argparse
 import json
+import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -54,9 +55,34 @@ def classify_buildings(bundle):
     return doc["building_templates"]
 
 
+def enrich_ecology(bundle):
+    """Check the previous inputs, then validate the complete staged bundle before publishing."""
+    from .ecology import ECOLOGY_FILE, INPUTS
+    from .fetch import digest
+    from .manifest import write_ecology
+    from .qa import qa
+
+    with TemporaryDirectory(dir=bundle.parent) as tmp:
+        stage = Path(tmp)
+        for path in bundle.iterdir():
+            if path.name != ECOLOGY_FILE:
+                shutil.copyfile(path, stage / path.name)
+        doc = json.loads((stage / "manifest.json").read_bytes())
+        for name in INPUTS:
+            path = stage / name
+            meta = doc["artifacts"].get(name)
+            if not meta or not path.is_file() or path.stat().st_size != meta["bytes"] or digest(path) != meta["sha256"]:
+                raise ValueError(f"Artifact mismatch: {name}")
+        write_ecology(stage, doc)
+        qa(stage)
+        for name in (ECOLOGY_FILE, "manifest.json"):
+            (stage / name).replace(bundle / name)
+    return doc["ecology_zones"]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["fetch", "compile", "classify-buildings", "qa"])
+    parser.add_argument("command", choices=["fetch", "compile", "classify-buildings", "build-ecology", "qa"])
     parser.add_argument("--raw", type=Path, default=RAW)
     parser.add_argument("--out", "--bundle", type=Path, default=OUTPUT)
     args = parser.parse_args()
@@ -66,6 +92,8 @@ def main():
         print(compile_bundle(args.raw, args.out))
     elif args.command == "classify-buildings":
         print(classify_buildings(args.out))
+    elif args.command == "build-ecology":
+        print(enrich_ecology(args.out))
     else:
         from .qa import qa
         print("QA passed", qa(args.out))

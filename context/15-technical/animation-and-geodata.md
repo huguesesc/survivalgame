@@ -3,7 +3,7 @@ Research: 2026-12-17. Public repository and official documentation inspection on
 
 ## 2026-12-18 · Package 1
 
-The [license audit](../../LICENSE_AUDIT.md) and [provenance manifest](../../ASSET_PROVENANCE.md) record the current evaluation boundaries. Treat the research below as leads only. The [DEV-01 scaffold](../../unreal/README.md) targets UE 5.5 for a Windows trial. Check template availability on that release. No sample, plugin, character assets or geographic data have been imported.
+The [license audit](../../LICENSE_AUDIT.md) and [provenance manifest](../../ASSET_PROVENANCE.md) record the current evaluation boundaries. Treat the research below as leads only. The [DEV-01 scaffold](../../unreal/README.md) targets UE 5.5 for a Windows trial. Check template availability on that release. At Package 1 there were no imported assets or geographic data. The Package 2 and 14 offline results below concern geodata only.
 
 ## First-person animation / camera
 | Candidate | Relevant capability | Use / caveat |
@@ -101,3 +101,35 @@ for row in load_building_templates(bundle):
 4. Use the source ID to update an existing instance on reimport. Preserve host IDs and mutable saves independently of meshes. If the footprint, seed, kit layout or slot order changes, review the mapping before migrating persistent contents or barricades.
 
 For a placement check, `way/155491913` selects `civic_industrial.church` with location (94,354.1, 31,420.9, 25,729.7) cm, yaw −165.66354°, two doors, six windows and two anchors. Compare this irregular shell with courtyard `relation/2087998`. [Linux evidence](../../roadmap/KPI_SCORECARD.md) covers transform arithmetic and containment only. Navigation, collision, animation, authored rooms, Unreal import, packaged performance and the engine decision remain open.
+
+## Package 14 · Ecology import contract
+
+[Compiler](../../tools/world_compiler/ecology.py) · [Offline commands](../../tools/world_compiler/README.md) · [QA](../../tools/world_compiler/qa.py) · [Counts by extent](../01-world/design.md)
+
+The [manifest](../../data/gemenos_pilot/manifest.json) lists 12 dependencies for `ecology_zones.json`, including the full-resolution core masks, the wider surround masks, D-022 kits and the geometry and landmark joins. Preserve IGN and OSM credits. Both schemas remain at 1. Run bundle QA before import. Keep static zone IDs scoped to the dataset revision. Reconcile changed anchors and memberships on regeneration before carrying any mutable state forward.
+
+### Surface convention
+
+Load once. The one million ASCII cells occupy 1,000 north-to-south strings of 1,000 characters each. For local east `x` and north `y` in metres, reject nonfinite values and points beyond ±2,000 m. Use `col = min(999, 500 + floor(x/4))`, `row = min(999, 500 + floor(-y/4))`. Resolve `materials[rows[row][col]]` on `surface_grid`. Interior boundaries belong to the east or south cell. UE coordinates relative to the pilot origin give `x = Xcm/100` and `y = -Ycm/100`. For the viewer use scene X and negative Z. This is an O(1) lookup after parsing and verification.
+
+At each cell centre take the nearest landscape vertex, preferring core data inside ±1,000 m. Decode height as `min_m + code × metres_per_code`, slope as `code × 90/255` degrees. From lowest to highest priority apply the following rules.
+
+| Code | Material | Cue |
+|---|---|---|
+| P | pine_garrigue | Fallback including unmapped ground |
+| F | forest_floor | Forest or wood mask |
+| L | limestone_scree | Open ground at least 30° or an explicit bare-rock/scree polygon |
+| U | urban_paved | Residential, industrial, commercial, retail or construction polygon |
+| S | stream_bank | Within a 6 m waterway buffer |
+| G | gravel_trail | Cell touched by another road/trail centreline outside the asphalt classes |
+| A | asphalt | Cell touched by primary, secondary, secondary link, residential, service or unclassified centreline |
+
+An animation foot contact can use the outdoor class as a fallback after checking authored floors, decks and bridges. **R** Use a common gameplay material key for the sound cue and the host's step event. Apply weather masking once in [perception](../../core/survival_core/src/simulation.cpp). Camera changes and muted playback should leave the simulation unchanged. The current bridge and viewer have no ecology binding.
+
+### Placement rules and limits
+
+- **20 water nodes.** The named spring must lie within 1 m of a river or stream. Process it first, then lines of at least 80 m in source ID order. Divide each into `ceil(length / 200 m)` equal intervals and keep midpoints at least 80 m from earlier nodes. Streams get high seasonal risk. Proximity within 50 m of urban or agricultural polygons gives high contamination risk. Other bands are moderate. The canal receives bank cells and no collection nodes.
+- **Three forage pockets.** Join by land-use ID to recover polygon boundaries, including holes. Use the interior representative point for a placement check. Orchard and vineyard tags are supported. The pilot supplies farmland only.
+- **247 ridge zones.** On unwooded L cells at least 450 m high and 30° steep, require a drop of 5 m or more at both 40 m samples along either grid axis. Exclude incomplete flanks at the edge. Keep the highest candidate per 100 m square, breaking ties in row order. The 20 m influence radius is a gameplay trial.
+- **57 shelter clusters.** Order the 257 high-tier kits by descending score then full ID. Take the first unassigned OBB centre and include all remaining centres within 100 m, including itself. Repeat. The leader supplies the cluster ID. Use individual building IDs for [barricades and storage](../09-construction/design.md).
+- **55 chokepoints.** Count 22 point intersections between waterways and road/trail lines after merging millimetre-coordinate ties, preferring a vehicle road then lexical IDs. For the 33 road cuts, build an undirected graph from consecutive asphalt-class vertices. At vertices with at least three neighbours remove the vertex and count disconnected neighbour components reaching at least 150 m straight-line distance. Keep two or more. Shared vertices determine connectivity. Missing links, bridges, road width and one-way restrictions need inspection. [M5 review](../08-vehicles/design.md) covers the 34 vehicle candidates.

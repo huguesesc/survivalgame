@@ -26,3 +26,7 @@ Q089–090/Q097 · A proposed transaction model now checks nested weight, volume
 ## Package 5 experiment · 2026-12-18
 
 Q089–090/Q093 · Treatments and fuel use one M2 unit per successful command. Under D-002 the host must check proximity and ownership for both actions. Vehicle registration creates paired cargo roots for the existing nested transfer engine. Partial liquid transfers and Q097 weight feel remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · From candidates to inventory
+
+Q083–090/Q097 · The [3,004 indoor loot anchors](../15-technical/animation-and-geodata.md) are separate from the [20 water nodes and three forage pockets](../10-survival/design.md). None creates an item on load. **R** Compare the same return trip with supplies in a nested pack and in vehicle cargo. Check the root load after each transfer before judging [weight feel](../OPEN_QUESTIONS_ANALYSIS.md). Q086 remains deferred.

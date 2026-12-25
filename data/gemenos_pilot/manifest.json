@@ -83,6 +83,28 @@
       ],
       "sha256": "9e148b6f4ba57dbf04636b597d75951c11ef734da09f4ee9446c1dbbf701113d"
     },
+    "ecology_zones.json": {
+      "bytes": 1058896,
+      "derived_from": [
+        "landuse.json",
+        "waterways.json",
+        "roads_trails.json",
+        "landmarks.geojson",
+        "buildings.json",
+        "building_templates.json",
+        "core_forest.png",
+        "core_height.png",
+        "core_slope.png",
+        "surround_forest.png",
+        "surround_height.png",
+        "surround_slope.png"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "sha256": "39ac192405f8e2c156a871db4a8191f466dc7c216ec37e94d080b99994d42870"
+    },
     "landmarks.geojson": {
       "bytes": 16667,
       "inputs": [
@@ -213,6 +235,37 @@
       "license": "https://opendatacommons.org/licenses/odbl/1-0/",
       "source": "https://www.openstreetmap.org/copyright"
     }
+  },
+  "ecology_zones": {
+    "cell_m": 4,
+    "cells": 1000000,
+    "chokepoint_kinds": {
+      "road_cut": 33,
+      "water_crossing": 22
+    },
+    "chokepoints": 55,
+    "forage_pockets": 3,
+    "high_shelters": 257,
+    "ridge_zones": 247,
+    "schema": 1,
+    "shelter_clusters": 57,
+    "singletons": 18,
+    "surface_counts": {
+      "asphalt": 9419,
+      "forest_floor": 243825,
+      "gravel_trail": 35144,
+      "limestone_scree": 300698,
+      "pine_garrigue": 359433,
+      "stream_bank": 2603,
+      "urban_paved": 48878
+    },
+    "vehicle_chokepoints": 34,
+    "water_kinds": {
+      "river": 9,
+      "spring": 1,
+      "stream": 10
+    },
+    "water_nodes": 20
   },
   "elevation": {
     "actor_z_cm": 44799.2604187063,

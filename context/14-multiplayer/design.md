@@ -24,3 +24,7 @@ R: separate authoritative action validation and snapshots from UI/input, stable 
 ## Package 3 experiment · 2026-12-18
 
 Q192–194/Q200 · The single-writer command API checks stale revisions and records outcomes. The experiment covers local conflicts only. Session authorization, replication and multi-client testing remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · Public camera fairness
+
+Q222 (O) — Which perspective rules should apply in public PvP? [Initial solo switching](../05-movement/design.md) stands. The viewer's chase camera tests terrain clearance only. Compare unrestricted chase, eye-based visibility and a first-person public profile in the [engineering analysis](../OPEN_QUESTIONS_ANALYSIS.md). No public rule or co-op restriction has been chosen.

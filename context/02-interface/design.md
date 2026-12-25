@@ -39,3 +39,7 @@ Hugues confirmed that initial versions should allow switching between first- and
 The camera selector returns focus to the terrain for movement. Drag provides mouse look when pointer lock is unavailable. Releasing focus clears held movement. Opening inventory also releases mouse lock. Search and native form controls keep their own shortcuts. Typing a variant while walking updates the building details and leaves the camera in place. Enter frames the result in Orbit.
 
 Q025/Q221 / D-021 · One interactive inventory dialog handles all tablet power states. The replay panel shows recorded weight and ammunition without offering another transfer interface. No replay action changes the mock inventory. Q022 / D-008 · The developer map can annotate a route and encounter, vehicle and shelter locations. Combat outcomes never become markers. This overlay makes no decision about in-game GPS or the final HUD. [Chrome evidence](../../roadmap/KPI_SCORECARD.md) covers keyboard focus and a zero-power move. Physical device tasks and owner comfort review remain open.
+
+## Package 14 · What depletion changes
+
+The [browser fixture](../../tools/graybox_viewer/inventory_hud.js) changes electronic availability from a slider. The [core snapshot](../../core/survival_core/include/survival_core/inventory.hpp) accepts a supplied power percentage. Neither owns a battery clock. For Q013–020/Q221 see the [recommended device and layout trials](../OPEN_QUESTIONS_ANALYSIS.md). Check focus and explicit actions while crossing zero during a transfer, as well as opening at zero.

@@ -9,6 +9,7 @@ import rasterio
 import shapely
 
 from . import AOI, CENTER, compact
+from .ecology import ECOLOGY_FILE, INPUTS, build_ecology, ecology_stats
 from .fetch import IGN, OVERPASS, digest, query, tiles
 from .templates import LIBRARY, TEMPLATE_FILE
 from .terrain import FOREST, MANAGED
@@ -90,6 +91,7 @@ def write(out, records, layers, elevation):
                                gltf="east,elevation,-north (m)", ue="east,-north,elevation (cm after x100)"),
                **stats(layers))
     write_templates(out, doc, layers["buildings"])
+    write_ecology(out, doc)
 
 
 def template_stats(layer):
@@ -109,5 +111,19 @@ def write_templates(out, doc, buildings):
     doc["building_templates"] = template_stats(layer)
     doc["artifacts"][TEMPLATE_FILE] = dict(bytes=path.stat().st_size, sha256=digest(path),
                                            inputs=["OSM"], derived_from="buildings.json")
+    write_manifest(out, doc)
+
+
+def write_ecology(out, doc):
+    layer = build_ecology(out)
+    path = out / ECOLOGY_FILE
+    path.write_bytes((compact(layer) + "\n").encode())
+    doc["ecology_zones"] = ecology_stats(layer)
+    doc["artifacts"][ECOLOGY_FILE] = dict(bytes=path.stat().st_size, sha256=digest(path),
+                                          inputs=["IGN-ALT", "OSM"], derived_from=list(INPUTS))
+    write_manifest(out, doc)
+
+
+def write_manifest(out, doc):
     (out / "manifest.json").write_text(json.dumps(doc, indent=2, sort_keys=True, allow_nan=False,
                                                   ensure_ascii=False)+"\n", encoding="utf-8", newline="\n")
