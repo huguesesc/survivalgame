@@ -158,7 +158,8 @@ void projection_and_conflicts() {
 void json_tests() {
     using namespace json;
     auto doc = parse(R"( { "z": [true, null, false, -0, -9223372036854775808, 18446744073709551615], "a":"\uD83C\uDF32\n\t\b\f\r\"\/\\\u0000" } )");
-    CHECK(serialize(doc) == R"({"a":"🌲\n\t\b\f\r\"/\\\u0000","z":[true,null,false,0,-9223372036854775808,18446744073709551615]})");
+    const std::string expected = R"({"a":"🌲\n\t\b\f\r\"/\\\u0000","z":[true,null,false,0,-9223372036854775808,18446744073709551615]})";
+    CHECK(serialize(doc) == expected);
     for (auto v : {0.1, -0.0, 1.0, 1e20, 1.2345678901234567,
                    std::numeric_limits<double>::denorm_min(), std::numeric_limits<double>::max()}) {
         auto text = serialize(v);

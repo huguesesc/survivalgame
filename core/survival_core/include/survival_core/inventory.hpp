@@ -24,6 +24,9 @@ struct ItemInstance {
     ContainerId location;
     Quantity count{1};
     std::optional<ContainerId> container_id{};
+    double spoilage{}; // 0..1 for raw_food and cooked_food
+    double condition{1}; // 0 broken to 1 sound. Only unstackable items wear.
+    bool perishable() const { return definition == "raw_food" || definition == "cooked_food"; }
     bool operator==(const ItemInstance&) const = default;
 };
 
@@ -73,8 +76,18 @@ struct RegisterCargo {
     ContainerId trunk, cab;
     CargoCapacity trunk_capacity, cab_capacity;
 };
+// Trusted output of loot and crafting rules. Everything applies or nothing does.
+struct Exchange {
+    struct Take { ItemId item; Quantity count; };
+    struct Wear { ItemId item; double delta; }; // Clamped to 0..1.
+    struct Give { std::string definition; Quantity count; double condition{1}; };
+    ContainerId to; // Receives every Give.
+    std::vector<Take> take{};
+    std::vector<Wear> wear{};
+    std::vector<Give> give{};
+};
 using InventoryCommand = std::variant<Transfer, Split, Merge, Equip, Unequip, Drop,
-                                      ConsumeOne, RegisterCargo>;
+                                      ConsumeOne, RegisterCargo, Exchange>;
 using InventoryTransaction = Transaction<InventoryCommand>;
 
 class InventoryWorld {
@@ -86,10 +99,16 @@ public:
     std::uint64_t revision() const { return revision_; }
     ItemId next_item_id() const { return next_; }
 
+    const PhysicalInventory& physical() const { return state_; }
+
     // Authority queries avoid copying a UI snapshot for each simulation step.
     std::size_t vehicle_count() const;
     std::optional<Container> container(ContainerId id) const;
     std::optional<Load> load(ContainerId id) const;
+    const ItemInstance* find_item(ItemId id) const {
+        auto it = state_.items.find(id);
+        return it == state_.items.end() ? nullptr : &it->second;
+    }
     Result consume_one(ItemId item, std::string_view required_definition,
                        std::uint64_t expected_revision);
     Result submit(InventoryCommand command, std::uint64_t expected_revision);
@@ -102,6 +121,7 @@ public:
 
 private:
     friend struct InventorySave;
+    friend class ShelterWorld;
     PhysicalInventory state_;
     std::map<ContainerId, Load> loads_;
     ItemId next_{1}; // Zero indicates exhaustion.

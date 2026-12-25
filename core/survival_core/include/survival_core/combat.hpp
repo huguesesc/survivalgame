@@ -30,6 +30,8 @@ struct MedicalState {
     std::array<Wound, 6> zones{};
     double blood_volume{100}, shock{};
 };
+// Experimental rule for infected. The player's death policy (Q146) stays with the host.
+bool downed(const MedicalState& state);
 struct Treat {
     EntityId patient;
     BodyZone zone;
@@ -57,11 +59,15 @@ public:
     Result add_component(EntityId id, ComponentKind kind, Material material, double thickness);
     Result strike(EntityId component, Projectile shot, double distance, Impact& out);
 
+    Result repair(EntityId component, double amount);
+
     const auto& patients() const { return patients_; }
     const auto& components() const { return components_; }
 
 private:
     friend struct CombatSave;
+    friend class DirectorWorld;
+    Result remove_patient(EntityId id);
     std::map<EntityId, MedicalState> patients_;
     std::map<EntityId, Destructible> components_;
 };

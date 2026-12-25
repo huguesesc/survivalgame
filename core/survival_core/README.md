@@ -1,8 +1,55 @@
-# Proposed C++20 core · Packages 3 and 5
+# Standalone C++20 core · Packages 3, 5, 8, 9, 10 and 13
 
-This standalone library implements the D-002 boundary for single-player experiments across M1–M5. It has no engine, network, filesystem or third-party dependency. [USurvivalCoreSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalCoreSubsystem.h) remains a candidate host. D-017 stays R.
+This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalSimulationSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) is the uncompiled UE host. D-017 stays R.
 
-## Reproduce the Linux run
+## Reproduce Package 13 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/sg-build-pkg13-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/sg-build-pkg13-rel -j$(nproc)
+ctest --test-dir /tmp/sg-build-pkg13-rel --output-on-failure
+/tmp/sg-build-pkg13-rel/survival_soak_24h
+```
+
+For the sanitizer build, repeat the first three in a second directory with the flags given under Package 9. The soak test takes about 11 s in Release and 100 s with sanitizers. The soak tool exits 0 on success, 1 on a failed check and 2 on bad arguments.
+
+## Reproduce Package 10 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/sg-build-pkg10-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/sg-build-pkg10-rel -j$(nproc)
+ctest --test-dir /tmp/sg-build-pkg10-rel --output-on-failure
+/tmp/sg-build-pkg10-rel/survival_headless_slice --trace-out /tmp/pkg10_trace_60m.json
+```
+
+For the sanitizer build, repeat the first three in a second directory with the flags given under Package 9. The command line tool exits 0 on success, 1 on a failed check and 2 on bad arguments.
+
+## Reproduce Package 9 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/sg-build-pkg9-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/sg-build-pkg9-rel -j$(nproc)
+ctest --test-dir /tmp/sg-build-pkg9-rel --output-on-failure
+```
+
+Repeat in a second directory with `-DCMAKE_BUILD_TYPE=Debug`, `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"` and `-DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"`. The Package 9 sources have not been built with MSVC yet.
+
+## Reproduce Package 8 on Windows
+
+From the repository root with VS 2022, CMake and the existing Python environment, run
+
+```powershell
+cmake -S core/survival_core -B build/core-win64-test -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON
+cmake --build build/core-win64-test --config Release --parallel
+ctest --test-dir build/core-win64-test -C Release --output-on-failure
+cmake -S core/survival_core -B build/core-win64 -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF
+cmake --build build/core-win64 --config Release --parallel
+.venv\Scripts\pytest.exe tools/world_compiler/tests -q
+```
+
+The Unreal module consumes `build/core-win64/Release/survival_core.lib`. The optional sibling `survival_persistence` links to the core in one direction. Set `-DBUILD_PERSISTENCE=OFF` to omit the adapter and disk test. Both libraries use C++20. On 2026-12-22 the clean MSVC Release builds emitted zero compiler warnings. CTest passed 8/8 in 2.46 s. Native pytest reported 17 passed and 3 raw-data skips in 3.76 s. The [scorecard](../../roadmap/KPI_SCORECARD.md) separates static library evidence from Unreal linking and packaging.
+
+## Reproduce the historical Linux run
 
 From the repository root with the existing CMake and GCC toolchain, run
 
@@ -13,12 +60,12 @@ From the repository root with the existing CMake and GCC toolchain, run
 /workspace/survivalgame/.venv/bin/pytest -q
 ```
 
-Successful test output, including timings, is in `Testing/Temporary/LastTest.log` under that directory. The [scorecard](../../roadmap/KPI_SCORECARD.md) records the measured run. CMake builds the `survival_core` static library and five test executables. Consumers can set `BUILD_TESTING=OFF` when embedding the library. Compile the library with C++20 and exception support for its internal JSON codec. MSVC compilation and Unreal linking remain untested.
+Successful test output, including timings, is in `Testing/Temporary/LastTest.log` under that directory. The [scorecard](../../roadmap/KPI_SCORECARD.md) records the measured run. Package 5 built the `survival_core` static library and five test executables. Consumers can set `BUILD_TESTING=OFF` when embedding the library. Compile the library with C++20 and exception support for its internal JSON codec. Unreal linking remains untested here.
 
 ## Authority and projections
 
 1. Platform adapters send semantic button events and paired axes to [InputRouter](include/survival_core/input.hpp). Stick magnitude is remapped radially outside a default 0.18 deadzone. Button releases and idle sticks leave glyph selection alone. An explicit event takes priority in prompts. Hints generate no commands. Physical mappings remain deferred under D-024.
-2. The session owns one writer for [InventoryWorld](include/survival_core/inventory.hpp), [Simulation](include/survival_core/simulation.hpp), [CombatWorld](include/survival_core/combat.hpp) and [VehicleWorld](include/survival_core/vehicles.hpp). Serialize commands, ticks, reads and saves on that thread. Only trusted setup and restore code should replace a world. A future host must check access, ownership and proximity before submitting commands and filter data before replication. No transport, simultaneous writers or client authorization are implemented.
+2. The session owns one writer for [InventoryWorld](include/survival_core/inventory.hpp), [Simulation](include/survival_core/simulation.hpp), [CombatWorld](include/survival_core/combat.hpp), [VehicleWorld](include/survival_core/vehicles.hpp), [ShelterWorld](include/survival_core/shelter.hpp) and [PhysiologyWorld](include/survival_core/physiology.hpp). Serialize commands, ticks, reads and saves on that thread. Only trusted setup and restore code should replace a world. A future host must check access, ownership and proximity before submitting commands and filter data before replication. [ReplicationAuthority](include/survival_core/replication.hpp) does this for player commands since Package 13. No transport or simultaneous writers are implemented.
 3. Initialize with `InventoryWorld::create(initial, world)`. UI gets a detached `world.view(power_pct)` with a revision, physical state and subtree loads. Tablet power is read-only metadata. Use `submit(command, observed_revision)` for potentially stale actions. Convenience methods use the current revision for local actions.
 4. Commands operate on a private candidate. Validation precedes publication. The audit ledger records every M2 submission, including failures, with consecutive transaction IDs. Only successful commands advance the gameplay revision. A rejection changes the ledger in the save, while preserving all items, slots, loads, revision and next item ID. Copying the inventory and retaining the full ledger favor inspection in this experiment. Larger worlds will need measured storage and checkpoint policies.
 
@@ -56,7 +103,53 @@ Construct one `VehicleWorld` with the session's long-lived `InventoryWorld&`. Su
 | QuietEv | 100 | 45 | 42 + 0.8v |
 | CombustionUtility | 80 | 40 | 72 + 0.7v |
 
-Cargo lowers the bicycle speed limit. Powered travel costs more per metre with speed and load. One `fuel` unit adds 10 to the combustion tank only if the whole portion fits. The host supplies elapsed seconds of available solar or generator power to `recharge` (0.01 or 0.1 units/s, capped at full). Station availability, electrical networks, vehicle handling and visible cargo remain open.
+Cargo lowers the bicycle speed limit. Powered travel costs more per metre with speed and load. One `fuel` unit adds 10 to the combustion tank only if the whole portion fits. The host supplies elapsed seconds of available solar or generator power to `recharge` (0.01 or 0.1 units/s, capped at full). Automatic station integration with the shelter grid, vehicle handling and visible cargo remain open.
+
+### Package 8 · One solo update path
+
+Use [Session](include/survival_core/session_snapshot.hpp) for integrated play. Populate its inventory before adding sites and vehicles. Queue moving vehicles first, then call `session.tick()` outdoors or `session.tick(site)` indoors **once** per 50 ms. This advances shelter work, energy, food condition, physiology, combat and Simulation together. Calling the individual ticks again would double-count time. Site entry requires an actor within 5 m. The host still verifies actual interior membership, access to materials, ownership and collision events.
+
+- Register a camp or occupied building around a distinct existing M2 `WorldContainer`. Supply opening IDs, support, rain protection, warmth, equipment and position. A door requires support 2 and a window 1. `fortify` spends one `plank` at the observed inventory revision. New work takes 30 seconds and repairs take 10. Both finish at 100 durability. Feed infected or environmental hits to `damage`. Destruction cancels a pending repair.
+- A panel follows solar elevation and weather. `refuel` spends one `fuel` for 120 seconds at 500 W and queues a 75 dB game event each step. A full sound queue rejects the step before spending energy. The battery uses Wh and elapsed simulation seconds. The 100 W refrigerator takes priority over the 300 W bench. A brownout draws remaining power and grants only fully supplied benefits. The bench exposes availability to the host.
+- Directly stored `raw_food` and `cooked_food` age at one fifth speed while cooled. Food in bags ages at ambient rate. Ambient spoilage reaches 1 in about one game day. Splits retain condition and merged stacks take the worse value. Older inventory records without spoilage start fresh. M2 revision still counts accepted commands. Time-driven spoilage is part of snapshot state and can change between commands.
+- `physiology.status()` exposes bands and `inspect()` exposes continuous needs, clothing and body temperature. Hunger reaches its cap in a game day, thirst in 16 game hours at normal temperature. `consume` checks the observed revision and accepts water or unspoiled cooked food. Raw food is refused. Cooking recipes remain outside this experiment. Climate is derived from weather and sun. Wetness, wind, shelter and clothing condition affect temperature. `wear` sets the outfit and `damage_clothing` accepts host-reported damage.
+- `session.sleep(site, game_hours)` simulates 1–24 game hours synchronously. Fatigue recovers in up to eight hours. An alert or hunting infected interrupts sleep with `Conflict` and preserves elapsed steps. Bleeding and resource use continue. This conservative check applies to all registered infected. Construction continues once started. All durations, coefficients and thresholds are experiments. Q166 remains open and D-019 remains R.
+
+### Package 9 · First-person slice
+
+[SliceCoordinator](include/survival_core/slice.hpp) wraps one `Session` for a playable host. Build it with `SliceCoordinator::create(seed, hooks, out)`, feed it buttons, axes and a `PlayerSample` each frame, then call `advance(frame_seconds)`. Do not also tick the session.
+
+| Header | Content | Design |
+|---|---|---|
+| [bodycam.hpp](include/survival_core/bodycam.hpp) | Camera solver | [Movement](../../context/05-movement/design.md) |
+| [input.hpp](include/survival_core/input.hpp) | `InputState`, focus gating, look scaling | [Controls](../../context/03-controls/design.md) |
+| [inventory_projection.hpp](include/survival_core/inventory_projection.hpp) | One view for every power state | [Interface](../../context/02-interface/design.md) |
+| [interaction.hpp](include/survival_core/interaction.hpp) | Placements, offers, reach checks | [Inventory](../../context/07-inventory/design.md) |
+| [slice.hpp](include/survival_core/slice.hpp) | Coordinator, starter content, save hooks | [Technical](../../context/15-technical/design.md) |
+
+### Package 10 · World systems
+
+All four stay idle until the host starts or fills them. `Session::tick` advances them.
+
+| Header | Start with | Design |
+|---|---|---|
+| [weather.hpp](include/survival_core/weather.hpp) | `weather.start(seed, state, simulation)` | [Weather](../../context/12-simulation/design.md) |
+| [loot.hpp](include/survival_core/loot.hpp) | `loot.start`, `add_zone`, `add_cache`, then `search` | [Survival](../../context/10-survival/design.md) |
+| [crafting.hpp](include/survival_core/crafting.hpp) | `crafting.start(request, session.workshop())` | [Survival](../../context/10-survival/design.md) |
+| [ai_director.hpp](include/survival_core/ai_director.hpp) | `director.start(seed, extent)`, then `add_cluster` | [Population](../../context/11-population/design.md) |
+
+[bodycam.hpp](include/survival_core/bodycam.hpp) also solves the third-person chase view (D-025). Call `step`, sweep to the solved camera position, then call `collide` with the free fraction. [tools/headless_slice.cpp](tools/headless_slice.cpp) is a worked example of all systems together.
+
+Snapshots use schema 2. Schema 1 still loads. Public headers must not use Unreal macro names such as `check` or `verify` for functions.
+
+### Package 13 · Sound and co-op protocol
+
+| Header | Start with | Design |
+|---|---|---|
+| [audio_events.hpp](include/survival_core/audio_events.hpp) | `emit(simulation, footstep(surface, gait, grams, position))` | [Stealth](../../context/04-stealth/design.md) |
+| [replication.hpp](include/survival_core/replication.hpp) | `authority.join`, `submit`, `tick`, then `encode_delta(acknowledged, authority.view(session, player))` | [Multiplayer](../../context/14-multiplayer/design.md) |
+
+Call `authority.tick(session)` instead of `session.tick()`, not both. The host must authenticate connections and keep the last acknowledged state for each client. `authority.full` contains every secret, so send it only to trusted peers.
 
 ### Persistence
 
@@ -66,4 +159,12 @@ Cargo lowers the bicycle speed limit. Powered travel costs more per metre with s
 
 Capture all documents between commands. Pass the session's inventory to `CombatSave::save`. Restore inventory first in a fresh session, then pass it to `CombatSave::load` and bind the fleet to it. Both loaders reject a missing or mismatched `inventory_revision` before replacing live state. Equal revisions cannot distinguish unrelated saves. Only publish the session after every load succeeds.
 
-The [JSON codec](include/survival_core/json.hpp) uses sorted UTF-8 byte keys, compact separators, decimal integers, locale-independent round-trip doubles and escaped control characters. Doubles without an exponent or decimal point receive `.0`. It rejects invalid UTF-8 and surrogate pairs, duplicate keys, trailing input, malformed numbers, nonfinite values, out-of-range numbers and nesting beyond 128. Direct codec errors throw `json::Error`. Load adapters translate bad data to a failed `Result`. These are trusted local snapshots. There is no authentication, audit replay, disk replacement protocol or crash recovery yet.
+The [JSON codec](include/survival_core/json.hpp) uses sorted UTF-8 byte keys, compact separators, decimal integers, locale-independent round-trip doubles and escaped control characters. Doubles without an exponent or decimal point receive `.0`. It rejects invalid UTF-8 and surrogate pairs, duplicate keys, trailing input, malformed numbers, nonfinite values, out-of-range numbers and nesting beyond 128. Direct codec errors throw `json::Error`. Load adapters translate bad data to a failed `Result`. These are trusted local snapshots. There is no authentication or audit replay.
+
+### Session snapshots and disk slots
+
+`SessionSnapshot::save` returns schema 1 JSON with all six documents, inventory revision and save generation. A 64-bit FNV-1a checksum covers the canonical payload. `SessionSnapshot::load` checks integrity, loads M2 first, then validates dependent revisions and storage links before replacing a `std::unique_ptr<Session>`. Refresh borrowed references after successful replacement. Treat input as trusted local data. The checksum detects accidental changes and offers no protection against deliberate rewriting.
+
+Use [survival_persistence::save and load](../survival_persistence/include/survival_persistence/atomic_save.hpp) on a local filesystem in an existing directory. Reserve the slot and its `.bak`, `.tmp`, `.bak.tmp` and `.lock` siblings. A writer lock covers rereading, generation comparison and publication. Saving requires the current generation and a nondecreasing M2 revision. Success increments generation even when only time passed. The adapter flushes file contents before same-directory replacement, rotating only a validated primary into the backup. The first save has no previous generation to recover.
+
+Missing or invalid primary data triggers backup validation. A successful fallback returns the older generation. Saving that recovered session preserves the good backup. Unsupported versions and I/O errors are surfaced to the caller. Two invalid copies fail closed. The tests exercise interrupted file contents and failed replacement preparation. Physical power loss, network filesystems and recovery across a packaged process restart remain unverified.
