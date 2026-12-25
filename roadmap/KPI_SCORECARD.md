@@ -4,7 +4,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
-| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9, 10 and 13 MSVC, UE compile, package and launch NOT RUN |
+| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Packages 9, 10, 13 and 17 MSVC, UE compile, package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
@@ -23,9 +23,31 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN. In-process deltas survived 20% random frame loss. No latency test |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 13 Linux 20/20 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 17 Linux 21/21 CTest in Release and sanitizer builds, pytest 98 passed with synthetic compiler fallback. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-25 · Package 17 · K01 / K04–05 / K07–08 / K10 / K16–17 / K20
+
+Codex tested the uncommitted working tree based on `e5dbea7` on `pkg-17-ue-coop-hud-and-integration-suite`. Debian 13.8 x86-64, Intel Xeon VM with 8 logical CPUs, GCC 14.2.0, Ninja, CMake/CTest 3.31.6, Python 3.13.5 and pytest 9.2.0. CPU only. No rendered scene. Timings describe verification runs and include shared-host contention.
+
+| Check | Baseline | Target for this experiment | Observed |
+|---|---|---|---|
+| K20 Release | Package 13 had 20/20 | All suites, zero compiler warnings | 21/21 in 10.55 s, zero compiler warnings |
+| K20 Debug ASan + UBSan | Package 13 had 20/20 | All suites, zero warnings or sanitizer reports | 21/21 in 104.37 s, zero compiler warnings or sanitizer reports |
+| K20 pytest | 29 passed, 3 skipped | All offline cases including mock UE and compiler integration | 98 passed, 0 skipped. Viewer Node logic also exited 0 |
+| K04 import | Legacy pilot on this branch, no importer | Exact CSV schemas and agreement on full bundle counts | Both binaries read 2,148 buildings, 57 clusters, 20 water nodes and 55 chokepoints. Mock surround placed 2,878 actors including the note and landscape placeholder. Replacing with core left 250 actors including 42 buildings and 42 ecology points, with the four full tables retained |
+| K05 / K07 / D-008 | Core toggle and power parity | Same action on both inputs, no added combat channel | Repeats toggled once. Wall clamp shortened arm and shoulder. Saved bytes unchanged by view. Physical projections equal across 0% and 100%. Door and miss gave equal HUD, inventory and shot descriptors in both modes |
+| K10 audio | Catalogue and simulated hearing only | Seven distinct step keys and expected masking, load and occlusion ordering | All seven keys distinct, storm reduced gain and radius, wall loss lowered cutoff, loaded gear louder. No playback evidence |
+| K08 / K16 / K17 | In-process authority only | Preserve revision and filtered view through retries and reset | Wrong identity, guest access to host items and replay refused. Guest split raised revision once. At 250 m peer present, at 250.01 m removed. Lost ACK, malformed frame, reconnect and reset checks passed in process |
+
+[Commands](../core/survival_core/README.md#reproduce-package-17-on-linux) · [Importer replay](../tools/ue_importer/README.md) · [UE runbook](../unreal/README.md). Clean builds used `-std=c++20 -Wall -Wextra -Wpedantic -O2`, Release with `-O3 -DNDEBUG` before the target flags, Debug with `-g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie` and linker `-no-pie`. Both retained the existing GCC regex diagnostic exception on `test_ue_contract`. CTest used four jobs. Build trees are `/tmp/sg-build-pkg17-rel` and `/tmp/sg-build-pkg17-asan`. Local logs are `/tmp/pkg17-{rel,asan}-{build,test}.log`, each tree's `Testing/Temporary/LastTest.log` and `/tmp/pkg17-pytest-final.log`.
+
+Two intermediate failures informed the final run. The editor entry point initially omitted the PNG decoder needed by two original tests. The static UE checker later interpreted an inline replica accessor call as a missing subsystem method. Restored the decoder export and moved the getter definition to the UE source. Re-ran the full suites. The UE check reads text and cannot verify a UE API.
+
+The original IGN/OSM cache was absent. Compiler determinism, integrity and alignment ran with temporary synthetic tiles and features adapted from Package 15. The real raw archive comparison is **NOT RUN**. Separate importer tests read the actual base bundle here. The additional external run used `PILOT=/workspace/wt-pkg15/data/gemenos_pilot` read-only, including its declared hashes and full CSVs. No independent survey, terrain alignment or license clearance follows from these counts.
+
+**UE5 Editor runtime on Lenovo is NOT RUN.** K01 for Package 17, MSVC, UHT, UBT, packaging, restart, physical input, FPS, audio playback, K16 real clients and K17 network conditions remain unmeasured. Next evidence is a Windows build and disposable-level import. No gate closed.
 
 ## 2026-12-25 · Package 13 · K08–K10 / K12 / K16 / K20
 

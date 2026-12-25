@@ -1,6 +1,7 @@
 #include "SurvivalCharacter.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/StaticMesh.h"
@@ -9,6 +10,7 @@
 #include "SurvivalBodycamComponent.h"
 #include "SurvivalInteractable.h"
 #include "SurvivalSimulationSubsystem.h"
+#include "SurvivalSpringArm.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace sc = survival_core;
@@ -24,8 +26,10 @@ constexpr double BodyVisibleCm = 80;
 ASurvivalCharacter::ASurvivalCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
+    CameraArm = CreateDefaultSubobject<USurvivalSpringArm>(TEXT("CameraArm"));
+    CameraArm->SetupAttachment(GetCapsuleComponent());
     Bodycam = CreateDefaultSubobject<USurvivalBodycamComponent>(TEXT("Bodycam"));
-    Bodycam->SetupAttachment(GetCapsuleComponent());
+    Bodycam->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
     Body->SetupAttachment(GetCapsuleComponent());
@@ -74,15 +78,27 @@ void ASurvivalCharacter::Tick(float DeltaSeconds)
     {
         // Report the stance the engine achieved. A low ceiling can refuse to uncrouch.
         const double Speed = FMath::Min(GetVelocity().Size2D() / SurvivalUnits::CmPerMetre, 100.0);
-        (void)Slice->observe({SurvivalUnits::ToCore(GetActorLocation()), Speed, bIsCrouched});
+        sc::Surface Surface = sc::Surface::Asphalt;
+        const FHitResult& Floor = GetCharacterMovement()->CurrentFloor.HitResult;
+        if (const AActor* Ground = Floor.GetActor())
+        {
+            for (const FName& Tag : Ground->Tags)
+            {
+                FString Text = Tag.ToString().ToLower();
+                if (!Text.RemoveFromStart(TEXT("surface="))) continue;
+                Surface = sc::pilot_surface(TCHAR_TO_UTF8(*Text));
+                break;
+            }
+        }
+        (void)Slice->observe({SurvivalUnits::ToCore(GetActorLocation()), Speed, bIsCrouched, Surface});
         if (Slice->wants_crouch() && !bIsCrouched) Crouch();
         else if (!Slice->wants_crouch() && bIsCrouched) UnCrouch();
         const float Limit = static_cast<float>(Slice->move_speed_mps() * SurvivalUnits::CmPerMetre);
         GetCharacterMovement()->MaxWalkSpeed = Limit;
         GetCharacterMovement()->MaxWalkSpeedCrouched = Limit;
     }
-    ObserveTargets(*Slice);
     AdvanceCamera(*Slice, DeltaSeconds);
+    ObserveTargets(*Slice);
 }
 
 void ASurvivalCharacter::SyncSeat(sc::SliceCoordinator& Slice)
@@ -117,6 +133,7 @@ void ASurvivalCharacter::LeaveSeat(const FVector& Feet)
 
 void ASurvivalCharacter::HandleSessionRestored()
 {
+    if (!IsLocallyControlled()) return;
     auto* Slice = Host()->Slice();
     LeaveSeat(Host()->GroundAt(Slice->session().simulation.actor()->position, GetActorLocation().Z));
 }

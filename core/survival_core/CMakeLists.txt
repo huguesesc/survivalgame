@@ -19,7 +19,7 @@ add_library(survival_core STATIC
     src/crafting.cpp src/crafting_save.cpp src/ai_director.cpp src/ai_director_save.cpp
     src/session_snapshot.cpp src/bodycam.cpp src/inventory_projection.cpp
     src/interaction.cpp src/slice.cpp
-    src/audio_events.cpp src/replication.cpp)
+    src/audio_events.cpp src/replication.cpp src/ue_bridge.cpp src/pilot_table.cpp)
 target_include_directories(survival_core PUBLIC include)
 target_compile_features(survival_core PUBLIC cxx_std_20)
 core_settings(survival_core)
@@ -54,7 +54,7 @@ if(BUILD_TESTING)
                           test_combat_medical test_vehicles_mobility test_shelter_logistics
                           test_physiology_survival test_bodycam test_ue_contract
                           test_weather_cycle test_loot_scavenging test_crafting_repair test_ai_director
-                          test_audio_events test_replication_protocol)
+                          test_audio_events test_replication_protocol test_ue_coop_audio_bridge)
         core_test(${name} survival_core tests)
     endforeach()
     target_compile_definitions(test_ue_contract PRIVATE

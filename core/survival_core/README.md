@@ -1,6 +1,26 @@
-# Standalone C++20 core · Packages 3, 5, 8, 9, 10 and 13
+# Standalone C++20 core · Packages 3, 5, 8, 9, 10, 13 and 17
 
 This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalSimulationSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) is the uncompiled UE host. D-017 stays R.
+
+## Reproduce Package 17 on Linux
+
+From the repository root with GCC, CMake, Ninja and the existing Python environment installed, run
+
+```sh
+rel=/tmp/sg-build-pkg17-rel
+san=/tmp/sg-build-pkg17-asan
+cmake -S core/survival_core -B "$rel" -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build "$rel" --clean-first -j3
+ctest --test-dir "$rel" --output-on-failure -j4
+cmake -S core/survival_core -B "$san" -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie" \
+  -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined -no-pie"
+cmake --build "$san" --clean-first -j5
+ctest --test-dir "$san" --output-on-failure -j4
+/tmp/sg-venv/bin/pytest -q
+```
+
+The [bridge test](tests/test_ue_coop_audio_bridge.cpp) always uses small in-memory examples. To additionally read all four Package 15 CSVs run `"$rel/test_ue_coop_audio_bridge" "$PILOT/ue_datatables"` and repeat with `$san`. Set `PILOT` to the external bundle root. See [importer verification](../../tools/ue_importer/README.md) for the editor mock. The core stream loader does no file discovery. CTest does not require another checkout.
 
 ## Reproduce Package 13 on Linux
 

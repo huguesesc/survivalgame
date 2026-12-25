@@ -37,6 +37,7 @@ struct AudioEvent {
     NoiseKind attention{};
 };
 AudioEvent audio_event(AudioEventKind kind, Vec2 origin);
+AudioEvent shoe_step(Surface surface, Gait gait, Vec2 origin);
 // One step including the rustle of what is carried.
 AudioEvent footstep(Surface surface, Gait gait, Quantity carried_grams, Vec2 origin);
 AudioEvent gear_rustle(Quantity carried_grams, Vec2 origin);

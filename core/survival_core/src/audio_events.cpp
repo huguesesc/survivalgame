@@ -52,12 +52,17 @@ AudioEvent gear_rustle(Quantity grams, Vec2 origin) {
     return out;
 }
 
-AudioEvent footstep(Surface surface, Gait gait, Quantity grams, Vec2 origin) {
+AudioEvent shoe_step(Surface surface, Gait gait, Vec2 origin) {
     auto out = audio_event(Footstep, origin);
     out.surface = surface;
-    const double step = gait_db.at(static_cast<std::size_t>(gait)) + surface_offset_db(surface);
-    out.source_db = combined_db(step, gear_rustle(grams, origin).source_db);
+    out.source_db = gait_db.at(static_cast<std::size_t>(gait)) + surface_offset_db(surface);
     if (gait == Gait::Sprint) out.attention = NoiseKind::FootstepSprint;
+    return out;
+}
+
+AudioEvent footstep(Surface surface, Gait gait, Quantity grams, Vec2 origin) {
+    auto out = shoe_step(surface, gait, origin);
+    out.source_db = combined_db(out.source_db, gear_rustle(grams, origin).source_db);
     return out;
 }
 

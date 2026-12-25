@@ -104,3 +104,11 @@ Template for each subsequent decision update:
 - [Linux evidence](../roadmap/KPI_SCORECARD.md): 20/20 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
 - **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10 and 13, any network or second machine. No Q or D status changed. D-017/D-019/D-020 remain R and Q166 and Q221 remain open.
 - This branch starts from Package 10. Packages 11, 12, 14 and 15 are on other branches and were not merged or tested here.
+
+## 2026-12-25 — Package 17 · UE integration contracts and Gémenos importer
+
+- The Package 13 baseline had a standalone protocol and catalogue. The [world subsystem](../unreal/Source/SurvivalGame/Private/SurvivalSimulationSubsystem.cpp) now connects one coordinator clock to guest commands, per-viewer snapshots, client acknowledgements, seeded weather and sound descriptors. The [multiplayer plan](14-multiplayer/design.md) separates the running host experiment from proposed prediction, transport and M8 work.
+- D-025 remains C. The existing first-person and chase solver now drives a UE spring-arm socket. Shared input, one physical inventory and zero hit or kill feedback remain D-003/D-021/D-008. No trial camera setting became a requirement.
+- Adapted this project's Package 6b importer and tests. Added four reflected DataTable schemas, a C++20 stream parser, D-022 metadata joins, ecology markers and mock asset checks. The [technical design](15-technical/design.md) records the coordinate and ownership boundaries. The Package 15 bundle was read externally. No imported assets or data added.
+- The raw compiler archive was absent. Adapted the Package 15 temporary synthetic fixture for offline compiler integration and added a compiler-to-importer check. Real archive replay remains unverified here. See [Linux evidence](../roadmap/KPI_SCORECARD.md).
+- **NOT RUN** on Lenovo for Package 17 — MSVC, UHT, UBT, UE5 Editor runtime, packaging and play. No network session, actual audio playback or performance claim. All gates remain open. No Q or D status changed. D-017/D-019/D-020 remain R and Q221/Q226 stay open.

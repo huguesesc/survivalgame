@@ -4,6 +4,7 @@
 #include "Engine/World.h"
 #include "GameFramework/Actor.h"
 #include "SurvivalSimulationSubsystem.h"
+#include "SurvivalSpringArm.h"
 
 using SurvivalUnits::CmPerMetre;
 
@@ -22,6 +23,7 @@ USurvivalBodycamComponent::USurvivalBodycamComponent()
 FVector USurvivalBodycamComponent::GetEyeLocation() const
 {
     const USceneComponent* Parent = GetAttachParent();
+    if (const auto* Arm = Cast<USurvivalSpringArm>(Parent)) Parent = Arm->GetAttachParent();
     return Parent ? Parent->GetComponentTransform().TransformPosition(EyeOffset) : GetComponentLocation();
 }
 
@@ -64,7 +66,10 @@ void USurvivalBodycamComponent::Advance(double Seconds, survival_core::BodycamFr
                                              FCollisionShape::MakeSphere(BoomProbeCm), Query))
             Solver.collide(Wall.Time);
     }
-    SetWorldLocationAndRotation(Eye + Boom(), View);
+    if (auto* Arm = Cast<USurvivalSpringArm>(GetAttachParent()))
+        Arm->ApplyPose(Eye, View, BoomLengthCm(), BoomShoulderCm());
+    else
+        SetWorldLocationAndRotation(Eye + Boom(), View); // Standalone component.
     SetFieldOfView(static_cast<float>(Pose.fov_degrees));
     PostProcessSettings.VignetteIntensity = static_cast<float>(Pose.vignette);
 }

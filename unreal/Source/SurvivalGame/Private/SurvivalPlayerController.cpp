@@ -27,6 +27,7 @@ USurvivalSimulationSubsystem* ASurvivalPlayerController::Host() const
 
 sc::SliceCoordinator* ASurvivalPlayerController::Slice() const
 {
+    if (!IsLocalController()) return nullptr;
     const auto* Simulation = Host();
     return Simulation ? Simulation->Slice() : nullptr;
 }

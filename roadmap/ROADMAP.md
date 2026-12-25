@@ -5,15 +5,27 @@
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
 | M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | C++ slice and perspective toggle written · Linux logic tested · UE compile and feel pending |
+| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Spring-arm and importer contracts tested on Linux · UE compile and feel pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director and surface sounds tested on Linux · rendered pilot pending |
+| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Seeded weather and audio descriptors tested on Linux · playback and rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested, infected fight back · playable lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
 | M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
-| M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · in-process protocol tested on Linux |
+| M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · host and guest bridge tested in process, no transport |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 17 · 2026-12-25
+
+[Linux evidence](KPI_SCORECARD.md) now covers 21 CTest entries and 98 Python tests. The [Editor handoff](../unreal/README.md) remains the next gate. **UE5 Editor runtime on Lenovo is NOT RUN.** No gate closed.
+
+| Gate | Evidence added | Remaining test |
+|---|---|---|
+| M0 | Existing bundle and external Package 15 data read by the mock. Four CSVs parsed in C++ | Build with MSVC and UHT, import one Landscape, reload DataTables, package |
+| M1 | Core camera solver drives a spring-arm socket in source. Mock placement retains D-022 IDs | Wall, vehicle and corner tests on both devices, independent map controls |
+| M2/M4 | Physical inventory matches at both power extremes. Shot audio and HUD match across hit and miss | One widget and packaged save restart, visual and audible inspection |
+| M3 | Surface tags, seeded weather and separate shoe and equipment descriptors | Licensed or original cues, listener checks on two floors, rendered infected |
+| M8 | One authority clock, guest filtering, lost ACK and reset checks | Simulated guests, authenticated transport, real clients, K16/K17 |
 
 ## Package 13 · 2026-12-25
 

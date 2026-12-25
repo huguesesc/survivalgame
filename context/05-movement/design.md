@@ -122,3 +122,7 @@ The character has a placeholder cylinder body. It is hidden from its owner in fi
 - **Q226 (O)** — Should public multiplayer allow the chase view? It can look over cover. Options include first person only, or a per-server rule. Raised by the agent and not needed for solo. Relates to D-014.
 - Shoulder swap, camera distance setting and a separate comfort scale for chase are not requested and not built.
 - A real body mesh and animations are needed before the chase view can be judged for feel.
+
+## Package 17 · D-025 rig handoff · 2026-12-25
+
+The [UE spring arm](../../unreal/Source/SurvivalGame/Private/SurvivalSpringArm.cpp) now carries one camera through both poses. The solver retains all interpolation and collision shortening. The arm updates its socket immediately after the sweep with no independent tick. The character samples aim from the capsule-relative eye after that update. Both device paths still share one toggle. Host tests cover mode, collision, aim feedback and inventory parity. Body clipping, controller feel and actual socket timing need a Lenovo Editor run. Q226 remains open.

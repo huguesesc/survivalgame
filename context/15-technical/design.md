@@ -113,3 +113,46 @@ Release build, 24 simulated hours with 48 disk reloads and all checks: 5.26–5.
 - Report the physical surface in `PlayerSample` and play `AudioCue` data. Neither exists in the UE module.
 - Rebuild both Win64 libraries. MSVC has not compiled Packages 9, 10 or 13.
 - Q225 gains two candidates: a position for doors and other components, needed to replicate them, and more than one actor.
+
+## Package 17 · UE 5.5 integration contracts · 2026-12-25
+
+The UE module still requires a Windows build. The Package 13 surface and cue gap now has an adapter. Package 10 seeded weather starts on new UE sessions with trial seed 17. Existing saves restore their own weather. Loot caches, shelter ownership, crafting jobs and infected clusters are **not** created by importing geography. Their registration, gameplay commands and streaming lifetime still need design and tests.
+
+### Gémenos ingestion and row identity (D-022)
+
+The [importer](../../tools/ue_importer/README.md) verifies manifest sizes and SHA-256 values before planning. Its only permitted nested manifest paths are the four known CSVs. Missing files named by a manifest fail. Optional files alongside an older manifest get schema and join checks without a source digest guarantee. A validated plan holds CSV text to avoid rereading changed files during editor mutation.
+
+| Package 15 file stem | Native row in [GemenosRows.h](../../unreal/Source/SurvivalGame/Public/GemenosRows.h) | Placement or interpretation |
+|---|---|---|
+| DT_GemenosBuildings | FGemenosBuildingRow | Oriented box centre in XY. Z is the ground pivot. The 100 cm cube needs half its height added to Z |
+| DT_GemenosShelterClusters | FGemenosShelterClusterRow | Radius in cm, count and pipe-delimited building IDs. A cluster grants no storage access |
+| DT_GemenosWaterNodes | FGemenosWaterNodeRow | Waterway, kind and qualitative risks. A point grants no drink action |
+| DT_GemenosChokepoints | FGemenosChokepointRow | Road list, kind, vehicle flag and branch count. A road cut may have an empty waterway ID |
+
+`Name` is the DataTable key. No duplicate Name property is reflected. The remaining properties follow CSV order. IDs, including variation strings and pipes, remain strings. Counts are int32, dimensions and scores are doubles, and the three flags are booleans. `SourceId` joins the source records. Do not persist a row index, label or actor address. The [host stream loader](../../core/survival_core/src/pilot_table.cpp) checks the header, field counts, quoting, types and key uniqueness before returning a table. The Python tests compare its headers to the reflected properties and the importer schema.
+
+Blueprint tags distinguish the old footprint template from the optional gameplay template, variant and loot zone. Keep the original variation ID. Never rescale a footprint using a gameplay tag. JSON coordinates use east and north in metres. CSV coordinates already include the conversion to UE centimetres with positive Y south. For ecology points the importer converts back to grid metres for AOI clipping and bilinear height sampling. It merges JSON and CSV by group and source ID, so a point appearing in both spawns once. DataTables retain the full bundle when only the core level is populated.
+
+The adapter uses Epic's [5.5 DataTableFactory](https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/DataTableFactory?application_version=5.5) and [DataTableFunctionLibrary](https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/class/DataTableFunctionLibrary?application_version=5.5). It resolves native script structs, checks returned row names and saves only importer-owned assets. Repeat imports preserve asset references. Replacement keeps old actors until the new actors and tables succeed. CSV restoration on failure is best effort. Asset checkout, a partial actor deletion or an editor crash still require inspection. Use one editor writer and a disposable level for the first run.
+
+### Audio routing and authority
+
+The character reads the movement floor hit's `surface=` actor tag. Trial mapping sends urban paving and asphalt to asphalt, trails and scree to gravel, pine scrub to grass, forest floor to its own profile and stream banks to puddle. Explicit wood and stone interior tags are supported. Unmarked floors fall back to asphalt. These tags do not paint a landscape or supply automatic per-pixel ground materials.
+
+At a stride, the coordinator applies ground wetness, gait and inventory load. AI hears one combined event. The bounded presentation queue carries separate shoe and gear events, successful reloads and spent shots. A blocked or absent consumer cannot stall the fixed step. Loading clears the queue. The static catalogue also supports suppressed fire and looping descriptors. No sound is tied to a strike or a director outcome.
+
+`route_audio` uses the core propagation rule, listener position, current weather masking and optional wall loss. The subsystem drains once per frame, broadcasts `FSurvivalSoundCue` with a cue key, planar origin and radius in cm, gain, low-pass cutoff and loop flag. The current listener is the local simulation actor. Wall loss defaults to zero. Mixer integration should spatialize once and avoid applying distance loss twice. Sound assets, room tracing, guest delivery, vehicle loop lifetime and actual playback remain open.
+
+### One camera rig and one HUD
+
+`ASurvivalCharacter` mounts the existing bodycam on the [spring arm socket](../../unreal/Source/SurvivalGame/Private/SurvivalSpringArm.cpp). P and hold A are trial bindings for one action. A repeated trigger cannot toggle twice. The coordinator owns the preference. The solver blends arm length, shoulder, field of view and body-worn effects. Its zero-length pose is first person. The UE adapter computes the eye from the capsule, sweeps to the proposed socket, clamps the solver, then updates the socket synchronously. Spring-arm ticking, secondary lag and the second collision test are disabled. A wall shortens the arm without changing the selected mode.
+
+Aim and interaction still run from the eye. The camera changes neither reach nor simulation bytes. The character hides the placeholder body inside 80 cm. The HUD exposes device glyphs, an optional interaction and personal health. The physical inventory tree, revision, quick slots and health are identical at 0% and 100% power. Only telemetry loses values. The controller has one ViewModel. No widget has been playtested. The [multiplayer contract](../14-multiplayer/design.md) keeps the client replica separate from these local authority paths.
+
+### Linux to Lenovo verification
+
+1. Run the [Release and sanitizer suites](../../core/survival_core/README.md) with always-on checks. The bridge test executes real C++20 routing, commands, replica application, camera poses and HUD projections. Static UE checks inspect includes, reflection macros, bindings, isolation, socket order and absence of combat channels.
+2. Run pytest with mock editor actors and assets. Exercise malformed schemas, duplicate keys, stale template joins, partial data, failed asset updates and reruns. Run the same plan against the external Package 15 bundle when available. The synthetic compiler fixture covers a clean checkout separately from archive provenance.
+3. Rebuild both Win64 libraries and the 5.5 Editor target. Run UHT, verify plugin loading and reflected CSV import, reload assets, inspect one row per type and compare signed positions to independent controls. Test wall, seat, freelook, tap versus hold, both inventory power states and surface tags in PIE, then repeat the gameplay checks after packaging. Record device, driver, settings and logs in the [scorecard](../../roadmap/KPI_SCORECARD.md).
+
+**UE5 Editor runtime on Lenovo is NOT RUN.** No host test validates UHT, packaging, asset serialization, audible quality, camera comfort, network play or FPS. D-017 remains R.

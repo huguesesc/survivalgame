@@ -1,11 +1,12 @@
 #pragma once
 
-#include "audio_events.hpp"
+#include "ue_bridge.hpp"
 #include "bodycam.hpp"
 #include "input.hpp"
 #include "interaction.hpp"
 
 #include <functional>
+#include <utility>
 #include <type_traits>
 
 namespace survival_core {
@@ -18,6 +19,7 @@ struct SliceSeed {
     std::vector<Placement> placements;
     std::vector<InfectedAgent> agents;
     Vec2 spawn{};
+    std::optional<std::uint64_t> weather_seed;
 };
 // Experimental item table and starting gear. Tuning values, not owner decisions.
 SliceSeed starter_seed();
@@ -78,6 +80,9 @@ public:
     Result use_item(ItemId item, std::uint64_t observed_revision);
     InventoryProjection inventory() const;
 
+    CoopBridge& coop() { return coop_; }
+    std::vector<AudioEvent> take_audio() { return std::exchange(audio_, {}); }
+
     Result save();
     Result load();
 
@@ -109,6 +114,9 @@ private:
 
     PersistenceHooks hooks_;
     std::unique_ptr<Session> session_;
+    CoopBridge coop_;
+    std::vector<AudioEvent> audio_;
+    void present(AudioEvent event);
     InteractionRouter router_;
     InputRouter devices_;
     InputState input_;

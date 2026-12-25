@@ -101,6 +101,8 @@ Result build_session(SliceSeed seed, std::unique_ptr<Session>& destination) {
         if (!r) return r;
     }
     for (auto& agent : seed.agents) if (auto r = s->simulation.add_agent(std::move(agent)); !r) return r;
+    if (seed.weather_seed)
+        if (auto r = s->weather.start(*seed.weather_seed, WeatherState::Clear, s->simulation); !r) return r;
     destination = std::move(s);
     return {};
 }
@@ -117,6 +119,8 @@ Result SliceCoordinator::create(SliceSeed seed, PersistenceHooks hooks,
 
 // Transient host state restarts. Door poses are not part of snapshot schema 1.
 void SliceCoordinator::adopt_session() {
+    coop_.bind(*session_);
+    audio_.clear();
     const auto a = actor();
     sample_ = {a.position, 0, a.stance == Stance::Crouching};
     crouch_ = sample_.crouched;
@@ -253,6 +257,11 @@ bool SliceCoordinator::sound_room() const {
     return session_->simulation.noise_slots() > session_->shelters.sites().size();
 }
 
+void SliceCoordinator::present(AudioEvent event) {
+    // An absent or stalled renderer never blocks simulation.
+    if (audio_.size() < Simulation::max_noises) audio_.push_back(event);
+}
+
 Result SliceCoordinator::fire() {
     if (vehicle_) return {Conflict};
     const auto mag = magazine();
@@ -261,7 +270,9 @@ Result SliceCoordinator::fire() {
     if (!round) return {Exhausted};
     if (!sound_room()) return {Capacity};
     if (auto r = session_->inventory.consume_one(round, "ammo", session_->inventory.revision()); !r) return r;
-    if (auto r = emit(session_->simulation, audio_event(AudioEventKind::ShotUnsuppressed, actor().position)); !r) return r;
+    const auto shot = audio_event(AudioEventKind::ShotUnsuppressed, actor().position);
+    if (auto r = emit(session_->simulation, shot); !r) return r;
+    present(shot);
     // Success means a round was spent. Whether anything was struck is never reported (D-008).
     if (session_->combat.components().contains(aim_)) {
         Impact impact;
@@ -295,7 +306,9 @@ Result SliceCoordinator::reload() {
         if (auto r = inventory.split_stack(source, room); !r) return r;
         source = portion;
     }
-    return loaded ? inventory.merge_stack(source, loaded) : inventory.transfer_item(source, from, mag);
+    const auto result = loaded ? inventory.merge_stack(source, loaded) : inventory.transfer_item(source, from, mag);
+    if (result) present(audio_event(AudioEventKind::Reload, actor().position));
+    return result;
 }
 
 Result SliceCoordinator::toggle_vehicle() {
@@ -374,10 +387,15 @@ Result SliceCoordinator::step() {
         if (stride_ >= 0.75) {
             stride_ = std::fmod(stride_, 0.75);
             const bool fast = sprinting() && sample_.speed_mps > 2;
-            if (sound_room())
-                if (auto r = emit(s.simulation, footstep(weathered(sample_.surface, s.weather.ground_wetness()),
-                        sample_.crouched ? Gait::Crouch : fast ? Gait::Sprint : Gait::Walk,
-                        s.inventory.load(slice_rig)->weight_grams, a.position)); !r) return r;
+            if (sound_room()) {
+                const auto grams = s.inventory.load(slice_rig)->weight_grams;
+                const auto surface = weathered(sample_.surface, s.weather.ground_wetness());
+                const auto gait = sample_.crouched ? Gait::Crouch : fast ? Gait::Sprint : Gait::Walk;
+                if (auto r = emit(s.simulation, footstep(surface, gait, grams, a.position)); !r) return r;
+                // AI hears one combined event. The mixer gets separate shoe and gear layers.
+                present(shoe_step(surface, gait, a.position));
+                if (grams) present(gear_rustle(grams, a.position));
+            }
         }
     }
     a.flashlight = flashlight_;
@@ -389,7 +407,7 @@ Result SliceCoordinator::step() {
     const auto site = s.shelters.sites().find(site_);
     const bool inside = site != s.shelters.sites().end() &&
         std::hypot(a.position.x - site->second.position.x, a.position.y - site->second.position.y) <= 5;
-    return s.tick(inside ? site_ : EntityId{});
+    return coop_.step(inside ? site_ : EntityId{});
 }
 
 Result SliceCoordinator::save() {

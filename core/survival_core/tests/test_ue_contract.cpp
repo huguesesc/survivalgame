@@ -120,7 +120,7 @@ void test_required_types() {
 void test_no_combat_markers() { // D-008
     CHECK(forbidden_marker("ShowHitMarker") && forbidden_marker("kill_feed") && !forbidden_marker("FHitResult Hit"));
     auto files = sources();
-    for (const char* header : {"bodycam.hpp", "slice.hpp", "inventory_projection.hpp", "interaction.hpp"})
+    for (const char* header : {"bodycam.hpp", "slice.hpp", "inventory_projection.hpp", "interaction.hpp", "ue_bridge.hpp", "audio_events.hpp"})
         files.push_back(repo / "core/survival_core/include/survival_core" / header);
     for (const auto& path : files) CHECK(!forbidden_marker(code(path)));
     // Presentation never sees a strike result.
@@ -169,13 +169,17 @@ void test_perspective_toggle() { // D-025
     const auto character = code(module / "Private/SurvivalCharacter.cpp");
     // The core owns the mode. The adapter forwards it and keeps no copy.
     CHECK(has(character, "Frame.mode = Slice.perspective();"));
-    for (const auto& path : sources()) CHECK(!has(code(path), "ThirdPersonChase") && !has(code(path), "USpringArmComponent"));
+    for (const auto& path : sources()) CHECK(!has(code(path), "ThirdPersonChase"));
+    const auto arm = code(module / "Private/SurvivalSpringArm.cpp");
+    CHECK(has(character, "Bodycam->SetupAttachment(CameraArm, USpringArmComponent::SocketName)"));
+    CHECK(has(arm, "UpdateDesiredArmLocation(false, false, false, 0.f)") && has(arm, "bCanEverTick = false"));
+    CHECK(has(arm, "TargetArmLength = static_cast<float>(LengthCm)") && has(arm, "SocketOffset = FVector(0, ShoulderCm, 0)"));
     // Spring-arm settings reach the solver with the same editor limits as the core clamps.
     for (const char* limits : {R"(ClampMin="1.5", ClampMax="4")", R"(ClampMin="-0.8", ClampMax="0.8")"}) CHECK(has(header, limits));
     for (const char* setting : {"ChaseArmMetres", "ChaseShoulderMetres", "ChaseFieldOfView"}) CHECK(has(header, setting) && has(camera, setting));
     // Solve, sweep the solved boom, clamp, then place the camera.
     const auto step = camera.find("Solver.step("), sweep = camera.find("SweepSingleByChannel("),
-               collide = camera.find("Solver.collide(Wall.Time)"), place = camera.find("SetWorldLocationAndRotation(");
+               collide = camera.find("Solver.collide(Wall.Time)"), place = camera.find("Arm->ApplyPose(Eye, View, BoomLengthCm(), BoomShoulderCm())");
     CHECK(step < sweep && sweep < collide && collide < place && place != std::string::npos);
     CHECK(has(camera, "ECC_Camera") && has(camera, "GetAttachParentActor()"));
     // Reach and aim start at the eye in both views.
@@ -198,6 +202,12 @@ void test_authority_boundary() { // D-002
     }
     const auto host = code(module / "Private/SurvivalSimulationSubsystem.cpp");
     CHECK(has(host, "survival_persistence::save(") && has(host, "survival_persistence::load("));
+    CHECK(has(host, "InWorld.GetNetMode() == NM_Client") && has(host, "Live->coop().receive("));
+    CHECK(has(host, "Live->coop().snapshot(") && has(host, "Live->coop().acknowledge("));
+    CHECK(has(host, "sc::route_audio(") && has(host, "OnSoundReady.Broadcast(Sound)"));
+    CHECK(has(host, "Replica.receive(") && has(host, "GetWorldRef().GetNetMode() != NM_Client"));
+    CHECK(has(host, "coop-trial.json") && has(host, "slice.json"));
+    CHECK(!has(host, ".full(") && !has(host, "emit("));
     for (const auto& entry : fs::directory_iterator(repo / "core/survival_core/include/survival_core")) {
         const auto text = code(entry.path());
         CHECK(!has(text, "survival_persistence") && !has(text, "<filesystem>") && !has(text, "<fstream>"));
