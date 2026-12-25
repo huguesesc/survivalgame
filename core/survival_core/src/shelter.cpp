@@ -43,6 +43,7 @@ Result ShelterWorld::add_site(EntityId id, ShelterSite s) {
         if (!key || b.opening < Opening::Door || b.opening > Opening::Window || b.durability > 100 ||
             (b.durability == 100 && b.work_steps) || b.work_steps > build_seconds * steps_per_second ||
             (b.durability && b.work_steps > repair_seconds * steps_per_second) ||
+            b.reinforcement > reinforced || (b.reinforcement && b.durability != 100) ||
             ((b.durability || b.work_steps) && s.support < required_support(b.opening)))
             return {ErrorCode::InvalidArgument};
     }
@@ -63,6 +64,15 @@ Result ShelterWorld::fortify(EntityId site, EntityId opening, ItemId plank, std:
     return {};
 }
 
+Result ShelterWorld::reinforce(EntityId site, EntityId opening) {
+    auto it = sites_.find(site);
+    if (it == sites_.end() || !it->second.openings.contains(opening)) return {ErrorCode::NotFound};
+    auto& b = it->second.openings.at(opening);
+    if (!b.can_reinforce()) return {ErrorCode::Conflict};
+    b.reinforcement = reinforced;
+    return {};
+}
+
 Result ShelterWorld::damage(EntityId site, EntityId opening, DamageSource source, unsigned amount) {
     auto it = sites_.find(site);
     if (it == sites_.end() || !it->second.openings.contains(opening)) return {ErrorCode::NotFound};
@@ -70,6 +80,9 @@ Result ShelterWorld::damage(EntityId site, EntityId opening, DamageSource source
         return {ErrorCode::InvalidArgument};
     auto& b = it->second.openings.at(opening);
     if (!b.durability) return {ErrorCode::Conflict};
+    const auto absorbed = std::min(amount, b.reinforcement);
+    b.reinforcement -= absorbed;
+    amount -= absorbed;
     b.durability -= std::min(amount, b.durability);
     if (!b.durability) b.work_steps = 0;
     return {};

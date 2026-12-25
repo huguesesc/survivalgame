@@ -18,7 +18,7 @@ Do not collapse these into one status; a question may include a confirmed part a
 | Tablet / menus | Q013–028, Q221–222 | [Interface](02-interface/design.md) |
 | Controller | Q029–040 | [Controls](03-controls/design.md) |
 | Lighting / stealth | Q041–056 | [Stealth](04-stealth/design.md) |
-| Movement | Q057–068, Q223 | [Movement](05-movement/design.md) |
+| Movement | Q057–068, Q223, Q226 | [Movement](05-movement/design.md) |
 | Combat / materials | Q069–082 | [Combat](06-combat/design.md) |
 | Loot / logistics | Q083–097, Q224 | [Inventory](07-inventory/design.md) |
 | Vehicles | Q098–115 | [Vehicles](08-vehicles/design.md) |

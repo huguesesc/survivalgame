@@ -17,4 +17,6 @@ Additional owner ideas: context-aware tablet opening with manual override; optio
 ## Working product test
 Can the player explore, find resources, carry and store them, move them in a vehicle, use them to secure a shelter, manage light and survive an encounter, then quit/reload without losing meaningful state? Can they do so on controller without struggling with menus? If yes, expand the geography and content, not the number of disconnected mechanics.
 
+2026-12-25 revision (D-025): initial versions let the player toggle between the first-person bodycam and a third-person over-shoulder/chase view.
+
 2026-12-17 revision: reusable footprint-scaled interior kits, controlled repetition accepted; sensible prototype fidelity first, later selective AAA-inspired visual polish; detailed controller button layouts deferred, core action abstraction remains early.

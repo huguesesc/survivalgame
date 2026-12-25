@@ -50,13 +50,7 @@ Result populate_containers(PhysicalInventory& inventory, const std::map<EntityId
 SliceSeed starter_seed() {
     SliceSeed seed;
     auto& inv = seed.inventory;
-    inv.definitions = {
-        {"plank", {1500, 3000, true, 10}}, {"fuel", {800, 1000, true, 5}},
-        {"water", {500, 500, true, 6}}, {"cooked_food", {350, 400, true, 6}},
-        {"raw_food", {350, 400, true, 6}}, {"bandage", {40, 100, true, 10}},
-        {"tourniquet", {90, 150, true, 5}}, {"splint", {200, 500, true, 5}},
-        {"saline", {550, 600, true, 4}}, {"painkiller", {20, 40, true, 10}},
-        {"ammo", {12, 5, true, 50}}, {"sidearm", {900, 600}}, {"backpack", {900, 1500}}};
+    inv.definitions = world_items();
     inv.containers = {{slice_rig, {ContainerKind::PlayerRig, 45000, 60000, 14}},
                       {{2}, {ContainerKind::Backpack, 25000, 35000, 24}},
                       {{3}, {ContainerKind::Pouch, 144, 60, 1}}}; // Twelve-round magazine.
@@ -224,6 +218,10 @@ Result SliceCoordinator::activate(Action action) {
         return treatment ? session_->combat.treat(*treatment, session_->inventory) : Result{NotFound};
     }
     case Action::SaveSnapshot: return save();
+    case Action::TogglePerspective:
+        perspective_ = perspective_ == CameraMode::FirstPersonBodycam ? CameraMode::ThirdPersonChase
+                                                                      : CameraMode::FirstPersonBodycam;
+        return {};
     default: return {}; // Holds and axes are read from InputState.
     }
 }

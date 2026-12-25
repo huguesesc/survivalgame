@@ -14,7 +14,7 @@ int main() {
     for (auto action : {Crouch, Sprint, Interact, ToggleInventory, QuickSlot1, QuickSlot2,
                         QuickSlot3, QuickSlot4, ToggleFlashlight, ToggleTablet,
                         PrimaryAction, SecondaryAction, LeanLeft, LeanRight,
-                        Freelook, Reload, EnterExitVehicle, QuickHeal, SaveSnapshot}) {
+                        Freelook, Reload, EnterExitVehicle, QuickHeal, SaveSnapshot, TogglePerspective}) {
         auto key = input.button(KeyboardMouse,action,true);
         CHECK(key == ActionEvent{action,1});
         CHECK(input.active_device() == KeyboardMouse);
@@ -71,6 +71,7 @@ int main() {
     CHECK(!state.apply(KeyboardMouse,ToggleInventory,false,Inventory));
     CHECK(state.apply(KeyboardMouse,ToggleInventory,true,Inventory));
     CHECK(!state.apply(KeyboardMouse,PrimaryAction,true,Inventory) && !state.held(PrimaryAction));
+    CHECK(accepts(Gameplay,TogglePerspective) && !accepts(Inventory,TogglePerspective) && !accepts(TextEntry,TogglePerspective));
     CHECK(!state.apply(KeyboardMouse,static_cast<Action>(99),true,Gameplay));
 
     CHECK(look_degrees(KeyboardMouse,2,0.5) == look_degrees(KeyboardMouse,2,0.001));

@@ -81,6 +81,8 @@ public:
 
     SliceHud hud() const;
     BodycamStrain strain() const;
+    // View preference. Never saved and never read by the simulation (D-025).
+    CameraMode perspective() const { return perspective_; }
     double move_speed_mps() const;
     bool wants_crouch() const { return crouch_; }
     bool sprinting() const;
@@ -109,6 +111,7 @@ private:
     InputRouter devices_;
     InputState input_;
     UiFocus focus_{UiFocus::Gameplay};
+    CameraMode perspective_{};
     PlayerSample sample_;
     EntityId target_{}, aim_{}, site_{}, vehicle_{}, opened_{}; // Zero when absent.
     double aim_distance_{}, throttle_{}, steer_{}, stride_{};

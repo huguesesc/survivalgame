@@ -1,4 +1,4 @@
-# First-person movement
+# Movement and camera
 | ID | Question | Status | Owner direction |
 |---|---|---|---|
 | Q057 | Movement pace | C/P | Grounded and relatively slow, not unplayably sluggish; explore own feel. |
@@ -70,3 +70,55 @@ Smoothed terms use `value += (target − value) × (1 − e^(−rate × dt))`. C
 - Prone (Q061) works in the solver and simulation, but the UE character has no prone capsule or binding. Vault, climb and visible hands are not started.
 - Lean moves the camera only. Infected sight still uses the body position.
 - The distortion value needs a post-process material. No material exists.
+
+## Package 10 contract · 2026-12-25
+
+Code: [solver](../../core/survival_core/src/bodycam.cpp) · [camera component](../../unreal/Source/SurvivalGame/Public/SurvivalBodycamComponent.h) · [character](../../unreal/Source/SurvivalGame/Public/SurvivalCharacter.h). The UE side is **uncompiled**. Camera numbers are R.
+
+### Perspective toggle (D-025, C)
+
+Hugues, 2026-12-25: "I'd like in the initial versions to be able to toggle 1st and 3rd person." The existing bodycam is unchanged and remains the default. `CameraMode` is `FirstPersonBodycam` or `ThirdPersonChase`. Speeds, fatigue rules, sounds and collision are the same in both.
+
+### Chase boom
+
+The boom runs from the eye, back and to one side, in view space. It turns with control rotation and freelook.
+
+| Setting | Default | Limits |
+|---|---:|---|
+| Arm length | 2.4 m | 1.5–4 |
+| Shoulder offset | 0.45 m right | −0.8 (left) to 0.8 (right) |
+| Field of view | 80° | 70–110, plus 4° × comfort in a sprint |
+| Extend and mode change | 10 per second | Same result at 30, 60, 144 and 240 Hz |
+
+Invalid settings fall back to the default arm and field of view, and to no shoulder offset.
+
+### Collision
+
+1. The solver moves the boom towards its target length.
+2. UE sweeps a 12 cm sphere from the eye to the solved camera position. It ignores the player and the vehicle they sit in.
+3. `collide(fraction)` shortens arm and shoulder together, in the same frame.
+4. When the way is clear, the boom extends again gradually.
+
+The camera therefore never waits a frame before leaving a wall. A wall changes only the length. It does not bring back first-person effects or change the field of view.
+
+### What each view keeps
+
+| Effect | First person | Chase |
+|---|---|---|
+| Head bob, inertia, breathing, tremor, roll | × comfort | None |
+| Lens distortion | × comfort | None |
+| Vignette | 0.25 + 0.3 × tremor | 0.3 × tremor |
+| Lean | 0.28 m | No camera movement |
+| Freelook | Head turns | Camera orbits |
+
+### Aim and reach
+
+Both views trace from the eye. In chase view, a first trace finds what the screen centre covers, starting level with the player. The second trace runs from the eye to that point. Chase view adds no reach and cannot shoot around cover the player stands behind.
+
+The character has a placeholder cylinder body. It is hidden from its owner in first person and when the boom is shorter than 80 cm.
+
+### Open
+
+- **Q226 (O)** — Should public multiplayer allow the chase view? It can look over cover. Options include first person only, or a per-server rule. Raised by the agent and not needed for solo. Relates to D-014.
+- Shoulder swap, camera distance setting and a separate comfort scale for chase are not requested and not built.
+- A real body mesh and animations are needed before the chase view can be judged for feel.

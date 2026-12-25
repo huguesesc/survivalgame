@@ -69,8 +69,8 @@ The coordinator receives save and load functions from its host. A load is checke
 
 ### Known gaps and open questions
 
-- **Q225 (O)** — What should snapshot schema 2 add? Schema 1 omits door pose, height above ground, tablet charge and the occupied vehicle. A save made upstairs restores at ground level. Doors restore closed.
-- Infected cannot be hurt and cannot hurt the player. The core has no infected health or attack, and UE has no infected actor. The coordinator accepts agents, but the UE seed adds none.
+- **Q225 (O)** — What should the next snapshot schema add? Package 10 used schema 2 for weather, loot, crafting and the infected director. It still omits door pose, height above ground, tablet charge and the occupied vehicle. A save made upstairs restores at ground level. Doors restore closed.
+- UE has no infected actor and does not start weather, loot or the director. The coordinator has no search, crafting or shoot-an-infected command. The core `Session` supports all of these since Package 10.
 - Core vehicles and infected ignore walls. Vehicles have no reverse.
 - Only actors loaded at begin play join the session. World Partition streaming needs late registration.
 - Saving blocks the game thread and the command ledger grows without limit. Measure both on Windows before a long session.

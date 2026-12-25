@@ -22,7 +22,7 @@ struct InventoryRow {
     ItemId item;
     std::string definition;
     Quantity count, weight_grams, volume_ml; // Totals for this stack, excluding bag contents.
-    double condition; // 1 fresh, 0 spoiled.
+    double condition; // 1 fresh or sound, 0 spoiled or broken.
     std::optional<ContainerId> child;
     unsigned quick_slot; // 0 when unassigned.
     bool operator==(const InventoryRow&) const = default;

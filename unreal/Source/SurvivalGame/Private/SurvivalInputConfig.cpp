@@ -15,9 +15,9 @@ constexpr survival_core::Action ButtonActions[] = {
     survival_core::Action::SecondaryAction, survival_core::Action::LeanLeft,
     survival_core::Action::LeanRight, survival_core::Action::Freelook, survival_core::Action::Reload,
     survival_core::Action::EnterExitVehicle, survival_core::Action::QuickHeal,
-    survival_core::Action::SaveSnapshot
+    survival_core::Action::SaveSnapshot, survival_core::Action::TogglePerspective
 };
-static_assert(UE_ARRAY_COUNT(ButtonActions) == static_cast<int>(ESurvivalButton::SaveSnapshot) + 1);
+static_assert(UE_ARRAY_COUNT(ButtonActions) == static_cast<int>(ESurvivalButton::TogglePerspective) + 1);
 
 enum class EPress : uint8 { Plain, Tap, Hold };
 
@@ -101,6 +101,7 @@ USurvivalInputConfig* USurvivalInputConfig::CreatePrototype(UObject* Outer)
     Map(Keys, EnterExitVehicle, EKeys::V);
     Map(Keys, QuickHeal, EKeys::H);
     Map(Keys, SaveSnapshot, EKeys::F5);
+    Map(Keys, TogglePerspective, EKeys::P);
 
     FSurvivalInputSet& Pad = Config->Gamepad;
     Begin(Pad, Config);
@@ -123,7 +124,8 @@ USurvivalInputConfig* USurvivalInputConfig::CreatePrototype(UObject* Outer)
     Map(Pad, SecondaryAction, EKeys::Gamepad_LeftTrigger);
     Map(Pad, LeanLeft, EKeys::Gamepad_LeftShoulder);
     Map(Pad, LeanRight, EKeys::Gamepad_RightShoulder);
-    Map(Pad, Reload, EKeys::Gamepad_FaceButton_Bottom);
+    Map(Pad, Reload, EKeys::Gamepad_FaceButton_Bottom, EPress::Tap);
+    Map(Pad, TogglePerspective, EKeys::Gamepad_FaceButton_Bottom, EPress::Hold);
     Map(Pad, QuickHeal, EKeys::Gamepad_FaceButton_Top);
     return Config;
 }

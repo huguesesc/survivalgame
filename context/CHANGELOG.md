@@ -76,3 +76,19 @@ Template for each subsequent decision update:
 - New open questions, all O and raised by the agent: Q222 tablet energy, Q223 injury and aim, Q224 ground drops, Q225 save schema 2.
 - [Linux evidence](../roadmap/KPI_SCORECARD.md): 11/11 CTest suites in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
 - **NOT RUN:** UE 5.5 header tool, compile, Editor, package or play on the Lenovo, and MSVC for the new core. No Q or D status changed. D-017/D-019/D-020 remain R, D-010/D-018 bounds remain P/R, and Q166 and Q221 remain open.
+
+## 2026-12-25 — Owner decision D-025 · perspective toggle
+
+- Hugues, 2026-12-25: "I'd like in the initial versions to be able to toggle 1st and 3rd person."
+- Previous position: D-001 (C) described a first-person game only, and no decision covered a third-person view.
+- New position: **D-025, C**. Initial versions support toggling between the first-person bodycam and a third-person over-shoulder/chase view. D-001 stays C. Affects M1. D-003 (shared input) and D-008 (no hit or kill markers) apply in both views.
+- Arm length, shoulder offset, field of view and the trial keys are agent choices (R). Q226, on public multiplayer, is new and open.
+
+## 2026-12-25 — Package 10 · World systems, 60-minute headless slice, perspective toggle
+
+- Added four core systems: [seeded weather](12-simulation/design.md), [finite loot](10-survival/design.md), [crafting and repair](10-survival/design.md) and an [infected director](11-population/design.md). Snapshot schema 2 saves them. Schema 1 saves still load.
+- Added `survival_headless_slice`, a scripted solo hour on Gémenos coordinates with 20 disk reloads checked against an uninterrupted run.
+- Added the D-025 toggle to the core, the trial bindings and the uncompiled UE module. Controller reload moved from press to tap on A so that hold A can switch view.
+- The hour-long run and the checks around it found three defects, now fixed. A session with prints on damp ground wrote a save that could not be loaded. Infected gave up on a sound about 70 m short of it. `CraftingWorld::check` clashed with an Unreal macro and would have stopped the UE build.
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 17/17 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9 and 10, physical devices. Only D-025 was added. No other Q or D status changed. D-017/D-019/D-020 remain R, Q166 and Q221 remain open, and Q086, Q101, Q128, Q153 and Q174 remain deferred.

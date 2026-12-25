@@ -179,9 +179,11 @@ void test_unified_inventory() {
     CHECK(s->focus() == UiFocus::Gameplay);
 }
 
-void test_weapon_has_no_outcome_feedback() {
+void test_weapon_has_no_outcome_feedback(CameraMode mode) { // D-008 holds in both perspectives.
     Rig hit, miss;
     for (auto* s : {&hit, &miss}) {
+        if (mode == CameraMode::ThirdPersonChase) CHECK(s->tap_button(Action::TogglePerspective));
+        CHECK((*s)->perspective() == mode);
         CHECK(s->tap_button(Action::PrimaryAction).error == ErrorCode::Exhausted);
         CHECK(s->tap_button(Action::Reload) && s->total("ammo") == 84);
         CHECK(find_supply(s->items(), {3}, "ammo") && s->tap_button(Action::Reload).error == ErrorCode::Capacity);
@@ -361,11 +363,41 @@ void test_persistence() {
     fs::remove_all(dir);
 }
 
+void test_perspective() { // D-025
+    using enum CameraMode;
+    Rig s, plain;
+    CHECK(s->perspective() == FirstPersonBodycam);
+    CHECK(s.tap_button(Action::TogglePerspective) && s->perspective() == ThirdPersonChase);
+    CHECK(s.tap_button(Action::TogglePerspective, Gamepad) && s->perspective() == FirstPersonBodycam);
+    for (int i = 0; i < 5; ++i) CHECK(s->button(Gamepad, Action::TogglePerspective, true)); // Held once.
+    CHECK(s->perspective() == ThirdPersonChase && s->button(Gamepad, Action::TogglePerspective, false));
+
+    CHECK(s.tap_button(Action::ToggleInventory) && s.tap_button(Action::TogglePerspective));
+    CHECK(s->perspective() == ThirdPersonChase && s.tap_button(Action::ToggleInventory));
+
+    // The view changes no rule, speed, reach or saved byte.
+    s->set_target(crate);
+    plain->set_target(crate);
+    CHECK(s->hud().offer->availability.error == plain->hud().offer->availability.error);
+    CHECK(s->move_speed_mps() == plain->move_speed_mps());
+    s.run(40);
+    plain.run(40);
+    CHECK(s.bytes() == plain.bytes());
+
+    // Seat changes and loads keep the player's choice.
+    s->set_target(truck);
+    CHECK(s.tap_button(Action::EnterExitVehicle) && s->perspective() == ThirdPersonChase);
+    CHECK(s.tap_button(Action::TogglePerspective) && s->driving() == truck && s->perspective() == FirstPersonBodycam);
+    Rig rig({{}, [](std::unique_ptr<Session>& out) { return build_session(scene(), out); }});
+    CHECK(rig.tap_button(Action::TogglePerspective) && rig->load());
+    CHECK(rig->perspective() == ThirdPersonChase);
+}
+
 void test_input_parity() {
     Rig keyboard, pad;
     using enum Action;
     for (auto action : {Crouch, Sprint, ToggleFlashlight, ToggleTablet, Reload, PrimaryAction, QuickSlot3,
-                        QuickHeal, LeanLeft, Freelook, ToggleInventory, ToggleInventory})
+                        QuickHeal, LeanLeft, Freelook, TogglePerspective, ToggleInventory, ToggleInventory})
         CHECK(keyboard.tap_button(action, KeyboardMouse).error == pad.tap_button(action, Gamepad).error);
     keyboard.run(5);
     pad.run(5);
@@ -377,7 +409,9 @@ int main() {
     test_seed_validation();
     test_interactions();
     test_unified_inventory();
-    test_weapon_has_no_outcome_feedback();
+    test_weapon_has_no_outcome_feedback(CameraMode::FirstPersonBodycam);
+    test_weapon_has_no_outcome_feedback(CameraMode::ThirdPersonChase);
+    test_perspective();
     test_sound_queue_cannot_stall();
     test_healing();
     test_movement_and_noise();

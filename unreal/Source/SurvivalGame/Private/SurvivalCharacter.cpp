@@ -1,12 +1,15 @@
 #include "SurvivalCharacter.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
 #include "Engine/HitResult.h"
+#include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "SurvivalBodycamComponent.h"
 #include "SurvivalInteractable.h"
 #include "SurvivalSimulationSubsystem.h"
+#include "UObject/ConstructorHelpers.h"
 
 namespace sc = survival_core;
 
@@ -15,6 +18,7 @@ namespace
 constexpr double InteractRangeCm = 350;
 constexpr double AimRangeCm = 10000;
 constexpr double LeanProbeCm = 28;
+constexpr double BodyVisibleCm = 80;
 }
 
 ASurvivalCharacter::ASurvivalCharacter()
@@ -22,6 +26,12 @@ ASurvivalCharacter::ASurvivalCharacter()
     PrimaryActorTick.bCanEverTick = true;
     Bodycam = CreateDefaultSubobject<USurvivalBodycamComponent>(TEXT("Bodycam"));
     Bodycam->SetupAttachment(GetCapsuleComponent());
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
+    Body->SetupAttachment(GetCapsuleComponent());
+    Body->SetStaticMesh(Cylinder.Object);
+    Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Body->SetOwnerNoSee(true);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
     GetCharacterMovement()->SetCrouchedHalfHeight(60.f);
 }
@@ -117,11 +127,11 @@ void ASurvivalCharacter::ObserveTargets(sc::SliceCoordinator& Slice)
     double DistanceCm = 0;
     if (!SeatedVehicle)
     {
-        // Control rotation excludes shake and freelook, so the camera never moves the aim.
-        const FVector Eye = Bodycam->GetComponentLocation();
+        // Both views trace from the eye, so chase view adds no reach and cannot shoot around cover.
+        const FVector Eye = Bodycam->GetEyeLocation();
         FHitResult Hit;
         const FCollisionQueryParams Query(SCENE_QUERY_STAT(SurvivalAim), false, this);
-        if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + GetControlRotation().Vector() * AimRangeCm,
+        if (GetWorld()->LineTraceSingleByChannel(Hit, Eye, Eye + AimDirection(Eye) * AimRangeCm,
                                                  ECC_Visibility, Query))
         {
             const AActor* Target = Hit.GetActor();
@@ -136,6 +146,20 @@ void ASurvivalCharacter::ObserveTargets(sc::SliceCoordinator& Slice)
     (void)Slice.set_aim(Struck, DistanceCm / SurvivalUnits::CmPerMetre);
 }
 
+FVector ASurvivalCharacter::AimDirection(const FVector& Eye) const
+{
+    // Control rotation excludes shake and freelook, so the camera never moves the aim.
+    const FVector Forward = GetControlRotation().Vector();
+    if (Bodycam->BoomLengthCm() <= 0) return Forward;
+    // Find what the screen centre covers, starting level with the player to skip objects behind them.
+    const FVector Start = Eye + GetControlRotation().RotateVector(FVector(0, Bodycam->BoomShoulderCm(), 0));
+    const FVector End = Start + Forward * AimRangeCm;
+    FHitResult Hit;
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(SurvivalScreenCentre), false, this);
+    const bool bHit = GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ECC_Visibility, Query);
+    return ((bHit ? FVector(Hit.ImpactPoint) : End) - Eye).GetSafeNormal();
+}
+
 void ASurvivalCharacter::AdvanceCamera(const sc::SliceCoordinator& Slice, float DeltaSeconds)
 {
     sc::BodycamFrame Frame;
@@ -145,10 +169,11 @@ void ASurvivalCharacter::AdvanceCamera(const sc::SliceCoordinator& Slice, float 
     Frame.sprinting = Slice.sprinting();
     Frame.stance = bIsCrouched ? sc::Stance::Crouching : sc::Stance::Standing;
     Frame.strain = Slice.strain();
+    Frame.mode = Slice.perspective();
     if (Frame.lean != 0)
     {
         // Probe from the centred eye position so a completed lean cannot shorten its own path.
-        FVector Eye = Bodycam->GetRelativeLocation();
+        FVector Eye = Bodycam->GetEyeOffset();
         Eye.Y = 0;
         const FVector Start = GetActorTransform().TransformPosition(Eye);
         FHitResult Wall;
@@ -157,5 +182,10 @@ void ASurvivalCharacter::AdvanceCamera(const sc::SliceCoordinator& Slice, float 
                                              FQuat::Identity, ECC_Camera, FCollisionShape::MakeSphere(12.f), Query))
             Frame.lean_clearance = Wall.Time;
     }
-    Bodycam->Advance(DeltaSeconds, Frame, GetControlRotation(), GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+    const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    Bodycam->Advance(DeltaSeconds, Frame, GetControlRotation(), HalfHeight);
+    const bool bHideBody = Bodycam->BoomLengthCm() < BodyVisibleCm;
+    Body->SetRelativeScale3D(FVector(0.5, 0.5, HalfHeight / 50)); // The engine cylinder is 100 cm tall.
+    Body->SetOwnerNoSee(bHideBody);
+    GetMesh()->SetOwnerNoSee(bHideBody);
 }

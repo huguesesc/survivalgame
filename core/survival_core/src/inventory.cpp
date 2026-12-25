@@ -53,6 +53,8 @@ Result validate(PhysicalInventory& state, Loads& loads, bool clear_displaced) {
         const auto& def = state.definitions.at(item.definition);
         if (!(item.spoilage >= 0 && item.spoilage <= 1) || (item.spoilage && !item.perishable()))
             return {InvalidArgument};
+        if (!(item.condition >= 0 && item.condition <= 1) || (item.condition != 1 && def.stackable))
+            return {InvalidArgument};
         if (!item.count || item.count > def.max_stack) return {InvalidStack};
         if (item.container_id) {
             auto child = *item.container_id;
@@ -163,6 +165,48 @@ struct Apply {
         if (!state.containers.emplace(c.trunk, trunk).second ||
             !state.containers.emplace(c.cab, cab).second)
             return {Conflict};
+        return {};
+    }
+    Result operator()(const Exchange& e) const {
+        if (!state.containers.contains(e.to)) return {NotFound};
+        for (const auto& t : e.take) {
+            auto it = state.items.find(t.item);
+            if (it == state.items.end()) return {NotFound};
+            if (it->second.container_id) return {InvalidArgument};
+            if (!t.count || t.count > it->second.count) return {InvalidStack};
+            if ((it->second.count -= t.count) == 0) state.items.erase(it);
+        }
+        for (const auto& w : e.wear) {
+            auto it = state.items.find(w.item);
+            if (it == state.items.end()) return {NotFound};
+            if (!(w.delta >= -1 && w.delta <= 1)) return {InvalidArgument};
+            it->second.condition = std::clamp(it->second.condition + w.delta, 0., 1.);
+        }
+        for (const auto& g : e.give) if (auto r = give(e.to, g); !r) return r;
+        return {};
+    }
+    Result give(ContainerId to, const Exchange::Give& g) const {
+        const auto def = state.definitions.find(g.definition);
+        if (def == state.definitions.end()) return {NotFound};
+        if (!g.count || g.count > 10000 || !def->second.max_stack) return {InvalidStack};
+        auto left = g.count;
+        const auto limit = def->second.max_stack;
+        if (def->second.stackable)
+            for (auto& [id, item] : state.items) {
+                if (item.location != to || item.definition != g.definition || item.spoilage ||
+                    item.count >= limit) continue;
+                const auto part = std::min(left, limit - item.count);
+                item.count += part;
+                if (!(left -= part)) return {};
+            }
+        while (left) {
+            if (!next) return {Exhausted};
+            ItemInstance item{g.definition, to, std::min(left, limit)};
+            item.condition = g.condition;
+            left -= item.count;
+            state.items.emplace(next, std::move(item));
+            ++next.value;
+        }
         return {};
     }
     Result operator()(Equip e) const {

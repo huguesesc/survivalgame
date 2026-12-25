@@ -35,6 +35,23 @@ Object encode(RegisterCargo c) {
     return {{"op","register_cargo"}, {"vehicle",c.vehicle.value}, {"trunk",c.trunk.value}, {"cab",c.cab.value},
             {"trunk_capacity",capacity(c.trunk_capacity)}, {"cab_capacity",capacity(c.cab_capacity)}};
 }
+Object encode(const Exchange& e) {
+    Array take, wear, give;
+    for (const auto& t : e.take) take.emplace_back(Object{{"item",t.item.value}, {"count",t.count}});
+    for (const auto& w : e.wear) wear.emplace_back(Object{{"item",w.item.value}, {"delta",w.delta}});
+    for (const auto& g : e.give)
+        give.emplace_back(Object{{"definition",g.definition}, {"count",g.count}, {"condition",g.condition}});
+    return {{"op","exchange"}, {"to",e.to.value}, {"take",std::move(take)}, {"wear",std::move(wear)},
+            {"give",std::move(give)}};
+}
+Exchange decode_exchange(const Value& v) {
+    Exchange e{{v.at("to").uint()}};
+    for (const auto& t : v.at("take").as<Array>()) e.take.push_back({{t.at("item").uint()}, t.at("count").uint()});
+    for (const auto& w : v.at("wear").as<Array>()) e.wear.push_back({{w.at("item").uint()}, w.at("delta").number()});
+    for (const auto& g : v.at("give").as<Array>())
+        e.give.push_back({g.at("definition").as<std::string>(), g.at("count").uint(), g.at("condition").number()});
+    return e;
+}
 CargoCapacity decode_capacity(const Value& v) {
     return {v.at("grams").uint(), v.at("ml").uint(), v.at("slots").uint()};
 }
@@ -51,6 +68,7 @@ InventoryCommand decode(const Value& v) {
     if (op == "consume_one") return ConsumeOne{{n("item")}};
     if (op == "register_cargo") return RegisterCargo{{n("vehicle")}, {n("trunk")}, {n("cab")},
         decode_capacity(v.at("trunk_capacity")), decode_capacity(v.at("cab_capacity"))};
+    if (op == "exchange") return decode_exchange(v);
     throw json::Error("unknown inventory command");
 }
 
@@ -82,15 +100,18 @@ std::string InventorySave::save(const InventoryWorld& world) {
         if (c.vehicle) record["vehicle"] = c.vehicle.value;
         containers.emplace_back(std::move(record));
     }
-    for (const auto& [id, i] : state.items)
-        items.emplace_back(Object{{"id",id.value}, {"definition",i.definition},
+    for (const auto& [id, i] : state.items) {
+        Object record{{"id",id.value}, {"definition",i.definition},
             {"location",i.location.value}, {"count",i.count}, {"spoilage",i.spoilage},
-            {"container_id",i.container_id ? Value(i.container_id->value) : Value(nullptr)}});
+            {"container_id",i.container_id ? Value(i.container_id->value) : Value(nullptr)}};
+        if (i.condition != 1) record["condition"] = i.condition; // Absent in older saves.
+        items.emplace_back(std::move(record));
+    }
     for (const auto& [key, item] : state.quick_slots)
         slots.emplace_back(Object{{"rig",key.first.value}, {"slot",key.second}, {"item",item.value}});
     for (const auto& t : world.ledger_)
         ledger.emplace_back(Object{{"id",t.id.value}, {"expected_revision",t.expected_revision},
-            {"command",std::visit([](auto c) { return encode(c); }, t.command)},
+            {"command",std::visit([](const auto& c) { return encode(c); }, t.command)},
             {"outcome",code(t.outcome.error)}});
     return json::serialize(Object{{"schema_version",1}, {"definitions",std::move(defs)},
         {"containers",std::move(containers)}, {"items",std::move(items)},
@@ -123,6 +144,7 @@ Result InventorySave::load(std::string_view bytes, InventoryWorld& destination) 
             ItemInstance item{v.at("definition").as<std::string>(),
                               {v.at("location").uint()}, v.at("count").uint()};
             if (v.as<Object>().contains("spoilage")) item.spoilage = v.at("spoilage").number();
+            if (v.as<Object>().contains("condition")) item.condition = v.at("condition").number();
             const auto& nested = v.at("container_id");
             if (!nested.is_null()) item.container_id = ContainerId{nested.uint()};
             check(initial.items.emplace(ItemId{v.at("id").uint()}, std::move(item)).second);

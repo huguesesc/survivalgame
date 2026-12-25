@@ -29,9 +29,22 @@ Result Session::advance(EntityId site, bool sleeping) {
     }
     if (auto r = simulation.can_tick(Simulation::step_sec); !r) return r;
     if (auto r = shelters.tick(simulation); !r) return r;
+    // Nothing below can reject the step, so a refused step leaves every world untouched.
+    const bool walled = shelter && shelter->kind == ShelterKind::OccupiedBuilding;
+    if (director.active() && simulation.actor()) {
+        auto actor = *simulation.actor();
+        actor.indoors = walled;
+        (void)simulation.set_actor(actor);
+    }
+    director.listen(simulation, shelters);
     physiology.tick(simulation, shelter, sleeping);
-    if (auto r = combat.tick_seconds(Simulation::step_sec); !r) return r;
-    return simulation.tick(Simulation::step_sec);
+    loot.tick(simulation, physiology);
+    crafting.tick(workshop());
+    (void)combat.tick_seconds(Simulation::step_sec);
+    (void)simulation.tick(Simulation::step_sec);
+    director.tick(simulation, combat, physiology, walled);
+    weather.tick(simulation); // Publishes conditions for the next step.
+    return {};
 }
 
 Result Session::tick(EntityId site) { return advance(site, false); }
@@ -57,17 +70,22 @@ std::string SessionSnapshot::save(const Session& s, std::uint64_t generation) {
         {"combat",json::parse(CombatSave::save(s.combat, s.inventory))},
         {"vehicles",json::parse(VehicleSave::save(s.vehicles))},
         {"shelters",json::parse(ShelterSave::save(s.shelters))},
-        {"physiology",json::parse(PhysiologySave::save(s.physiology))}};
+        {"physiology",json::parse(PhysiologySave::save(s.physiology))},
+        {"weather",json::parse(WeatherSave::save(s.weather))},
+        {"loot",json::parse(LootSave::save(s.loot))},
+        {"crafting",json::parse(CraftingSave::save(s.crafting))},
+        {"director",json::parse(DirectorSave::save(s.director))}};
     const auto sum = checksum(json::serialize(payload));
-    return json::serialize(Object{{"schema_version",1}, {"checksum",sum}, {"payload",std::move(payload)}});
+    return json::serialize(Object{{"schema_version",2}, {"checksum",sum}, {"payload",std::move(payload)}});
 }
 
 Result SessionSnapshot::load(std::string_view bytes, std::unique_ptr<Session>& destination) {
     try {
         const auto root = json::parse(bytes);
-        if (root.at("schema_version").uint() != 1) return {ErrorCode::UnsupportedVersion};
+        const auto version = root.at("schema_version").uint();
+        if (version != 1 && version != 2) return {ErrorCode::UnsupportedVersion};
         const auto& p = root.at("payload");
-        check(root.as<Object>().size() == 3 && p.as<Object>().size() == 8);
+        check(root.as<Object>().size() == 3 && p.as<Object>().size() == (version == 1 ? 8u : 12u));
         check(root.at("checksum").uint() == checksum(json::serialize(p)));
         auto s = std::make_unique<Session>();
         s->generation = p.at("generation").uint();
@@ -79,6 +97,12 @@ Result SessionSnapshot::load(std::string_view bytes, std::unique_ptr<Session>& d
         check(bool(VehicleSave::load(document("vehicles"), s->vehicles)));
         check(bool(ShelterSave::load(document("shelters"), s->shelters)));
         check(bool(PhysiologySave::load(document("physiology"), s->physiology)));
+        if (version == 2) {
+            check(bool(WeatherSave::load(document("weather"), s->weather, s->simulation)));
+            check(bool(LootSave::load(document("loot"), s->loot)));
+            check(bool(CraftingSave::load(document("crafting"), s->crafting)));
+            check(bool(DirectorSave::load(document("director"), s->director, s->simulation, s->combat)));
+        }
         destination = std::move(s);
         return {};
     } catch (const json::Error&) {

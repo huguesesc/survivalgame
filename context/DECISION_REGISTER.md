@@ -28,6 +28,7 @@ Owner decisions summarized from the questionnaire on 2026-12-17. The original 22
 | D-022 | C | Reusable footprint-scaled building/interior templates with purposeful variation, acceptable repetition; Q007. | M1/M6/M7 |
 | D-023 | C/P | Practical initial survival-game fidelity, later substantially higher visual polish where feasible; avoid AAA-quality requirement for all world assets. Q209/218. | M1/M6/M7 |
 | D-024 | C | Detailed controller button/layout decisions later; preserve input abstraction and basic viability testing from early milestones. | M1/M2 |
+| D-025 | C | Initial versions support toggling between the first-person bodycam and a third-person over-shoulder/chase view. Owner, 2026-12-25: "I'd like in the initial versions to be able to toggle 1st and 3rd person." Extends D-001. D-003 and D-008 apply in both views. | M1 |
 
 ## Open / deferred design queue
 - **Now:** Q001–004 AOI exact polygon (pilot area accepted; full-world setting open); Q013–020 device origin and stealth interface; Q221 unified inventory presentation; Q029/031/036/040 menu interaction experiments (layout details deferred); Q062 interaction cancellation; Q097 weight feel; Q166 time cadence; Q215 tuning approach.

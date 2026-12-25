@@ -1,6 +1,17 @@
-# Standalone C++20 core · Packages 3, 5, 8 and 9
+# Standalone C++20 core · Packages 3, 5, 8, 9 and 10
 
 This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalSimulationSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) is the uncompiled UE host. D-017 stays R.
+
+## Reproduce Package 10 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/sg-build-pkg10-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/sg-build-pkg10-rel -j$(nproc)
+ctest --test-dir /tmp/sg-build-pkg10-rel --output-on-failure
+/tmp/sg-build-pkg10-rel/survival_headless_slice --trace-out /tmp/pkg10_trace_60m.json
+```
+
+For the sanitizer build, repeat the first three in a second directory with the flags given under Package 9. The command line tool exits 0 on success, 1 on a failed check and 2 on bad arguments.
 
 ## Reproduce Package 9 on Linux
 
@@ -104,6 +115,21 @@ Use [Session](include/survival_core/session_snapshot.hpp) for integrated play. P
 | [inventory_projection.hpp](include/survival_core/inventory_projection.hpp) | One view for every power state | [Interface](../../context/02-interface/design.md) |
 | [interaction.hpp](include/survival_core/interaction.hpp) | Placements, offers, reach checks | [Inventory](../../context/07-inventory/design.md) |
 | [slice.hpp](include/survival_core/slice.hpp) | Coordinator, starter content, save hooks | [Technical](../../context/15-technical/design.md) |
+
+### Package 10 · World systems
+
+All four stay idle until the host starts or fills them. `Session::tick` advances them.
+
+| Header | Start with | Design |
+|---|---|---|
+| [weather.hpp](include/survival_core/weather.hpp) | `weather.start(seed, state, simulation)` | [Weather](../../context/12-simulation/design.md) |
+| [loot.hpp](include/survival_core/loot.hpp) | `loot.start`, `add_zone`, `add_cache`, then `search` | [Survival](../../context/10-survival/design.md) |
+| [crafting.hpp](include/survival_core/crafting.hpp) | `crafting.start(request, session.workshop())` | [Survival](../../context/10-survival/design.md) |
+| [ai_director.hpp](include/survival_core/ai_director.hpp) | `director.start(seed, extent)`, then `add_cluster` | [Population](../../context/11-population/design.md) |
+
+[bodycam.hpp](include/survival_core/bodycam.hpp) also solves the third-person chase view (D-025). Call `step`, sweep to the solved camera position, then call `collide` with the free fraction. [tools/headless_slice.cpp](tools/headless_slice.cpp) is a worked example of all systems together.
+
+Snapshots use schema 2. Schema 1 still loads. Public headers must not use Unreal macro names such as `check` or `verify` for functions.
 
 ### Persistence
 

@@ -15,7 +15,7 @@ enum class ESurvivalButton : uint8
     QuickSlot1, QuickSlot2, QuickSlot3, QuickSlot4,
     ToggleFlashlight, ToggleTablet, PrimaryAction, SecondaryAction,
     LeanLeft, LeanRight, Freelook, Reload,
-    EnterExitVehicle, QuickHeal, SaveSnapshot
+    EnterExitVehicle, QuickHeal, SaveSnapshot, TogglePerspective
 };
 
 // Same semantic action for both devices (D-003).
