@@ -10,9 +10,9 @@ import shapely
 
 from . import AOI, CENTER, compact
 from .fetch import IGN, OVERPASS, digest, query, tiles
-from .templates import LIBRARY
+from .templates import LIBRARY, TEMPLATE_FILE
 from .terrain import FOREST, MANAGED
-from .vectors import LABELS
+from .vectors import LABELS, template_layer
 
 CREDITS = {
     "IGN-ALT": {
@@ -89,5 +89,25 @@ def write(out, records, layers, elevation):
                                subtract_origin_m=CENTER, local="east,north (m)", png="NW first, rows south",
                                gltf="east,elevation,-north (m)", ue="east,-north,elevation (cm after x100)"),
                **stats(layers))
+    write_templates(out, doc, layers["buildings"])
+
+
+def template_stats(layer):
+    rows = layer["buildings"]
+    return dict(schema=layer["schema"], count=len(rows),
+                archetype_counts=Counter(row["archetype"] for row in rows),
+                variant_counts=Counter(row["variant"] for row in rows),
+                doors=sum(len(r["barricade_slots"]["doors"]) for r in rows),
+                windows=sum(len(r["barricade_slots"]["windows"]) for r in rows),
+                loot_node_anchors=sum(len(r["loot_node_anchors"]) for r in rows))
+
+
+def write_templates(out, doc, buildings):
+    layer = template_layer(buildings)
+    path = out / TEMPLATE_FILE
+    path.write_text(compact(layer)+"\n", encoding="utf-8", newline="\n")
+    doc["building_templates"] = template_stats(layer)
+    doc["artifacts"][TEMPLATE_FILE] = dict(bytes=path.stat().st_size, sha256=digest(path),
+                                           inputs=["OSM"], derived_from="buildings.json")
     (out / "manifest.json").write_text(json.dumps(doc, indent=2, sort_keys=True, allow_nan=False,
                                                   ensure_ascii=False)+"\n", encoding="utf-8", newline="\n")

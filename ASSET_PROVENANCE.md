@@ -23,7 +23,7 @@ Package 1 began with candidate sources only. Package 2 acquired the IGN-ALT and 
 
 ## Package 2 · M0 / GEO-01 · 2026-12-18
 
-The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of this inventory. Its five input rows preserve the complete request URLs and parameters, SHA-256, bytes, source IDs and UTC retrieval dates. Artifact rows identify dependencies and checksums for all 15 payload files. See [bounds, transforms and processing](tools/world_compiler/README.md). Local raw responses, sidecars and archived license texts live under ignored `data/raw/`. No bulk inputs, Python wheels or font files are part of the review bundle.
+The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of this inventory. Its five input rows preserve the complete request URLs and parameters, SHA-256, bytes, source IDs and UTC retrieval dates. Artifact rows identify dependencies and checksums for the original 15 payload files and the Package 12 gameplay layer. On 2026-12-25 the offline compiler derived `building_templates.json` from the OSM geometry and metadata already in `buildings.json`. The importer joins the original IGN elevation by source ID. No additional acquisition or third-party scripts. Keep the OSM notice and the existing distribution review in force. See [bounds, transforms and processing](tools/world_compiler/README.md). Local raw responses, sidecars and archived license texts live under ignored `data/raw/`. No bulk inputs, Python wheels or font files are part of the review bundle.
 
 | Source | Acquisition and credit | Scope and unresolved evidence |
 |---|---|---|

@@ -39,6 +39,14 @@
     }
   },
   "artifacts": {
+    "building_templates.json": {
+      "bytes": 1197205,
+      "derived_from": "buildings.json",
+      "inputs": [
+        "OSM"
+      ],
+      "sha256": "c51f98c904d6bdf1c952b858ddd6668dae1d76ae27d7eb0eb0197f5a6d5d48cf"
+    },
     "buildings.json": {
       "bytes": 1286542,
       "inputs": [
@@ -151,6 +159,39 @@
       ],
       "sha256": "f2489c230035849b2fac083c6d0fdd51eded0a9bdfe6d2d07dc1583f1d5e02f1"
     }
+  },
+  "building_templates": {
+    "archetype_counts": {
+      "civic_industrial": 27,
+      "commercial": 39,
+      "residential": 843,
+      "ruin_shed": 1105,
+      "rural_agricultural": 134
+    },
+    "count": 2148,
+    "doors": 2223,
+    "loot_node_anchors": 3004,
+    "schema": 1,
+    "variant_counts": {
+      "apartment_block": 29,
+      "barn": 20,
+      "church": 3,
+      "depot": 9,
+      "farmhouse": 1,
+      "garage": 410,
+      "market": 1,
+      "municipal": 4,
+      "outbuilding": 113,
+      "ruin": 6,
+      "shopfront": 2,
+      "small_shed": 682,
+      "utility": 7,
+      "villa": 385,
+      "village_house": 429,
+      "warehouse": 11,
+      "workshop": 36
+    },
+    "windows": 4342
   },
   "core_anchor_counts": {
     "buildings": 42,

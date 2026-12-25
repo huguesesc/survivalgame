@@ -28,7 +28,7 @@ python -m world_compiler qa
 
 Only `fetch` uses the network. IGN requests are sequential with at least 1.2 s sleep and exponential backoff. Overpass uses a descriptive user agent, JSON Accept header and three hosts in order. A successful HTTP status alone cannot validate a response. Each raw file has a JSON sidecar with exact request, retrieval date, size and digest. Preserve these together in the ignored `data/raw/` archive. The CLI accepts `--raw DIR` and `--out DIR`. Use a separate raw directory for a fresh snapshot and a dedicated output directory for comparisons. A new live fetch may change data, landmark IDs and hashes. Archive versioned inputs for exact reproduction.
 
-`compile` validates the cache, builds and checks a temporary bundle before replacing files. `qa` reads only the compiled bundle. Tests skip raw integration cases when the cache is absent. With the cache present the suite expects it to match the current bundle and compares all files from two separate builds, including the manifest. Digest reproducibility was tested on one Linux toolchain. Different PROJ, GEOS, raster or font builds can affect bytes.
+`compile` validates the cache, builds and checks a temporary bundle before replacing files. `qa` reads only the compiled bundle. Without the archive, three integration tests use temporary synthetic inputs. The offline enrichment tests always use the checked-in pilot. With the cache present the suite expects it to match the current bundle and compares all files from two separate builds, including the manifest. Digest reproducibility was tested on one Linux toolchain. Different PROJ, GEOS, raster or font builds can affect bytes.
 
 ## Elevation and UE5 import trial
 
@@ -45,6 +45,21 @@ For the [Epic Landscape height convention](https://dev.epicgames.com/documentati
 
 Each local JSON feature has a stable OSM type/id (with a component suffix if split), a local metre geometry, and a sampled centroid. For every local vertex add the centre to recover EPSG:2154, then transform to EPSG:4326 with pyproj `always_xy=True`. The anchor fields are `xy`, `epsg2154`, `lonlat` and `elevation_m`. Landmark GeoJSON uses WGS84 point geometry and the same fields in properties. Named area anchors use the source centroid. Footprints and linework use clipped geometry snapped to 1 cm. Building and landmark elevations come from the 1 m mosaic. Line anchors summarize each segment. Road grades and 3D splines remain open. Overpass's bounding box selection can omit crossing or enclosing features with no nodes inside it.
 
-D-022 assigns six experimental archetypes from tags and minimum rotated rectangles. The manifest lists base length, width, default floors and storey height in that order. `scale_xy` scales the long and short axes. `obb_xy` is the box centre and `yaw_deg` is counterclockwise from grid east modulo 180°. Variation is the first 12 hex digits of SHA-256 over `D-022/v1/{id}`. Explicit numeric floor and metric height tags take priority. Estimation flags distinguish inferred values. Tiny objects, ruins, courtyards, slivers and partial boundary footprints need review before gameplay use.
+The Package 2 D-022 preview assigns six experimental box types from tags and minimum rotated rectangles. The manifest lists base length, width, default floors and storey height in that order. `scale_xy` scales the long and short axes. `obb_xy` is the box centre and `yaw_deg` is counterclockwise from grid east modulo 180°. Variation is the first 12 hex digits of SHA-256 over `D-022/v1/{id}`. Explicit numeric floor and metric height tags take priority. Estimation flags distinguish inferred values. Tiny objects, ruins, courtyards, slivers and partial boundary footprints need review before gameplay use.
 
 The indexed GLB uses metres, east / up / south, a 253² terrain grid and one merged mesh of colored boxes. Each box base meets its preview triangle at the box centre. Flat bases may intersect slopes. The GLB omits interior geometry, collision and road meshes. Mesh validation is structural. Three.js and UE5 trials remain open.
+
+## Package 12 · Enrich a checkout offline
+
+Run from the repository root in the compiler environment. No fetch, raw cache or editor is needed.
+
+```bash
+export PYTHONPATH="$PWD/tools"
+python -m world_compiler classify-buildings --bundle data/gemenos_pilot
+python -m world_compiler qa --bundle data/gemenos_pilot
+sha256sum data/gemenos_pilot/{building_templates,manifest}.json
+```
+
+The command validates `buildings.json` against the manifest, stages the gameplay layer, checks all rows and updates only `building_templates.json` and `manifest.json`. Repeating it on the same inputs and toolchain must reproduce both hashes. `compile` produces the same additional layer. The complete bundle remains under the 10 MB review budget. `qa` checks all artifacts and regenerates the compact layer for a byte comparison.
+
+The [gameplay taxonomy](../../context/01-world/design.md) is independent of the six preview types above. Join the sorted schema 1 `buildings` array by full source ID. For the Package 6b importer use `world_compiler.templates.load_building_templates(bundle)` followed by `ue_placement(row)`. Both work without third-party Python packages. See the [field and transform contract](../../context/15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25) and [M5 opening rules](../../context/09-construction/design.md#package-12--shelter-candidates--2026-12-25).

@@ -6,12 +6,13 @@ import struct
 
 import numpy as np
 from PIL import Image
+from shapely.geometry import Point, shape
 
-from . import AOI, CENTER, SIZE
+from . import AOI, CENTER, SIZE, compact
 from .fetch import digest
-from .manifest import stats
-from .templates import LIBRARY
-from .vectors import LABELS, TO_GRID, read
+from .manifest import stats, template_stats
+from .templates import LIBRARY, SCHEMA, TEMPLATE_FILE, VARIANTS, frame, grid_xy
+from .vectors import LABELS, TO_GRID, read, template_layer
 
 
 def require(condition, message):
@@ -48,6 +49,51 @@ def check_glb(path):
     return doc
 
 
+def check_templates(out, doc, buildings):
+    """Check the serialized local positions independently of the classification rules."""
+    require(TEMPLATE_FILE in doc["artifacts"] and "building_templates" in doc, "Missing building templates")
+    path = out / TEMPLATE_FILE
+    raw = path.read_bytes()
+    meta = doc["artifacts"][TEMPLATE_FILE]
+    require(len(raw) == meta["bytes"] and hashlib.sha256(raw).hexdigest() == meta["sha256"],
+            "Building template checksum")
+    layer = json.loads(raw)
+    require(layer["schema"] == SCHEMA, "Building template schema")
+    source = {b["id"]: b for b in buildings}
+    require(len(source) == len(buildings) == doc["feature_counts"]["buildings"] > 0 and
+            [r["id"] for r in layer["buildings"]] == sorted(source), "Building template coverage")
+    for row in layer["buildings"]:
+        uid = row["id"]
+        b = source[uid]
+        polygon = shape(b["geometry"])
+        length, width, yaw, origin = frame(polygon)
+        require(row["variant"] in VARIANTS.get(row["archetype"], ()), f"Archetype {uid}")
+        require(row["length_m"] >= row["width_m"] > 0 and row["footprint_m2"] > 0
+                and row["aspect_ratio"] >= 1 and row["estimated_height_m"] > 0
+                and type(row["estimated_floors"]) is int and row["estimated_floors"] >= 1,
+                f"Dimensions {uid}")
+        require(row["length_m"] == round(length, 4) and row["width_m"] == round(width, 4)
+                and row["orientation_deg"] == yaw and b["obb_xy"] == origin
+                and row["footprint_m2"] == round(polygon.area, 4), f"Footprint {uid}")
+        slots = row["barricade_slots"]
+        positions = slots["doors"] + slots["windows"]
+        require((row["variant"] == "ruin" or slots["doors"]) and
+                len(set(map(tuple, positions))) == len(positions), f"Openings {uid}")
+        for u, v in positions:
+            require(polygon.exterior.distance(Point(grid_xy(b, u, v))) <= 0.001, f"Exterior {uid}")
+        require(row["loot_node_anchors"], f"Missing anchors {uid}")
+        for u, v, weight in row["loot_node_anchors"]:
+            require(0 < weight <= 1 and polygon.contains(Point(grid_xy(b, u, v))), f"Loot anchor {uid}")
+        shelter = row["shelter_viability"]
+        require(0 <= shelter["score"] <= 1 and shelter["solar_roof_kw_est"] >= 0 and
+                shelter["defensibility_tier"] in {"low", "medium", "high"} and
+                all(isinstance(shelter[k], bool) for k in ("generator_vent_ok", "water_catchment_ok")),
+                f"Shelter {uid}")
+    require(doc["building_templates"] == template_stats(layer), "Building template statistics")
+    # Reject a stale or altered layer even if its manifest checksum was updated.
+    require(raw == (compact(template_layer(buildings)) + "\n").encode(), "Noncanonical building templates")
+
+
 def qa(out):
     doc = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     require(doc["aoi"] == AOI, "Unexpected AOI")
@@ -79,5 +125,6 @@ def qa(out):
         require(b["template_id"] in LIBRARY and b["variation_id"] == seed and
                 0 <= b["yaw_deg"] < 180 and b["length_m"] >= b["width_m"] > 0 and
                 min(b["height_m"], b["floors"], *b["scale_xy"]) > 0, b["id"])
+    check_templates(out, doc, layers["buildings"])
     check_glb(out / "preview.glb")
     return doc["feature_counts"]
