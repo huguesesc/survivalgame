@@ -60,3 +60,13 @@ The reusable key is `archetype.variant`. Instance identity stays with the OSM co
 Only 12 of the 42 core centroids select residential kits. Both commercial candidates are workshops, so the core contains no trade-zone anchors. All six ruins fall in the core. Compare a village-edge house, a workshop and a ruin on the first route before judging whether to move the boundary. This is a recommendation for review with Hugues. Keep the denser village in the surround available for comparison.
 
 Coverage measures assignments only. The surround includes 21 boxes narrower than 1 m and two polygons with holes. Inspect clipped edges, slopes, courtyards, street access, room connectivity and player clearances before choosing an accessible shell. M1 still needs one playable example. M6 can expand from that review toward the existing 10–20 building ambition. D-023 allows higher visual fidelity later without changing the building or save identity.
+
+## Package 11 · Reviewing the Gémenos route · 2026-12-25
+
+Q001–007 / D-010, D-018, D-022 · In the [browser viewer](../../tools/graybox_viewer/README.md), start near Maison du Parc, walk toward the valley and compare the ground-level sightline with Chase. Use Orbit to compare the dense village with the sparse core. The proposed boundary remains P/R. The route and buildings provide a way to review the choice with Hugues.
+
+The compiler takes every fourth sample of the 1,009² surround elevation grid for the 253² review mesh. The viewer samples its two triangles per cell, including the NE–SW diagonal. East and north map to scene X and negative Z. The player follows this surface and the chase boom checks the intervening triangle edges for clearance. The same surface carries the replay path. The full-resolution core and survey accuracy need separate checks. Slopes under a box can leave corners unsupported.
+
+A pick identifies a group of twelve triangles in GLB order. The full source ID, including any component suffix, joins that box to one gameplay kit. Switch on archetype colours to see the five families. For a repeatable inspection, search `way/1589185565`. This commercial workshop has 133.23 m², two estimated floors, one door, five windows, two tools-zone anchors, a 0.670 score and a 6.66 kW roof estimate. Compare its opening burden to a ruin and the courtyard at `relation/2087998`. The box cannot show courtyard holes, reachable doors or interior clearance. Those remain trial-cell checks.
+
+Q011 / Q170 · Compare the same slope at noon, twilight and midnight in clear weather and fog. The lighting and Mistral presets illustrate visibility. Wind physics, rain accumulation, dark adaptation and perception tuning remain separate experiments. [Offline and browser evidence](../../roadmap/KPI_SCORECARD.md).

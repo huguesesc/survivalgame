@@ -1,4 +1,4 @@
-"""Offline Package 4 checks plus a real loopback smoke test where TCP is permitted."""
+"""Offline viewer checks plus a real loopback smoke test where TCP is permitted."""
 import hashlib
 from http.client import HTTPResponse
 from io import BytesIO
@@ -23,7 +23,8 @@ HTML = (HERE / "index.html").read_text(encoding="utf-8")
 SOURCES = "\n".join(p.read_text(encoding="utf-8") for p in HERE.glob("*.js"))
 ASSETS = set(re.findall(r"/data/gemenos_pilot/[\w.\-]+", HTML + SOURCES))
 PAGE = "/tools/graybox_viewer/index.html"
-URLS = [PAGE, "/tools/graybox_viewer/styles.css",
+TRACE = "/tools/graybox_viewer/sample_trace_60m.json"
+URLS = [PAGE, TRACE, "/api/trace", "/tools/graybox_viewer/styles.css",
         *sorted("/tools/graybox_viewer/" + p.name for p in HERE.glob("*.js")),
         *sorted(ASSETS)]
 MIME = {".html": "text/html", ".css": "text/css", ".js": "text/javascript",
@@ -49,7 +50,7 @@ def test_assets_and_attribution():
     assert manifest["schema"] == 1 and manifest["aoi"]["status"] == "P/R"
     assert manifest["transforms"]["gltf"] == "east,elevation,-north (m)"
     assert ASSETS == {"/data/gemenos_pilot/" + name for name in (
-        "preview.glb", "buildings.json", "roads_trails.json", "waterways.json",
+        "preview.glb", "buildings.json", "building_templates.json", "roads_trails.json", "waterways.json",
         "landmarks.geojson", "manifest.json")}
     for path in ASSETS:
         asset = ROOT / path.lstrip("/")
@@ -160,7 +161,9 @@ def test_unified_inventory():
 
 
 def check_response(url, response):
-    path = ROOT / url.lstrip("/")
+    path = ROOT / (TRACE if url == "/api/trace" else url).lstrip("/")
+    assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert response.headers["Cross-Origin-Resource-Policy"] == "same-origin"
     assert response.status == 200
     assert response.headers.get_content_type() == MIME[path.suffix]
     assert response.read() == path.read_bytes()
@@ -213,3 +216,65 @@ def test_serve_ephemeral_tcp(tmp_path):
         finally:
             process.terminate()
             process.wait(timeout=5)
+
+
+def raw_response(url, host="localhost", client="127.0.0.1", method="GET"):
+    request = HttpStream(f"{method} {url} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n".encode())
+    serve.ViewerHandler(request, (client, 0), None)
+    response = HTTPResponse(HttpStream(request.output.getvalue()), method=method)
+    response.begin()
+    return response
+
+
+@pytest.mark.parametrize("url", [
+    "/api/trace?file=../../AGENTS.md", "/api/trace/../trace", "/api/%74race",
+    "/tools/graybox_viewer/../graybox_viewer/app.js",
+    "/tools/graybox_viewer/%2e%2e/%2e%2e/data/gemenos_pilot/buildings.json",
+    "/tools/graybox_viewer/%2f..%2fserve.py", "/tools/graybox_viewer/tests/logic.js",
+    "/tools/graybox_viewer/", "/tools/graybox_viewer/serve.py",
+    "/data/gemenos_pilot/../../context/README.md", "/data/gemenos_pilot/manifest.json%00",
+    "/data/gemenos_pilot/../gemenos_pilot/building_templates.json",
+    "/data/gemenos_pilot/landuse.json", "/data/gemenos_pilot/map.png",
+    "/data/gemenos_pilot/..\\..\\.git\\config", "http://localhost/api/trace",
+])
+def test_reject_non_literal_routes(url):
+    with raw_response(url) as response:
+        assert response.status == 404
+
+
+@pytest.mark.parametrize("host", [
+    "example.org", "localhost.example.org", "127.0.0.1@elsewhere", "127.0.0.2", "[::1]",
+    "localhost:80\r\nHost: localhost", "localhost:bad",
+])
+def test_reject_non_loopback_hosts(host):
+    for url in ("/", "/api/trace", TRACE, "/data/gemenos_pilot/building_templates.json"):
+        with raw_response(url, host) as response:
+            assert response.status == 403
+
+
+def test_trace_loopback_only_and_read_only():
+    with raw_response("/api/trace", client="192.0.2.1") as response:
+        assert response.status == 403
+    with raw_response("/api/trace", method="POST") as response:
+        assert response.status == 501
+    with raw_response("/api/trace", "localhost:8765", method="HEAD") as response:
+        assert response.status == 200
+        assert int(response.headers["Content-Length"]) == (HERE / "sample_trace_60m.json").stat().st_size
+        assert response.read() == b""
+    with raw_response("/api/trace", "127.0.0.1") as response:
+        data = json.load(response)
+        assert data["duration_s"] == data["samples"][-1][0] == 3600
+        assert {e["kind"] for e in data["events"]} == {"enter_shelter", "drive_start", "infected_encounter"}
+        assert len(data["samples"]) == 320
+
+
+def test_reject_symlink_escape(tmp_path, monkeypatch):
+    monkeypatch.setattr(serve, "ROOT", tmp_path)
+    target = tmp_path / "private.json"
+    target.write_text("{}", encoding="utf-8")
+    link = tmp_path / TRACE[1:]
+    link.parent.mkdir(parents=True)
+    link.symlink_to(target)
+    for url in (TRACE, "/api/trace"):
+        with raw_response(url) as response:
+            assert response.status == 404

@@ -5,7 +5,7 @@
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
 | M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Offline templates checked · playable graybox pending |
+| M1 | First- and third-person feel + map graybox | 3–6 weekends | M0 | Browser exploration and templates checked · playable graybox pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · UI pending |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
@@ -14,6 +14,12 @@
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 11 · 2026-12-25
+
+Hugues confirmed perspective switching for initial versions. The [browser viewer](../tools/graybox_viewer/README.md) exercises grounded Walk and Chase under M1, one power-independent inventory under M2 and illustrative lighting under M3. The inspector connects M1 geometry to M5 shelter candidates. The M6 replay lets reviewers compare a solo hour with terrain and travel distances. A recorded trace cannot close the playable-session gate.
+
+[Linux verification](KPI_SCORECARD.md) passed 108/108 pytest cases in 8.53 s, 9/9 named Node tests, 8/8 standalone CTest suites in 0.31 s and two Chrome smoke runs. Windows packaging, independent controls, physical input tasks and gameplay gates remain open.
 
 ## Package 12 · 2026-12-25
 
@@ -39,6 +45,8 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - **Exit:** reproducible project opens and packages on target Windows laptop, agent can build/test and collect evidence; one tile import with deterministic manifest; engine selection recorded. KPI K01/K02/K03 baseline established. No gameplay promises.
 
 ## M1 — Camera and world test
+- [x] Check browser perspective switching, terrain clearance and D-022 lookups against the compiled Gémenos mesh.
+- [ ] In a playable cell, switch first/third person on the same character. Review stance continuity, camera comfort, terrain and wall occlusion on both inputs.
 - [x] Compile the D-022 gameplay layer offline and check coverage, bounds, checksums and local transforms against the pilot polygons.
 - [ ] Use the [Package 6b contract](../context/15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25) to import a trial cell. Compare ground contact, handedness, door clearance and courtyard placement with source geometry before enabling interactions.
 - [ ] First-person grounded move, sprint/stamina, crouch/prone, lean, climb/vault and basic interactions in test scene (advanced traversal later).
@@ -69,7 +77,8 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - [ ] Shelter and basic building occupation, one barricade/storage type, simple placement and support rules, basic power network/charging. 
 - **Exit:** repeatable loop collect → store → drive → unload → fortify → save/load; conservation of item IDs and fuel quantities, two-client smoke if practical; K08/K09/K14. Trailers, towing, boats, RVs, elaborate power/plumbing and destruction come later.
 
-## M6 — Solo vertical slice 
+## M6 — Solo vertical slice
+- [x] Review a recorded hour with a terrain path, scrubber and physiology/inventory readouts in the browser.
 - [ ] Small polished neighborhood + paths/woods, 10–20 accessible buildings as ambition (gated by data), 50–100 item definitions, 2 vehicle types; seed/world manifest; 1–2 human NPC encounter prototypes and wildlife if they improve loop.
 - [ ] 30–60 minute playable session, encounter variety, shelter and survival, save slots as needed. User playtest, bug backlog and re-test.
 - **Exit:** core loop independently playable, stable packaged build; K01–K15 run and recorded. Position the next milestone on proven performance, not acreage target. No main story obligation.

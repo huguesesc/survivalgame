@@ -20,6 +20,11 @@
   <header>
     <svg class="brand" viewBox="0 0 40 36" aria-hidden="true"><path d="M2 30 17 4l8 14 5-8 9 20H2Zm9 0 6-10 6 10m-3-7 5-5"/></svg>
     <h1>Gémenos <span>Graybox viewer</span></h1>
+    <fieldset id="views" class="switch" aria-label="Camera mode" disabled>
+      <button value="orbit" aria-pressed="true">Orbit</button>
+      <button value="walk" aria-pressed="false">1st-Person Walk</button>
+      <button value="chase" aria-pressed="false">3rd-Person Chase</button>
+    </fieldset>
     <button id="home" disabled>
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/><circle cx="12" cy="12" r="4"/></svg>
       Overview
@@ -34,7 +39,10 @@
       <canvas id="world" tabindex="-1" aria-label="Gémenos and Saint-Pons terrain and building models"></canvas>
       <div id="markers"></div>
       <div id="status" role="status">Loading Gémenos…</div>
-      <div class="guide">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a building</div>
+      <div class="guide">
+        <span id="hint">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a building</span>
+        <button id="lock" hidden>Lock mouse</button>
+      </div>
     </section>
     <aside aria-label="Map controls">
       <fieldset id="map-tools" disabled>
@@ -43,16 +51,20 @@
           <select id="jump" aria-label="Jump to landmark"><option value="">Choose a landmark…</option></select>
         </section>
         <section id="layers">
-          <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 7 10-5 10 5-10 5Z M2 12l10 5 10-5M2 17l10 5 10-5"/></svg>Map layers</h2>
-          <label><i style="--key:#9cb68f"></i>Terrain / Buildings GLB<input type="checkbox" checked id="model"></label>
-          <label><i style="--key:#ffe19a"></i>Roads &amp; Trails<input type="checkbox" checked id="roads"></label>
-          <label><i style="--key:#32baff"></i>Waterways<input type="checkbox" checked id="water"></label>
-          <label><i style="--key:#ff7954"></i>2 × 2 km Core Boundary<input type="checkbox" checked id="core"></label>
-          <label><i style="--key:var(--mint)"></i>Landmarks<input type="checkbox" checked id="places"></label>
+          <details open><summary>Map layers</summary>
+            <label><i style="--key:#9cb68f"></i>Terrain / Buildings GLB<input type="checkbox" checked id="model"></label>
+            <label><i style="--key:#ffe19a"></i>Roads &amp; Trails<input type="checkbox" checked id="roads"></label>
+            <label><i style="--key:#32baff"></i>Waterways<input type="checkbox" checked id="water"></label>
+            <label><i style="--key:#ff7954"></i>2 × 2 km Core Boundary<input type="checkbox" checked id="core"></label>
+            <label><i style="--key:var(--mint)"></i>Landmarks<input type="checkbox" checked id="places"></label>
+          </details>
         </section>
         <section id="inspector">
           <h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-5 9 5v10l-9 5-9-5Zm0 0 9 5 9-5m-9 5v10"/></svg>Building inspector <small>D-022</small></h2>
-          <select id="template" aria-label="Search by template ID"><option value="">All templates</option></select>
+          <select id="template" aria-label="Filter by archetype"><option value="">All archetypes</option></select>
+          <input id="search" type="search" aria-label="Find a building" placeholder="Archetype, variant or OSM ID">
+          <label class="row">Colour by archetype <input type="checkbox" id="colours"></label>
+          <div id="legend" hidden></div>
           <div class="row">
             <button id="prev" aria-label="Previous building">‹</button>
             <output id="result">Select a building</output>
@@ -62,25 +74,66 @@
         </section>
       </fieldset>
     </aside>
-    <section id="environment" aria-label="Day-night and weather">
-      <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Time &amp; weather</h2>
-      <div class="row">
-        <output id="clock" for="time">12:00</output>
-        <button id="play">Play</button>
-        <select id="cycle" aria-label="Real minutes per day">
-          <option value="60">60 min</option><option value="120" selected>120 min · R</option><option value="180">180 min</option>
-        </select>
+    <div id="review">
+      <div class="switch">
+        <button id="light-tab" aria-pressed="true" aria-controls="environment">Lighting</button>
+        <button id="replay-tab" aria-pressed="false" aria-controls="replay">Replay</button>
       </div>
-      <input id="time" type="range" min="0" max="1440" value="720" aria-label="Time of day">
-      <div class="ticks"><span>00:00</span><span>12:00</span><span>24:00</span></div>
-      <label class="row">Weather <select id="weather"><option>Clear</option><option>Overcast</option><option>Rain</option><option>Fog</option><option>Storm</option></select></label>
-      <h3>Stealth preview</h3>
-      <dl>
-        <dt>Ambient light</dt><dd id="light"></dd>
-        <dt>Visibility multiplier</dt><dd id="visibility"></dd>
-        <dt>Acoustic masking</dt><dd id="masking"></dd>
-      </dl>
-    </section>
+      <section id="environment" aria-label="Day-night and weather">
+        <h2><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>Time &amp; weather</h2>
+        <div class="row">
+          <output id="clock" for="time">12:00</output>
+          <button id="play">Play</button>
+          <select id="cycle" aria-label="Real minutes per day">
+            <option value="60">60 min</option><option value="120" selected>120 min · R</option><option value="180">180 min</option>
+          </select>
+        </div>
+        <input id="time" type="range" min="0" max="1440" value="720" aria-label="Time of day">
+        <div class="ticks"><span>00:00</span><span>12:00</span><span>24:00</span></div>
+        <label class="row">Weather <select id="weather"><option>Clear</option><option>Overcast</option><option>Mistral Wind</option><option>Rain</option><option>Fog</option></select></label>
+        <h3>Stealth preview</h3>
+        <dl>
+          <dt>Ambient light</dt><dd id="light"></dd>
+          <dt>Visibility multiplier</dt><dd id="visibility"></dd>
+          <dt>Acoustic masking</dt><dd id="masking"></dd>
+        </dl>
+      </section>
+      <section id="replay" aria-label="Survival replay" hidden>
+        <h2>Solo replay <small>60 min</small></h2>
+        <div class="row">
+          <button id="sample">Sample</button>
+          <button id="open-trace">Open JSON…</button>
+          <input type="file" id="trace" accept=".json,application/json" hidden>
+        </div>
+        <p id="source" role="status"></p>
+        <fieldset id="transport" disabled>
+          <div class="row">
+            <button id="run">Play</button>
+            <output id="elapsed" for="timeline">00:00</output>
+            <select id="speed" aria-label="Playback speed">
+              <option value="1">1×</option><option value="5">5×</option>
+              <option value="20">20×</option><option value="60">60×</option>
+            </select>
+          </div>
+          <input id="timeline" aria-label="Replay minutes" type="range" min="0" max="60" step="any" value="0">
+          <div class="ticks"><span>0 min</span><span>30</span><span>60 min</span></div>
+          <div id="events"></div>
+          <select id="event" aria-label="Jump to replay event"></select>
+          <button id="route">Frame route</button>
+          <h3>Physiology</h3>
+          <dl>
+            <dt>Activity</dt><dd id="mode"></dd>
+            <dt>Hunger</dt><dd id="hunger"></dd>
+            <dt>Thirst</dt><dd id="thirst"></dd>
+            <dt>Fatigue</dt><dd id="fatigue"></dd>
+            <dt>Wetness</dt><dd id="wetness"></dd>
+            <dt>Body temperature</dt><dd id="body"></dd>
+          </dl>
+          <h3>Carried inventory</h3>
+          <dl><dt>Load</dt><dd id="load"></dd><dt>Ammunition</dt><dd id="ammo"></dd></dl>
+        </fieldset>
+      </section>
+    </div>
   </main>
   <footer>
     <span>Gémenos AOI · Provisional P/R</span>
