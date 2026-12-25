@@ -91,3 +91,9 @@ Template for each subsequent decision update:
 - Hugues requested a live review of Q054 surfaces and the Q007 / D-022 data handoff. Previously the compiler alone sampled ecology. The [viewer](../tools/graybox_viewer/README.md) now colours the 4 m grid, inspects 135 sites and shows estimated footstep differences in Walk and Chase. The dB offsets are viewer experiments. No runtime sound or gameplay state changed.
 - The [export command](../tools/world_compiler/README.md) derives four CSVs from the compiled bundle, including stable source IDs, outdoor material and UE coordinates. [Evidence](../roadmap/KPI_SCORECARD.md) covers two identical exports, bundle QA, 155 pytest, 12 Node and 8 CTest passes plus Chrome interaction checks. The pilot grew from 18 files and 10,847,953 bytes to 22 files and 11,320,543 bytes.
 - D-008 and D-021 remain in force. No Q or D status changed. D-017 remains R and bounds remain P/R. No Unreal import, packaged run, licensing clearance or milestone closure.
+
+## 2026-12-25 — Package 19 · Standalone performance and QA
+
+- Q209 / D-002 / D-016 · The earlier 1,000-tick simulation sample now has a separate [six-world CPU profile](15-technical/design.md). Three Linux Release runs measured integrated p95 of 4.472–6.138 µs with 32 agents. Each matched the same checksum, with zero nonfinite values and 20/20 byte-identical in-memory restores. The grid is a benchmark fixture.
+- Added [Ubuntu CI](../tools/ci/github-actions-ci.yml) and [context lint](../tools/context_lint.py). [K20 local evidence](../roadmap/KPI_SCORECARD.md#package-19) covers 9/9 CTest in Release and sanitizer Debug, 184/184 pytest, 12/12 Node and a clean lint pass. The workflow has yet to run on GitHub.
+- No decision or question status changed. The register retains its four paired C/P entries, D-013 remains P and D-017/D-019/D-020 remain R. No Package 19 MSVC, UE Editor, packaged Lenovo GPU or gameplay evidence. M0 remains open.

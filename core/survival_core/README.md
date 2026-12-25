@@ -1,6 +1,20 @@
-# Standalone C++20 core · Packages 3, 5 and 8
+# Standalone C++20 core · Packages 3, 5, 8 and 19
 
 This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalCoreSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalCoreSubsystem.h) remains a candidate host. D-017 stays R.
+
+## Package 19 · Offline profiling
+
+From the repository root on Linux, run
+
+```sh
+cmake -S core/survival_core -B /tmp/sg-build-pkg19-rel -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/sg-build-pkg19-rel --parallel 4
+ctest --test-dir /tmp/sg-build-pkg19-rel --output-on-failure
+/tmp/sg-build-pkg19-rel/survival_bench --markdown
+/tmp/sg-build-pkg19-rel/survival_bench --json
+```
+
+The CLI defaults to Markdown. The JSON mode writes one report to stdout. Failures go to stderr and return nonzero. With `BUILD_TESTING=OFF`, request `--target survival_bench` explicitly. Neither the CLI nor the new test needs the disk adapter. See [workload and interpretation](../../context/15-technical/design.md) and [Linux evidence](../../roadmap/KPI_SCORECARD.md#package-19).
 
 ## Reproduce Package 8 on Windows
 

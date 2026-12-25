@@ -4,17 +4,17 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
-| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built. UE package and launch NOT RUN |
+| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | Linux standalone Release and sanitizer builds passed. Earlier MSVC x64 static libraries built. UE package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | 2,148 D-022 rows, 3,004 loot anchors and 1,000,000 surface cells checked offline. Independent controls and UE seams NOT RUN |
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | Browser switching and terrain math checked. Physical input and comfort acceptance NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
-| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed |
+| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed. [Grid and transfer rates](#package-19) |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Linux 20/20 six-world memory restores per profile. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed |
 | K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN |
-| K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | NOT RUN |
+| K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | [Linux CPU profile](#package-19) with 32 active agents. Rendered pilot NOT RUN |
 | K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | Windows fixed steps, day scaling, sleep interruption, midnight and battery depletion passed |
 | K13 | Fictional damage/destruction persistence | 100% scripted materials/object states agree with spec after save and restart | M4 | Five materials and five component kinds tested in memory. Packaged restart NOT RUN |
 | K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | 20/20 Linux in-memory transport scenarios passed. Windows base logistics passed. Controller and process restart NOT RUN |
@@ -23,9 +23,63 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | 22-file pilot 11,320,543 bytes including four DataTable CSVs. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 15 passed 155/155 pytest, 12/12 named Node tests, 8/8 standalone CTest suites and Chrome smoke. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | [Package 19 Linux](#package-19) passed 184/184 pytest, 12/12 Node, context lint and 9/9 CTest in both builds. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## Package 19
+
+2026-12-25 · K01 / K08–K14 / K20 · Codex reviewed the working tree based on `75ead06` on `pkg-19-performance-benchmarks-and-ci-qa`. Debian 13.8, Linux 6.12.115+ x86-64 KVM, Intel Xeon Processor (family 6, model 207), 8 logical CPUs. Single-threaded CPU workload. GCC 14.2.0, CMake/CTest 3.31.6, C++20, `-Wall -Wextra -Wpedantic`. Release used `-O3 -DNDEBUG` followed by the project's `-O2`. Debug used `-g` with the sanitizers below and no forced optimization. Python 3.13.5, pytest 9.2.0 and Node 24.24.0.
+
+**Baseline and target.** Package 3 timed 1,000 simulation-only ticks in a different scene. Package 15 passed 8 CTest, 155 pytest and 12 Node cases. This first [integrated profile](../context/15-technical/design.md) targets reproducible final state, zero nonfinite values, valid timings, exact restores and passing regression suites. The 50 ms interval supplies an overrun count. No host latency threshold has been adopted.
+
+**Release observations.** Three successive Markdown processes each ran two 32-agent passes, 200 warm-up and 10,000 timed updates per pass. Values below come from the same numbered process across tables. Time units are µs unless stated.
+
+| Run | Measured call | p50 | p95 | p99 | Max | Over 50 ms |
+|---|---|---:|---:|---:|---:|---:|
+| 1 | Drive + session | 3.666 | 6.138 | 8.964 | 55.210 | 0 |
+| 2 | Drive + session | 3.635 | 6.135 | 6.880 | 43.201 | 0 |
+| 3 | Drive + session | 3.620 | 4.472 | 4.980 | 33.301 | 0 |
+| 1 | Simulation / stealth | 3.440 | 4.383 | 5.035 | 34.009 | 0 |
+| 2 | Simulation / stealth | 3.472 | 4.395 | 5.070 | 26.741 | 0 |
+| 3 | Simulation / stealth | 3.482 | 4.375 | 5.012 | 25.654 | 0 |
+
+| Run | Mean impact | Medical step | EV step | Shelter step | Physiology step |
+|---|---:|---:|---:|---:|---:|
+| 1 | 0.122 | 0.043 | 0.100 | 0.103 | 0.106 |
+| 2 | 0.103 | 0.042 | 0.098 | 0.103 | 0.105 |
+| 3 | 0.099 | 0.041 | 0.105 | 0.102 | 0.105 |
+
+| Run | Grid items/s | Lookup items/s | Transfer items/s | Save MB/s | Load MB/s | Mean round trip |
+|---|---:|---:|---:|---:|---:|---:|
+| 1 | 78,854,151 | 28,549,125 | 265,911 | 33.098 | 41.375 | 5,156.624 |
+| 2 | 80,291,685 | 27,563,559 | 262,703 | 34.102 | 42.756 | 4,998.234 |
+| 3 | 79,189,545 | 28,430,229 | 260,233 | 34.162 | 42.929 | 4,984.429 |
+
+Inventory rates rounded to whole items/s. Each process verified 2,048 transfers and 20/20 byte-identical atomic in-memory restores of **94,821 bytes**. Both replays and a separate JSON smoke run agreed on checksum `14013961197796130436` with zero nonfinite values. JSON parsed successfully. The decimal checksum travels as a string. No disk throughput, collision, pathfinding, network or rendering workload.
+
+**Local QA.** Release **9/9 CTest in 0.98 s** and ASan + UBSan Debug **9/9 in 31.50 s**. The benchmark suite took 0.62 s and 20.31 s respectively. GCC emitted no warnings. **184/184 pytest** including 29 linter cases, **12/12 Node** and **one successful context lint**. Zero skips. Three raw geodata cases used synthetic inputs. No broken local links or unknown decision IDs surfaced. A separate Release build with both `BUILD_TESTING` and `BUILD_PERSISTENCE` off built the core alone by default and the explicit CLI target reproduced the checksum.
+
+```bash
+rel=/tmp/sg-build-pkg19-rel
+asan=/tmp/sg-build-pkg19-asan
+cmake -S core/survival_core -B "$rel" -DCMAKE_BUILD_TYPE=Release
+cmake --build "$rel" --parallel 4
+(cd "$rel" && ctest --output-on-failure)
+cmake -S core/survival_core -B "$asan" -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie" \
+  -DCMAKE_EXE_LINKER_FLAGS=-no-pie
+cmake --build "$asan" --parallel 4
+(cd "$asan" && ctest --output-on-failure)
+for i in 1 2 3; do (cd "$rel" && ./survival_bench --markdown) | tee "/tmp/pkg19-$i.md"; done
+"$rel/survival_bench" --json > /tmp/pkg19-bench.json
+python3 -m json.tool /tmp/pkg19-bench.json
+/tmp/sg-venv/bin/pytest -q
+/tmp/sg-venv/bin/python tools/context_lint.py
+node tools/graybox_viewer/tests/logic.js
+```
+
+CTest logs reside under each build's `Testing/Temporary/LastTest.log`. Local console captures include `/tmp/pkg19-{rel,asan,pytest,node}.log`. The [Ubuntu workflow](../tools/ci/github-actions-ci.yml) awaits hosted execution. Next repeat the profile under MSVC and compare against a packaged restart trace after the six-world bridge is ready. UE 5.5 Editor, Lenovo GPU, K02/K03, physical controls and gameplay gates remain unverified for this package.
 
 ## 2026-12-25 · Package 15 · K04 / K05 / K10 / K14 / K18–K20
 

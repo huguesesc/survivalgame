@@ -15,6 +15,10 @@
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
 
+## Package 19 · 2026-12-25
+
+[Linux CPU evidence](KPI_SCORECARD.md#package-19) adds a reproducible M2–M5 workload to M0 tooling. Across three 10,000-step runs with 32 active agents, integrated p99 was 4.980–8.964 µs. Each run restored 20/20 six-world snapshots in memory. Release and sanitizer builds passed 9/9 CTest each. The [CI workflow](../tools/ci/github-actions-ci.yml) awaits its first hosted run. M0 still needs Windows packaging, M3 needs a rendered scene and M6 needs a playable restart. No gate closed.
+
 ## Package 15 · 2026-12-25
 
 [Offline and browser evidence](KPI_SCORECARD.md) covers four repeatable DataTable CSVs, the [terrain overlay and site inspector](../tools/graybox_viewer/README.md), and a Walk/Chase crossing between two of the seven acoustic classes. M0/M1 still need an editor trial. M3 needs host-driven foot contacts. M5 can compare cluster leaders and route candidates in the trial cell. No gameplay gate closed.
@@ -50,6 +54,8 @@ The [standalone core](../core/survival_core/README.md) now connects M4 treatment
 The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect the proposed Gémenos bounds and building templates (M1), try the inventory at zero power (M2) and compare time and weather readouts (M3). [Linux checks](KPI_SCORECARD.md) cover the preview and standalone core separately. M0 remains in progress. First-person navigation, controller tasks, rendered simulation and Windows packaging still need evidence. The bounds remain P/R and the 120-minute default remains R.
 
 ## M0 — Studio / benchmarks
+- [x] Record the [offline CPU workload](../context/15-technical/design.md) and exercise standalone regression and context checks on Linux.
+- [ ] Reproduce the profile on the Legion under MSVC. Capture engine frame times, memory and restart stalls separately.
 - [ ] Verify device specs, disk budget, engine versions, plugin licenses, choose engine using repeatable benchmark rather than assumption. No large download until local space measured.
 - [ ] Git discipline, asset manifest/provenance, agent commands (build/test/capture), shared modules, architecture notes. Start native Unreal minimal C++ project or official sample comparison; don't integrate overlapping plugins.
 - [x] [Offline world compiler spike](../tools/world_compiler/README.md) with IGN/OSM terrain, roads, footprints and measured counts, bytes and time. Polygon P/R under D-010 / D-018.
