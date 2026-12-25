@@ -74,6 +74,25 @@ Result CombatWorld::add_patient(EntityId id) {
     return {};
 }
 
+Result CombatWorld::remove_patient(EntityId id) {
+    return patients_.erase(id) ? Result{} : Result{NotFound};
+}
+
+bool downed(const MedicalState& state) {
+    const auto trauma = [&](BodyZone zone) { return state.zones[static_cast<unsigned>(zone)].trauma; };
+    return trauma(BodyZone::Head) >= 80 || trauma(BodyZone::Torso) >= 100 ||
+           state.blood_volume == 0 || state.shock == 100;
+}
+
+Result CombatWorld::repair(EntityId id, double amount) {
+    if (!(amount > 0 && amount <= 100)) return {InvalidArgument};
+    auto it = components_.find(id);
+    if (it == components_.end()) return {NotFound};
+    if (it->second.health == 100) return {Conflict};
+    it->second.health = std::min(100., it->second.health + amount);
+    return {};
+}
+
 Result CombatWorld::wound(EntityId id, BodyZone zone, Projectile incident) {
     if (!valid(zone) || !valid(incident)) return {InvalidArgument};
     auto it = patients_.find(id);

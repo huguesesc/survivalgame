@@ -4,28 +4,95 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
-| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9 MSVC, UE compile, package and launch NOT RUN |
+| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9 and 10 MSVC, UE compile, package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
-| K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | Linux input parity and camera comfort checks passed. Physical devices NOT RUN |
+| K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | Linux input parity and camera comfort checks passed. Physical devices NOT RUN. Both views share one toggle action |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Package 9 core tasks passed at 0%. UE gameplay tasks NOT RUN |
-| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed. Linux 20/20 slice saves restored by a second host |
-| K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN |
-| K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | NOT RUN |
-| K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | Windows fixed steps, day scaling, sleep interruption, midnight and battery depletion passed |
+| K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed. Package 10 replayed all accepted commands of a 60-minute run and matched |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed. Linux 20/20 slice saves restored by a second host. Package 10 Linux 20/20 disk reloads during a 60-minute run matched an uninterrupted run |
+| K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN. One scripted night approach went unnoticed at 19.7 m |
+| K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | Core limit of 25 active infected holds with a larger group nearby. Pilot and FPS NOT RUN |
+| K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | Windows fixed steps, day scaling, sleep interruption, midnight and battery depletion passed. Package 10 seeded weather repeats exactly over 40 game days |
 | K13 | Fictional damage/destruction persistence | 100% scripted materials/object states agree with spec after save and restart | M4 | Five materials and five component kinds tested in memory. Packaged restart NOT RUN |
-| K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | 20/20 Linux in-memory transport scenarios passed. Windows base logistics passed. Controller and process restart NOT RUN |
-| K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN |
+| K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | 20/20 Linux in-memory transport scenarios passed. Windows base logistics passed. Controller and process restart NOT RUN. Package 10 scripted truck trip, unload and repair passed on Linux |
+| K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN. The headless hour is scripted and does not count |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 9 Linux 11/11 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 10 Linux 17/17 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-25 · Package 10 · K05 / K08–K12 / K14 / K20
+
+Claude Code tested the uncommitted working tree based on `1c7b143` on branch `pkg-10-world-systems-crafting-weather-loot`. Debian 13 x86-64 VM, GCC 14.2.0, CMake 3.31.6, Ninja, Python 3.13, Node 24.24.0. CPU only. The baseline before this session's changes was 11/11 CTest suites.
+
+**NOT RUN:** UE 5.5 header tool, compilation, Editor, packaging and play. UE5 Editor compilation is not possible on this Linux machine. MSVC build of Packages 9 and 10. Physical keyboard, mouse or controller. FPS. No gate closed.
+
+**Release** — clean build, zero compiler warnings. [Commands](../core/survival_core/README.md#reproduce-package-10-on-linux).
+
+```text
+ 1/17 Test  #1: test_inventory_invariants ........   Passed    0.23 sec
+ 2/17 Test  #2: test_simulation_stealth ..........   Passed    0.02 sec
+ 3/17 Test  #3: test_input_abstraction ...........   Passed    0.00 sec
+ 4/17 Test  #4: test_combat_medical ..............   Passed    0.00 sec
+ 5/17 Test  #5: test_vehicles_mobility ...........   Passed    0.02 sec
+ 6/17 Test  #6: test_shelter_logistics ...........   Passed    0.00 sec
+ 7/17 Test  #7: test_physiology_survival .........   Passed    0.00 sec
+ 8/17 Test  #8: test_bodycam .....................   Passed    0.00 sec
+ 9/17 Test  #9: test_ue_contract .................   Passed    0.03 sec
+10/17 Test #10: test_weather_cycle ...............   Passed    0.04 sec
+11/17 Test #11: test_loot_scavenging .............   Passed    0.06 sec
+12/17 Test #12: test_crafting_repair .............   Passed    0.01 sec
+13/17 Test #13: test_ai_director .................   Passed    0.04 sec
+14/17 Test #14: test_atomic_persistence ..........   Passed    0.13 sec
+15/17 Test #15: test_vertical_slice ..............   Passed    0.06 sec
+16/17 Test #16: test_headless_slice_60m ..........   Passed    0.60 sec
+17/17 Test #17: survival_headless_slice_cli ......   Passed    0.60 sec
+100% tests passed, 0 tests failed out of 17
+Total Test time (real) =   1.85 sec
+```
+
+Entry 17 runs the command line tool. The other 16 are test programs.
+
+**AddressSanitizer and UndefinedBehaviorSanitizer** — clean Debug build, zero compiler warnings, 17/17 passed in 16.43 s with no sanitizer report.
+
+**Other suites** — pytest 29 passed and 3 skipped in 1.42 s. The skips need the raw OSM snapshot. `node tools/graybox_viewer/tests/logic.js` exited 0. A build with `BUILD_PERSISTENCE=OFF` passed its 13 suites.
+
+**60-minute run** — `survival_headless_slice --trace-out /tmp/pkg10_trace_60m.json` exited 0.
+
+| Measure | Observed |
+|---|---|
+| Simulated | 72,000 steps of 50 ms, 3,600 s, one full 60-minute test day |
+| CPU time | 0.28 s for one run with 20 disk reloads, on this VM. Not a frame-rate result |
+| Reload check | Final state and trace identical to a run without reloads |
+| Reload moments | Included crafting, searching, driving and infected nearby |
+| Trace | 122,669 bytes, 721 samples, 116 events |
+| Travel | 1,176 m on foot, 3,013 m by truck |
+| Loot | 10 of 10 places searched. Finds equal the drop in regional stock |
+| Fight | 64 shots, 10 infected down, 1 wound taken, 1 treated |
+| Infected | 59 at the start, 49 left at the end. Up to 7 active at once |
+| Weather seen | Clear, overcast, storm. Light from 0.015 to 0.995 |
+
+| Check | Observed |
+|---|---|
+| K05 · perspective | Either device toggles once per press. The view changed no speed, reach, prompt or saved byte. Boom length matched to 1e-6 from 30 to 240 Hz. A wall at 1 m held the camera at 1 m in the same frame |
+| K08 · conservation | Loot, crafting and use all pass through inventory commands. The replay from opening stock matched |
+| K09 · persistence | 20 more disk round trips with weather, search, crafting and infected active at once. A save written by Package 9 code loaded and continued identically |
+| K11 · workload | With 40 infected beside the player, 25 became active and 15 stayed a group. None were lost |
+| K12 · weather | Two sessions with one seed stayed identical for 48,000 steps. All five states and a mistral occurred |
+| D-008 | Twelve shots at a door and twelve at nothing gave equal results, HUD, inventory and strain in both views |
+| UE sources | `test_ue_contract` passed. Four deliberate faults in the camera code each made it fail. The two changed camera and character files also passed a GCC syntax check against temporary stand-ins. Neither proves UE API use |
+
+**Defects found and fixed**
+
+- A session with footprints on damp ground wrote a save that the loader rejected. The run failed at 3,240 s. A regression test failed before the fix and passes after it.
+- Infected stopped following a sound after a few seconds, or when a group split up near the player. Tests fail if either half of the fix is removed.
+- `CraftingWorld::check` clashed with Unreal's `check` macro. The stand-in check exposed it. The method is now `can_craft`, and the contract test rejects such names.
 
 ## 2026-12-25 · Package 9 · K05 / K07–K09 / K20
 

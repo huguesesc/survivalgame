@@ -73,3 +73,37 @@ Which readouts count as electronic is an agent proposal (R). Hugues confirmed on
 
 - **Q222 (O)** — What drains and charges the tablet, and does its charge belong in the save? The core has no tablet energy. The host sets a percentage, 100 by default, and it is not saved. Relates to Q015/Q016.
 - Q221 presentation, monitor and TV reading distance, and K06 timing need a widget and physical devices.
+
+## Package 10 contract · 2026-12-25
+
+Code: [body camera](../../core/survival_core/include/survival_core/bodycam.hpp) · [coordinator](../../core/survival_core/include/survival_core/slice.hpp). No question status changed. D-025 is new.
+
+### Two views, one interface (D-025)
+
+The player can toggle between the first-person bodycam and a third-person chase view. The inventory, its panels, the interaction prompt and the health readout are the same in both. The toggle works on foot and while driving. It does nothing while the inventory or a text field is open.
+
+| Rule | First person | Chase |
+|---|---|---|
+| Hit marker, kill marker, damage number (D-008) | None | None |
+| Prompt | Current offer | Same offer, same reach |
+| Dead tablet (D-021) | Same inventory | Same inventory |
+| Own-condition cue | Vignette grows with tremor, plus shake and sway | Vignette grows with tremor only |
+
+The view is a preference held by the coordinator. It is not saved, and a load keeps the current choice. A test fires twelve rounds at a door in one session and at nothing in another, once per view, and finds no difference in results, HUD, inventory or strain.
+
+### What the new systems can show
+
+There is no widget for any of these. Each value is already readable from the core.
+
+| System | Available reading | Limits |
+|---|---|---|
+| Weather | State, cloud, rain, fog, wind, air temperature | Whether the tablet forecasts weather is not decided |
+| Search | Progress from 0 to 1 and the last outcome | The last outcome is not saved |
+| Crafting | Recipe, remaining steps, reason a job cannot start | Same |
+| Item condition | One field. 1 is fresh or sound, 0 is spoiled or broken | Food and tools share it |
+| Barricade | Durability and the extra layer | — |
+| Infected director | Events for tests and telemetry | **Do not bind to a HUD.** A "down" event on screen would be a kill marker (D-008) |
+
+### Gap
+
+`SliceCoordinator` has no commands to start a search or a crafting job yet. The headless scenario calls the session directly. UE needs those commands before a search or crafting widget can work.

@@ -15,6 +15,8 @@ add_library(survival_core STATIC
     src/simulation.cpp src/simulation_save.cpp src/input.cpp
     src/combat.cpp src/combat_save.cpp src/vehicles.cpp src/vehicles_save.cpp
     src/shelter.cpp src/shelter_save.cpp src/physiology.cpp src/physiology_save.cpp
+    src/weather.cpp src/weather_save.cpp src/loot.cpp src/loot_save.cpp
+    src/crafting.cpp src/crafting_save.cpp src/ai_director.cpp src/ai_director_save.cpp
     src/session_snapshot.cpp src/bodycam.cpp src/inventory_projection.cpp
     src/interaction.cpp src/slice.cpp)
 target_include_directories(survival_core PUBLIC include)
@@ -27,6 +29,10 @@ if(BUILD_PERSISTENCE)
     target_include_directories(survival_persistence PUBLIC ../survival_persistence/include)
     target_link_libraries(survival_persistence PUBLIC survival_core)
     core_settings(survival_persistence)
+
+    add_executable(survival_headless_slice tools/survival_headless_slice.cpp tools/headless_slice.cpp)
+    target_link_libraries(survival_headless_slice PRIVATE survival_persistence)
+    core_settings(survival_headless_slice)
 endif()
 
 include(CTest)
@@ -41,7 +47,8 @@ if(BUILD_TESTING)
 
     foreach(name IN ITEMS test_inventory_invariants test_simulation_stealth test_input_abstraction
                           test_combat_medical test_vehicles_mobility test_shelter_logistics
-                          test_physiology_survival test_bodycam test_ue_contract)
+                          test_physiology_survival test_bodycam test_ue_contract
+                          test_weather_cycle test_loot_scavenging test_crafting_repair test_ai_director)
         core_test(${name} survival_core tests)
     endforeach()
     target_compile_definitions(test_ue_contract PRIVATE
@@ -53,5 +60,12 @@ if(BUILD_TESTING)
     if(BUILD_PERSISTENCE)
         core_test(test_atomic_persistence survival_persistence ../survival_persistence/tests)
         core_test(test_vertical_slice survival_persistence tests)
+        core_test(test_headless_slice_60m survival_persistence tests)
+        target_sources(test_headless_slice_60m PRIVATE tools/headless_slice.cpp)
+        target_include_directories(test_headless_slice_60m PRIVATE tools)
+        target_compile_definitions(test_headless_slice_60m PRIVATE
+            REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../..")
+        add_test(NAME survival_headless_slice_cli
+                 COMMAND survival_headless_slice --trace-out headless_slice_trace.json)
     endif()
 endif()

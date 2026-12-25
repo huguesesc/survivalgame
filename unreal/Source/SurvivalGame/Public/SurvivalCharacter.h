@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "SurvivalCharacter.generated.h"
 
+class UStaticMeshComponent;
 class USurvivalBodycamComponent;
 class USurvivalSimulationSubsystem;
 namespace survival_core { class SliceCoordinator; }
@@ -31,11 +32,16 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Camera")
     TObjectPtr<USurvivalBodycamComponent> Bodycam;
 
+    /** Placeholder body. Hidden from its owner in first person and when a wall pulls the camera in. */
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Body")
+    TObjectPtr<UStaticMeshComponent> Body;
+
 private:
     USurvivalSimulationSubsystem* Host() const;
     void SyncSeat(survival_core::SliceCoordinator& Slice);
     void LeaveSeat(const FVector& Feet);
     void ObserveTargets(survival_core::SliceCoordinator& Slice);
+    FVector AimDirection(const FVector& Eye) const;
     void AdvanceCamera(const survival_core::SliceCoordinator& Slice, float DeltaSeconds);
     void HandleSessionRestored();
 

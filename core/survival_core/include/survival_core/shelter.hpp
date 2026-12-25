@@ -13,6 +13,8 @@ enum class Supply { Blackout, Brownout, Online };
 struct Barricade {
     Opening opening{};
     unsigned durability{}, work_steps{};
+    unsigned reinforcement{}; // Extra layer over a finished barricade. Absorbs damage first.
+    bool can_reinforce() const { return durability == 100 && !reinforcement; }
     double remaining_seconds() const { return work_steps * Simulation::step_sec; }
 };
 
@@ -40,10 +42,12 @@ public:
     ShelterWorld(const ShelterWorld&) = delete;
     ShelterWorld& operator=(const ShelterWorld&) = delete;
 
-    static constexpr unsigned build_seconds = 30, repair_seconds = 10;
+    static constexpr unsigned build_seconds = 30, repair_seconds = 10, reinforced = 50;
     static constexpr unsigned fuel_steps = 120000 / Simulation::step_ms;
     Result add_site(EntityId id, ShelterSite site);
     Result fortify(EntityId site, EntityId opening, ItemId plank, std::uint64_t revision);
+    // Crafting spends the materials first.
+    Result reinforce(EntityId site, EntityId opening);
     Result damage(EntityId site, EntityId opening, DamageSource source, unsigned amount);
     Result refuel(EntityId site, ItemId fuel, std::uint64_t revision);
     // Queue generator sound and update one interval before Simulation::tick.

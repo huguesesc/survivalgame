@@ -21,3 +21,41 @@ R: modular abstract game-material classes, balance-driven projectile/damage rule
 ## Package 5 experiment · 2026-12-18
 
 Q075–077/Q082 · The core tests range loss, resistance and residual damage for five fictional materials. Doors, shutters, windows, vehicle tires and vehicle glass retain damage across in-memory reloads. No marker UI. Tuning and feedback remain open, Q078 stays P and Q079 stays D. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 10 experiment · 2026-12-25
+
+Code: [combat](../../core/survival_core/include/survival_core/combat.hpp) · [director](../../core/survival_core/include/survival_core/ai_director.hpp) · [crafting](../../core/survival_core/include/survival_core/crafting.hpp). Fictional game values, all R. No question status changed.
+
+### Infected can now hurt and be hurt
+
+| Rule | Value |
+|---|---|
+| Attack | Only while hunting, within 1.5 m, once per 1.5 s |
+| Effect | 8 trauma to the torso or a limb, bleeding, 2% clothing damage. Never the head |
+| Indoors | No attacks through an occupied building's walls (Q152) |
+| An infected goes down | Head trauma 80, torso trauma 100, no blood left or shock 100 |
+| The player goes down | Same test available. What happens next stays with the host (Q146) |
+
+A downed infected leaves the simulation and the population count. Bodies do not persist.
+
+### Repair
+
+| Job | Cost | Result |
+|---|---|---|
+| Clean weapon | 1 cloth, 10% of a cleaning kit, 40 s | +0.35 weapon condition |
+| Patch tire | 1 rubber patch, 1 duct tape, 5% of a multitool, 60 s | +50 health |
+
+Weapon condition is stored and saved but does not change how a weapon fires (Q072 stays C/P). Tire damage does not change driving yet.
+
+### D-008 in both views
+
+The director reports attacks and downed infected for tests and telemetry. They must not reach the HUD. `test_ue_contract` rejects marker names in every UE source and in the camera interface. It also checks that the camera files never name an impact, projectile or strike.
+
+### What the 60-minute run showed
+
+Seven shots opened a door at the abbey, and the noise drew in nearby groups. In 64 shots the survivor put down ten infected, took one wound and dressed it. With a longer stay in the same place, the scripted survivor died. That fits Q069, but one script is not a balance test.
+
+### Gaps
+
+- `SliceCoordinator::fire` strikes registered components only. Shooting an infected in UE needs an infected target passed through the coordinator.
+- Infected do not damage barricades (Q152). Melee (Q080) is not started.

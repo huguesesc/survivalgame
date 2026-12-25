@@ -163,6 +163,29 @@ void test_shared_input() { // D-003
     CHECK(!has(controller, "AddControllerYawInput") && !has(controller, "IsInputKeyDown"));
 }
 
+void test_perspective_toggle() { // D-025
+    const auto header = code(module / "Public/SurvivalBodycamComponent.h");
+    const auto camera = code(module / "Private/SurvivalBodycamComponent.cpp");
+    const auto character = code(module / "Private/SurvivalCharacter.cpp");
+    // The core owns the mode. The adapter forwards it and keeps no copy.
+    CHECK(has(character, "Frame.mode = Slice.perspective();"));
+    for (const auto& path : sources()) CHECK(!has(code(path), "ThirdPersonChase") && !has(code(path), "USpringArmComponent"));
+    // Spring-arm settings reach the solver with the same editor limits as the core clamps.
+    for (const char* limits : {R"(ClampMin="1.5", ClampMax="4")", R"(ClampMin="-0.8", ClampMax="0.8")"}) CHECK(has(header, limits));
+    for (const char* setting : {"ChaseArmMetres", "ChaseShoulderMetres", "ChaseFieldOfView"}) CHECK(has(header, setting) && has(camera, setting));
+    // Solve, sweep the solved boom, clamp, then place the camera.
+    const auto step = camera.find("Solver.step("), sweep = camera.find("SweepSingleByChannel("),
+               collide = camera.find("Solver.collide(Wall.Time)"), place = camera.find("SetWorldLocationAndRotation(");
+    CHECK(step < sweep && sweep < collide && collide < place && place != std::string::npos);
+    CHECK(has(camera, "ECC_Camera") && has(camera, "GetAttachParentActor()"));
+    // Reach and aim start at the eye in both views.
+    CHECK(has(character, "Eye = Bodycam->GetEyeLocation()") && !has(character, "Bodycam->GetComponentLocation()"));
+    CHECK(count(character, "SetOwnerNoSee\\(bHideBody\\)") == 2);
+    // No combat outcome in the camera or its core interface, whichever mode is active (D-008).
+    for (const auto& text : {header, camera, code(repo / "core/survival_core/include/survival_core/bodycam.hpp")})
+        CHECK(!forbidden_marker(text) && !has(text, "Impact") && !has(text, "Projectile") && !has(text, "strike"));
+}
+
 void test_authority_boundary() { // D-002
     for (const auto& path : sources()) {
         const auto text = code(path);
@@ -179,6 +202,7 @@ void test_authority_boundary() { // D-002
         const auto text = code(entry.path());
         CHECK(!has(text, "survival_persistence") && !has(text, "<filesystem>") && !has(text, "<fstream>"));
         CHECK(!has(text, "UObject") && !has(text, "CoreMinimal"));
+        CHECK(count(text, R"(\b(check|checkf|verify|ensure|unimplemented|TEXT|PI)\s*\()") == 0); // UE macros.
     }
 }
 
@@ -236,6 +260,7 @@ int main() {
     test_no_combat_markers();
     test_unified_inventory();
     test_shared_input();
+    test_perspective_toggle();
     test_authority_boundary();
     test_build_wiring();
     test_definitions();

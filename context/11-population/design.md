@@ -25,3 +25,40 @@ R: persistent region population count/seed, cheap migration plus detailed spawni
 ## Package 3 experiment · 2026-12-18
 
 Q149–154 · A 32-agent test exercises persistent waypoints, last perceived positions, suspicion and save continuation. Group behavior, distant simulation and population policy remain separate work. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 10 experiment · 2026-12-25
+
+Code: [director](../../core/survival_core/include/survival_core/ai_director.hpp). Values are R. Q153 stays D and Q155 stays P.
+
+### Two levels of detail
+
+| | Distant group | Active infected |
+|---|---|---|
+| Update | Once per second | Every 50 ms |
+| State | Position, goal, count, interest | Senses, route, wounds |
+| Limit | 1,000 groups | 25, matching the K11 target |
+| Change | Splits into individuals within 70 m of the player | Rejoins a group beyond 120 m once calm, or beyond 300 m |
+
+The population is finite. The count of living and downed infected always equals the starting count, checked every step in the tests. Nothing respawns. That is the simplest test rule, not an answer to Q153.
+
+### Movement of groups (Q149, Q150, Q154)
+
+- Calm groups wander 150–400 m at a time at 0.5 m/s, inside the map.
+- Sound, scent or remembered commotion gives a group a goal and speeds it up to 1.6 m/s.
+- Alerted groups that meet within 20 m merge. Twelve or more count as a horde.
+- Loud events leave heat on a 100 m grid that halves every five minutes. Calm groups drift towards the strongest nearby.
+
+### How far sound carries to a group
+
+A 130 dB gunshot reaches about 1.3 km in clear, calm air. The truck at 8 m/s reaches about 170 m. A generator reaches about 35 m from inside a building and about 140 m in the open.
+
+### Fixed in this package
+
+Infected forgot a sound within about seven seconds. Groups also lost their goal when they split up near the player, so they stopped about 70 m short. The last sound heard is now the route they walk once suspicion fades. Two tests failed without each half of the fix.
+
+### Gaps
+
+- One infected type only. Q147 needs several.
+- No walls or pathfinding. Infected walk in straight lines.
+- A group that merges stays merged. Wildlife and human NPCs are not started.
+- UE has no infected actor and the UE seed does not start the director.

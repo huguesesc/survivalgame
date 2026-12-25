@@ -18,7 +18,7 @@ void append_tree(const InventoryWorld& world, ContainerId root, std::vector<Cont
             for (const auto& [assignment, assigned] : state.quick_slots)
                 if (assigned == key) slot = assignment.second;
             panel.rows.push_back({key, item.definition, item.count, def.weight_grams * item.count,
-                                  def.volume_ml * item.count, 1 - item.spoilage, item.container_id, slot});
+                                  def.volume_ml * item.count, item.perishable() ? 1 - item.spoilage : item.condition, item.container_id, slot});
             if (item.container_id) pending.push_back(*item.container_id);
         }
         panels.push_back(std::move(panel));

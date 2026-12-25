@@ -57,12 +57,13 @@ Code: [input core](../../core/survival_core/include/survival_core/input.hpp) · 
 | QuickHeal | H | Y | Best carried treatment |
 | PrimaryAction | Left mouse | RT | Fire one round |
 | SecondaryAction | Right mouse | LT | Reserved. No effect yet |
-| Reload | R | A | Fill the magazine |
+| Reload | R | A tap | Fill the magazine |
+| TogglePerspective | P | A hold | Switch between bodycam and chase view |
 | ToggleFlashlight | L | R3 tap | Changes infected sight |
 | ToggleTablet | T | View tap | Changes glow |
 | SaveSnapshot | F5 | View hold | Disk save |
 
-The contract test requires all 19 buttons on both devices. A second test sends the same sequence through each device and compares the resulting save bytes.
+The contract test requires all 20 buttons on both devices. A second test sends the same sequence through each device and compares the resulting save bytes.
 
 ### Still to test
 
@@ -70,3 +71,32 @@ The contract test requires all 19 buttons on both devices. A second test sends t
 - Mouse sensitivity (2.5° per unit) and stick speed (150°/s) are guesses.
 - Holding R3 while moving the same stick for freelook may be awkward. Q032 hold behaviour, Q036 movement in menus and Q040 device switching stay open. The scaffold blocks movement in the inventory and leaves both devices active.
 - The inventory widget must be fully usable with D-pad focus. No widget exists yet.
+
+## Package 10 contract · 2026-12-25
+
+Code: [input core](../../core/survival_core/include/survival_core/input.hpp) · [input config](../../unreal/Source/SurvivalGame/Public/SurvivalInputConfig.h).
+
+### Perspective toggle (D-025, D-003)
+
+`TogglePerspective` is one semantic action for both devices. It follows the same path as every other button and flips `SliceCoordinator::perspective()`.
+
+| Case | Behaviour |
+|---|---|
+| Press on either device | Switches once |
+| Button held or repeated each frame | No second switch |
+| Inventory or text entry open | Ignored |
+| While driving | Allowed |
+| After loading a save | Choice kept |
+
+The trial keys are **P** and **hold A** (R). A was chosen because it was the least harmful button to split: an accidental tap only reloads. The cost is that controller reload now fires on release, within 0.3 s. D-024 still defers final layouts, so assets can change this without code.
+
+### Controls in chase view
+
+- Look, move, sprint, crouch and freelook behave the same. Freelook orbits the camera around the player.
+- Lean does not move the chase camera. The camera already sits beside the player.
+- Aim comes from the screen centre, then the shot is traced from the player's eye. See [movement](../05-movement/design.md).
+
+### Still to test on hardware
+
+- Whether hold A feels slow, and whether tap and hold on A behave as intended in UE 5.5.
+- Searching, crafting and repairing need bindings or a menu. None are proposed yet (Q031, Q032).

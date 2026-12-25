@@ -1,6 +1,6 @@
 # SurvivalGame · DEV-01 on Windows
 
-**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. Project maps, input-mapping assets and third-party plugins are not installed yet. Package 9 adds the uncompiled first-person C++ slice.
+**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. Project maps, input-mapping assets and third-party plugins are not installed yet. Package 9 adds the uncompiled first-person C++ slice and Package 10 a first/third-person toggle (D-025).
 
 ## Inventory and project generation
 
@@ -85,7 +85,10 @@ Still missing for a full trial: an inventory and prompt widget (bind `OnChanged`
 | Check | Expected |
 |---|---|
 | Sprint, crouch, lean, freelook on both devices | Same behaviour. No trapped holds after closing the inventory |
-| Controller X and R3, tap and hold | Two separate actions |
+| Controller X, R3 and A, tap and hold | Two separate actions |
+| P or hold A | View switches. The placeholder body appears in chase view only |
+| Chase view with your back to a wall, then in the truck | Camera moves in at once, eases out, never shows the inside of a wall |
+| Chase view, aim past a corner you stand behind | The shot hits the corner |
 | Mouse up and stick up | View goes up |
 | Fire at a door and at empty air | No on-screen difference |
 | Inventory at 100%, then after `SetTabletPower(0)` | Same panels and actions, empty telemetry |

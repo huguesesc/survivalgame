@@ -64,6 +64,7 @@ std::string SimulationSave::save(const Simulation& w) {
         actor = Object{{"id",a.id.value}, {"position",point(a.position)}, {"stance",code(a.stance)},
                        {"flashlight",a.flashlight}, {"tablet_glow",a.tablet_glow},
                        {"last_track",point(*w.actor_track_)}};
+        if (a.indoors) std::get<Object>(actor.data)["indoors"] = true;
     }
     const auto& clock = w.clock_;
     return json::serialize(Object{{"schema_version",1}, {"weather",code(w.weather_)},
@@ -90,7 +91,8 @@ Result SimulationSave::load(std::string_view bytes, Simulation& destination) {
         if (!actor.is_null()) {
             check(bool(w.set_actor({{actor.at("id").uint()}, read_point(actor.at("position")),
                 enumeration(actor.at("stance"), Stance::Prone), actor.at("flashlight").as<bool>(),
-                actor.at("tablet_glow").as<bool>()})));
+                actor.at("tablet_glow").as<bool>(),
+                actor.as<Object>().contains("indoors") && actor.at("indoors").as<bool>()})));
             w.actor_track_ = read_point(actor.at("last_track"));
         }
         for (const auto& v : root.at("agents").as<Array>()) check(bool(w.add_agent(decode(v))));
@@ -102,7 +104,8 @@ Result SimulationSave::load(std::string_view bytes, Simulation& destination) {
         for (const auto& v : tracks) {
             TrackMark mark{read_point(v.at("position")), v.at("heading").number(),
                            v.at("age_sec").number(), v.at("intensity").number()};
-            check(mark.age_sec >= 0 && mark.age_sec <= 60 &&
+            // Fully damp ground slows fading to 0.6 of the dry rate, so a mark lasts up to 100 s.
+            check(mark.age_sec >= 0 && mark.age_sec <= 101 &&
                   mark.intensity > 0 && mark.intensity <= 1);
             w.tracks_.push_back(mark);
         }

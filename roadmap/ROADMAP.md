@@ -5,15 +5,28 @@
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
 | M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | C++ slice written · Linux logic tested · UE compile and feel pending |
+| M1 | First-person feel + map graybox | 3–6 weekends | M0 | C++ slice and perspective toggle written · Linux logic tested · UE compile and feel pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
+| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director tested on Linux · rendered pilot pending |
+| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested, infected fight back · playable lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
-| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Six-world session tested · playable slice pending |
+| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute headless run passed on Linux · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 10 · 2026-12-25
+
+The core now has weather, loot, crafting and a persistent infected population. A scripted solo hour runs all systems together without a renderer. [Linux evidence](KPI_SCORECARD.md) covers 17/17 CTest entries in Release and sanitizer builds. **UE 5.5 compilation on Linux is NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 10 adds | What still blocks it |
+|---|---|---|
+| M1 | First- and third-person toggle (D-025) | UE compile, body mesh, feel on both devices |
+| M2 | Schema 2 saves, item condition, 20 reloads in one run | Widget (Q221), coordinator commands for search and crafting |
+| M3 | Seeded weather, scent, distant groups, 25-infected limit | Rendered pilot, moonlight, second surface, UE infected |
+| M4 | Infected attack and go down, weapon and tire repair | Shooting infected through the coordinator, melee, feel |
+| M5 | Reinforced boards, powered bench, truck trip with cargo | Vehicle collision, controller driving, tire effects |
+| M6 | The whole loop runs headless for an hour | A person playing it in a packaged build (K15) |
 
 ## Package 9 · 2026-12-25
 
@@ -49,6 +62,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - **Exit:** reproducible project opens and packages on target Windows laptop, agent can build/test and collect evidence; one tile import with deterministic manifest; engine selection recorded. KPI K01/K02/K03 baseline established. No gameplay promises.
 
 ## M1 — Camera and world test
+- [ ] Toggle between first-person bodycam and third-person chase view (D-025). Core and UE code written, UE uncompiled.
 - [ ] First-person grounded move, sprint/stamina, crouch/prone, lean, climb/vault and basic interactions in test scene (advanced traversal later).
 - [ ] Adjustable camera effects and comfort options, input abstraction with keyboard/mouse and controller. Controller smoke test from day one; detailed mapping/layout decisions deferred. Native first-person template/rendering benchmark first, compare one locomotion/animation path; test comfort and world-body representation.
 - [ ] 2×2 km pilot terrain graybox nested within 4×4 km regional test (optional if M0 budget permits); placeholders/road splines, one small modeled accessible building, one forest/urban edge; footprint-scaled reusable shell/interior archetype. Establish basic functional visual quality before polishing. 

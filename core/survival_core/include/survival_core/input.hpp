@@ -12,9 +12,9 @@ enum class Action {
     MoveX, MoveY, LookX, LookY, Crouch, Sprint, Interact, ToggleInventory,
     QuickSlot1, QuickSlot2, QuickSlot3, QuickSlot4, ToggleFlashlight, ToggleTablet,
     PrimaryAction, SecondaryAction, LeanLeft, LeanRight, Freelook, Reload,
-    EnterExitVehicle, QuickHeal, SaveSnapshot
+    EnterExitVehicle, QuickHeal, SaveSnapshot, TogglePerspective
 };
-inline constexpr std::size_t action_count = static_cast<std::size_t>(Action::SaveSnapshot) + 1;
+inline constexpr std::size_t action_count = static_cast<std::size_t>(Action::TogglePerspective) + 1;
 
 // Text entry swallows every shortcut. The inventory keeps only its own.
 enum class UiFocus { Gameplay, Inventory, TextEntry };
