@@ -23,6 +23,7 @@ HTML = (HERE / "index.html").read_text(encoding="utf-8")
 SOURCES = "\n".join(p.read_text(encoding="utf-8") for p in HERE.glob("*.js"))
 ASSETS = set(re.findall(r"/data/gemenos_pilot/[\w.\-]+", HTML + SOURCES))
 PAGE = "/tools/graybox_viewer/index.html"
+ECOLOGY = "/data/gemenos_pilot/ecology_zones.json"
 TRACE = "/tools/graybox_viewer/sample_trace_60m.json"
 URLS = [PAGE, TRACE, "/api/trace", "/tools/graybox_viewer/styles.css",
         *sorted("/tools/graybox_viewer/" + p.name for p in HERE.glob("*.js")),
@@ -51,7 +52,7 @@ def test_assets_and_attribution():
     assert manifest["transforms"]["gltf"] == "east,elevation,-north (m)"
     assert ASSETS == {"/data/gemenos_pilot/" + name for name in (
         "preview.glb", "buildings.json", "building_templates.json", "roads_trails.json", "waterways.json",
-        "landmarks.geojson", "manifest.json")}
+        "landmarks.geojson", "ecology_zones.json", "manifest.json")}
     for path in ASSETS:
         asset = ROOT / path.lstrip("/")
         assert asset.is_file() and asset.parent == DATA
@@ -234,6 +235,9 @@ def raw_response(url, host="localhost", client="127.0.0.1", method="GET"):
     "/tools/graybox_viewer/", "/tools/graybox_viewer/serve.py",
     "/data/gemenos_pilot/../../context/README.md", "/data/gemenos_pilot/manifest.json%00",
     "/data/gemenos_pilot/../gemenos_pilot/building_templates.json",
+    ECOLOGY + "?file=../manifest.json", "/data/gemenos_pilot/%65cology_zones.json",
+    "/data/gemenos_pilot/../gemenos_pilot/ecology_zones.json",
+    "/data/gemenos_pilot/ue_datatables/DT_GemenosBuildings.csv",
     "/data/gemenos_pilot/landuse.json", "/data/gemenos_pilot/map.png",
     "/data/gemenos_pilot/..\\..\\.git\\config", "http://localhost/api/trace",
 ])
@@ -247,7 +251,7 @@ def test_reject_non_literal_routes(url):
     "localhost:80\r\nHost: localhost", "localhost:bad",
 ])
 def test_reject_non_loopback_hosts(host):
-    for url in ("/", "/api/trace", TRACE, "/data/gemenos_pilot/building_templates.json"):
+    for url in ("/", "/api/trace", TRACE, ECOLOGY, "/data/gemenos_pilot/building_templates.json"):
         with raw_response(url, host) as response:
             assert response.status == 403
 
@@ -272,9 +276,24 @@ def test_reject_symlink_escape(tmp_path, monkeypatch):
     monkeypatch.setattr(serve, "ROOT", tmp_path)
     target = tmp_path / "private.json"
     target.write_text("{}", encoding="utf-8")
-    link = tmp_path / TRACE[1:]
-    link.parent.mkdir(parents=True)
-    link.symlink_to(target)
-    for url in (TRACE, "/api/trace"):
+    for route in (TRACE, ECOLOGY):
+        link = tmp_path / route[1:]
+        link.parent.mkdir(parents=True)
+        link.symlink_to(target)
+    for url in (TRACE, "/api/trace", ECOLOGY):
         with raw_response(url) as response:
             assert response.status == 404
+
+
+def test_ecology_routes_and_controls():
+    assert ECOLOGY in ASSETS and "/tools/graybox_viewer/ecology_layer.js" in serve.ROUTES
+    assert 'id="ground" hidden' in HTML and "Ground Surface" in HTML
+    with raw_response(ECOLOGY, client="192.0.2.1") as response:
+        assert response.status == 403
+    with raw_response(ECOLOGY, "127.0.0.1:8765") as response:
+        check_response(ECOLOGY, response)
+    layer = read("ecology_zones.json")
+    for name, count in (("water_nodes", 20), ("forage_pockets", 3),
+                        ("shelter_clusters", 57), ("chokepoints", 55)):
+        assert f'type="checkbox" id="{name}"' in HTML
+        assert len(layer[name]) == count and all(point(row["xy"]) for row in layer[name])

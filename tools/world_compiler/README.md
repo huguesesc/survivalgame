@@ -87,3 +87,27 @@ assert surface_at(zones, 1015.457, -320.990) == "stream_bank"
 ```
 
 Use local east/north metres including the outer ±2,000 m edges. Out-of-bounds and nonfinite coordinates raise `ValueError`. See the [grid and candidate rules](../../context/15-technical/animation-and-geodata.md#package-14--ecology-import-contract), [core and surround counts](../../context/01-world/design.md) and [offline tests](tests/test_ecology.py). Risk bands, resource yields and routing hints are experimental game data. No raw network access, runtime sounds, authoritative collections or new save fields are involved.
+
+## Package 15 · UE 5.5 DataTable CSV export
+
+Use the complete checked-in pilot and the compiler environment. Run from the repository root. The [exporter](ue_bridge.py) works offline without the raw archive, an Unreal installation or a running viewer.
+
+```bash
+export PYTHONPATH="$PWD/tools"
+python -m world_compiler export-ue-datatables --bundle data/gemenos_pilot
+python -m world_compiler qa --bundle data/gemenos_pilot
+sha256sum data/gemenos_pilot/{manifest.json,ue_datatables/*.csv}
+```
+
+The command stages a local copy, verifies the schema, AOI, transforms, artifact sizes and digests, joins buildings to D-022 kits by full ID and runs bundle QA. QA regenerates the templates and ecology, checks high-tier memberships, roads and waterways, and compares the expected CSV digests and row counts with the manifest. Invalid source data stop publication. Only the four managed CSVs and then the manifest are replaced. Keep one writer and rerun QA after an interruption. Full `compile` and `build-ecology` also regenerate the tables. After changing kit assignments with `classify-buildings`, run `build-ecology` to refresh all dependants.
+
+| File under [ue_datatables/](../../data/gemenos_pilot/ue_datatables/) | Rows | Fields after the common columns |
+|---|---:|---|
+| `DT_GemenosBuildings.csv` | 2,148 | ZCm, YawDeg, LengthCm, WidthCm, HeightCm, TemplateId, VariationId, Archetype, Variant, Floors, FootprintM2, Doors, Windows, LootZone, LootAnchors, ShelterScore, DefensibilityTier, SolarRoofKw, GeneratorVentOk, WaterCatchmentOk |
+| `DT_GemenosShelterClusters.csv` | 57 | RadiusCm, BuildingCount, BuildingIds |
+| `DT_GemenosWaterNodes.csv` | 20 | Kind, WaterwayId, SeasonalRisk, ContaminationRisk |
+| `DT_GemenosChokepoints.csv` | 55 | Kind, Vehicle, RoadIds, WaterwayId, Branches |
+
+All tables start with `Name,SourceId,XCm,YCm,Surface`, UTF-8 with LF endings, sorted by original ID. Use **Name** as the import key. Each table prefixes its keys and checks case-insensitive uniqueness. Keep **SourceId** intact for joins and persistence. **Surface** is the outdoor material at the anchor. X is grid east × 100 and Y is negative grid north × 100. Only buildings carry an elevation. Other points need a terrain query in the trial cell.
+
+For the editor trial, match each remaining header to a row-struct property. Use strings for IDs, categories and pipe-separated ID lists, booleans for `Vehicle`, `GeneratorVentOk` and `WaterCatchmentOk`, integers for counts and floors, and floating point for coordinates, angle, dimensions, area, score and power. A road cut has an empty waterway and a crossing has zero branches. Building rows carry opening and loot counts. Retrieve full offsets via the [placement contract](../../context/15-technical/animation-and-geodata.md). Preserve both IGN and OSM credits. [Offline tests](tests/test_ue_bridge.py) cover the CSV contract. Import and reimport in the UE 5.5 trial remain pending.

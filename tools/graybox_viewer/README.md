@@ -1,4 +1,4 @@
-# Gémenos graybox viewer · Package 11
+# Gémenos graybox viewer · Package 15
 
 Run from the repository root with Python 3.
 
@@ -19,6 +19,23 @@ The server opens [the viewer](http://127.0.0.1:8765/tools/graybox_viewer/index.h
 | **I** or **Inventory** | Open the D-021 dialog. **Tab** opens it only from the focused canvas. **Esc** closes it. Select an item, then **Move here** or a quick slot. At 0% power only electronics go offline. |
 
 The current speeds (3, 6 and 1.4 m/s) and standing/crouched eye heights (1.68 and 1.08 m) are viewer settings. A procedural capsule, head and pack show the same body in chase. The right-shoulder camera shortens its boom against terrain. Walking stays inside the 4 × 4 km surround. Boxes are visual proxies and can be walked through. There is no stamina, building collision, controller implementation or connection to authoritative game commands here.
+
+## Ecology and Ground Surface
+
+In **Orbit**, expand **Ecology** and toggle a layer. Click a terrain marker or choose **Inspect in Orbit** to centre a site and read its details. Use the picker for overlapping sites at valley scale. The markers hide during Walk and Chase. Choosing a site returns to Orbit.
+
+| Layer | Pilot | Inspect |
+|---|---:|---|
+| Water nodes | 20 | Spring, river or stream, waterway ID, seasonal and contamination risks |
+| Foraging pockets | 3 | Farmland area and possible yields |
+| Shelter clusters | 57 | Leader ID, radius and high-tier member IDs for the building search |
+| Chokepoints | 55 | Filter 34 vehicle candidates or 21 foot-only sites. Review roads and the waterway or branch count. |
+
+Enable **Acoustic surfaces** to colour the terrain by 4 m cell. Keep Terrain / Buildings GLB enabled. The overlay uses nearest sampling and the same seven-colour key as the **Ground Surface** HUD. The HUD works with the overlay off. In Walk or Chase it samples the player’s feet, so pressing **V** in place preserves the reading. Try the vehicle crossing `crossing/-155.158/-353.838`. Let the flight settle, enter Walk and strafe left from asphalt onto stream bank.
+
+The [decoder](ecology_layer.js) verifies the schema, dimensions and material codes once. `const sampleSurfaceAt = decodeSurfaceGrid(layer)` returns an O(1) lookup in local east/north metres. It rejects nonfinite coordinates and points beyond ±2,000 m. The 1,000 strings run north to south. Boundaries select the cell east or south, including the last cell at the outside edge. A colour texture is built only on first use.
+
+Relative footstep estimates use asphalt 0 dB, gravel trail +4, limestone scree +6, pine garrigue −2, forest floor −4, urban paved +1 and stream bank +2. These are illustrative viewer offsets. The source grid has no acoustic measurements. Weather masking stays separate. The viewer emits no sounds or AI events and makes no resource, shelter or passability guarantees.
 
 ## Inspect D-022 and lighting
 
@@ -53,4 +70,4 @@ node --test tools/graybox_viewer/tests/logic.js
 python3 tools/graybox_viewer/tests/browser_smoke.py
 ```
 
-The smoke script accepts a compatible JSON path as an optional argument to exercise the file picker. See the [scorecard](../../roadmap/KPI_SCORECARD.md) for the measured scope. UE5, packaged performance and physical inputs have separate gates.
+The smoke script checks the seven-class legend, a foraging marker, vehicle filtering and the crossing in both directions before exercising inventory, camera and replay. It accepts a compatible JSON path as an optional argument to exercise the file picker. See the [scorecard](../../roadmap/KPI_SCORECARD.md) for the measured scope. UE5, packaged performance and physical inputs have separate gates.

@@ -124,7 +124,7 @@ At each cell centre take the nearest landscape vertex, preferring core data insi
 | G | gravel_trail | Cell touched by another road/trail centreline outside the asphalt classes |
 | A | asphalt | Cell touched by primary, secondary, secondary link, residential, service or unclassified centreline |
 
-An animation foot contact can use the outdoor class as a fallback after checking authored floors, decks and bridges. **R** Use a common gameplay material key for the sound cue and the host's step event. Apply weather masking once in [perception](../../core/survival_core/src/simulation.cpp). Camera changes and muted playback should leave the simulation unchanged. The current bridge and viewer have no ecology binding.
+An animation foot contact can use the outdoor class as a fallback after checking authored floors, decks and bridges. **R** Use a common gameplay material key for the sound cue and the host's step event. Apply weather masking once in [perception](../../core/survival_core/src/simulation.cpp). Camera changes and muted playback should leave the simulation unchanged. Package 15 connects the viewer to this lookup. The host still needs a foot-contact adapter.
 
 ### Placement rules and limits
 
@@ -133,3 +133,11 @@ An animation foot contact can use the outdoor class as a fallback after checking
 - **247 ridge zones.** On unwooded L cells at least 450 m high and 30° steep, require a drop of 5 m or more at both 40 m samples along either grid axis. Exclude incomplete flanks at the edge. Keep the highest candidate per 100 m square, breaking ties in row order. The 20 m influence radius is a gameplay trial.
 - **57 shelter clusters.** Order the 257 high-tier kits by descending score then full ID. Take the first unassigned OBB centre and include all remaining centres within 100 m, including itself. Repeat. The leader supplies the cluster ID. Use individual building IDs for [barricades and storage](../09-construction/design.md).
 - **55 chokepoints.** Count 22 point intersections between waterways and road/trail lines after merging millimetre-coordinate ties, preferring a vehicle road then lexical IDs. For the 33 road cuts, build an undirected graph from consecutive asphalt-class vertices. At vertices with at least three neighbours remove the vertex and count disconnected neighbour components reaching at least 150 m straight-line distance. Keep two or more. Shared vertices determine connectivity. Missing links, bridges, road width and one-way restrictions need inspection. [M5 review](../08-vehicles/design.md) covers the 34 vehicle candidates.
+
+## Package 15 · Surface preview and DataTable handoff · 2026-12-25
+
+Q007 / Q054 · The [viewer](../../tools/graybox_viewer/README.md) samples local player east and north after movement in both perspectives. Orbit pins use the terrain height at each ecology anchor and negative north for scene Z. The optional terrain overlay draws the same NW-first grid. The HUD compares seven experimental footstep offsets relative to asphalt. The estimates remain separate from acoustic masking, authored floors and authoritative sound events.
+
+The [CSV bridge](../../tools/world_compiler/README.md#package-15--ue-55-datatable-csv-export) adds four projections to the schema 1 artifact list. Use the first column `Name` for row lookup. It combines the table family with the source ID, replacing slash with underscore, # with `_part`, minus with `m` and decimal point with `p`. Preserve `SourceId` verbatim for GIS joins. The cluster source ID identifies its leader. Split `BuildingIds` and `RoadIds` on the pipe character. Scope generated crossing and cluster identities to a bundle revision.
+
+For Package 6b, compare the abbey transform above and the Le Fauge crossing at (−15,515.8, 35,383.8) cm with their source rows. Use the original JSON for anchor and opening offsets and terrain for non-building Z. Check repeated imports against the same keys and inspect warnings, handedness and ground contact in Editor. [Linux checks](../../roadmap/KPI_SCORECARD.md) cover export and browser review. D-017 remains R. Engine builds, DataTable imports and gameplay events remain open.

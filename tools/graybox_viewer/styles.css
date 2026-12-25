@@ -203,3 +203,69 @@ details[open] summary { margin-bottom: 8px }
   .switch button { white-space: normal; padding: 5px 3px; font-size: 12px }
   .guide { font-size: 11px; padding: 5px; bottom: 6px }
 }
+
+/* Ground readout and ecology review */
+#ground {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#ground span { font-size: 11px; color: var(--muted) }
+#surface { display: block; margin: 3px 0; font-size: 15px; text-align: center }
+#surface::before, #surface-key span::before, #ecology i {
+  content: "";
+  display: inline-block;
+  height: 10px;
+  width: 10px;
+  border-radius: 2px;
+  background: var(--key);
+  margin-right: 8px;
+}
+#ecology i { background: linear-gradient(135deg, #54c9f6 33%, #a5b765 33% 66%, #f2bb62 66%); margin: 0 3px }
+#ecology label { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 13px; min-height: 31px }
+#ecology label span { color: var(--muted); font: 12px var(--mono) }
+#ecology input { margin-left: auto; width: 16px; height: 16px }
+#ecology label svg { color: var(--key); width: 16px }
+#ecology select { margin-top: 7px }
+#site-info:not(:empty) { margin-top: 12px; grid-template-columns: 40% 1fr; font-size: 12px }
+#site-info dd { font-size: 12px }
+#surface-key { display: grid; gap: 3px; font: 12px/1.5 var(--mono); padding: 5px 0 10px }
+.water_nodes { --key: #65d6ff }
+.forage_pockets { --key: #b2ed80 }
+.shelter_clusters { --key: #ffce72 }
+.chokepoints { --key: #ffa3c0 }
+#ecology-markers { position: absolute; inset: 0; pointer-events: none; isolation: isolate }
+button.site {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 50%;
+  border: 2px solid #13262a;
+  background: var(--key);
+  color: #13262a;
+  box-shadow: 0 1px 4px #0008;
+}
+button.site svg { stroke-width: 2.3 }
+.distant button.site:not(:hover, :focus-visible, [aria-pressed=true]) {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+  border-width: 1px;
+}
+button.site:is(:hover, :focus-visible, [aria-pressed=true]) {
+  background: var(--key);
+  color: #13262a;
+  outline: 2px solid white;
+  z-index: 1;
+}

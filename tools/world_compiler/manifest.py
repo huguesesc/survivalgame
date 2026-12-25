@@ -15,6 +15,9 @@ from .templates import LIBRARY, TEMPLATE_FILE
 from .terrain import FOREST, MANAGED
 from .vectors import LABELS, template_layer
 
+TRANSFORMS = dict(project="EPSG:4326 lon,lat -> EPSG:2154 east,north (always_xy)",
+                  subtract_origin_m=CENTER, local="east,north (m)", png="NW first, rows south",
+                  gltf="east,elevation,-north (m)", ue="east,-north,elevation (cm after x100)")
 CREDITS = {
     "IGN-ALT": {
         "attribution": "Source IGN, RGE ALTI® (France métropolitaine), Licence Ouverte Etalab 2.0",
@@ -86,9 +89,7 @@ def write(out, records, layers, elevation):
                input_bytes=sum(r["bytes"] for r in records.values()), tools=tools,
                credits=CREDITS, elevation=elevation, templates=LIBRARY, map_labels=LABELS,
                masks=dict(forest=sorted(FOREST), landuse=sorted(MANAGED), slope="0..255 = 0..90 degrees"),
-               transforms=dict(project="EPSG:4326 lon,lat -> EPSG:2154 east,north (always_xy)",
-                               subtract_origin_m=CENTER, local="east,north (m)", png="NW first, rows south",
-                               gltf="east,elevation,-north (m)", ue="east,-north,elevation (cm after x100)"),
+               transforms=TRANSFORMS,
                **stats(layers))
     write_templates(out, doc, layers["buildings"])
     write_ecology(out, doc)

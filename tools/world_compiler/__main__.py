@@ -1,7 +1,6 @@
 """Run acquisition, a fully offline build or standalone bundle verification."""
 import argparse
 import json
-import shutil
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -12,6 +11,7 @@ from .fetch import fetch
 def compile_bundle(raw, out):
     from . import manifest, render, terrain, vectors
     from .qa import qa
+    from .ue_bridge import publish, write_datatables
 
     records = manifest.sources(raw)
     osm = json.loads((raw / "osm.json").read_text(encoding="utf-8"))
@@ -27,14 +27,12 @@ def compile_bundle(raw, out):
         render.map_image(z, layers, stage / "map.png")
         render.glb(z, layers["buildings"], stage / "preview.glb")
         manifest.write(stage, records, layers, info)
+        write_datatables(stage)
         counts = qa(stage)
         extras = {p.name for p in out.iterdir()} - {p.name for p in stage.iterdir()}
         if extras:
             raise ValueError(f"Unexpected files in output directory: {sorted(extras)}")
-        for path in stage.iterdir():
-            if path.name != "manifest.json":
-                path.replace(out / path.name)
-        (stage / "manifest.json").replace(out / "manifest.json")
+        publish(stage, out, [p.name for p in stage.iterdir() if p.is_file() and p.name != "manifest.json"])
     return counts
 
 
@@ -56,33 +54,14 @@ def classify_buildings(bundle):
 
 
 def enrich_ecology(bundle):
-    """Check the previous inputs, then validate the complete staged bundle before publishing."""
-    from .ecology import ECOLOGY_FILE, INPUTS
-    from .fetch import digest
-    from .manifest import write_ecology
-    from .qa import qa
-
-    with TemporaryDirectory(dir=bundle.parent) as tmp:
-        stage = Path(tmp)
-        for path in bundle.iterdir():
-            if path.name != ECOLOGY_FILE:
-                shutil.copyfile(path, stage / path.name)
-        doc = json.loads((stage / "manifest.json").read_bytes())
-        for name in INPUTS:
-            path = stage / name
-            meta = doc["artifacts"].get(name)
-            if not meta or not path.is_file() or path.stat().st_size != meta["bytes"] or digest(path) != meta["sha256"]:
-                raise ValueError(f"Artifact mismatch: {name}")
-        write_ecology(stage, doc)
-        qa(stage)
-        for name in (ECOLOGY_FILE, "manifest.json"):
-            (stage / name).replace(bundle / name)
-    return doc["ecology_zones"]
+    from .ue_bridge import export_ue_datatables
+    return export_ue_datatables(bundle, rebuild_ecology=True)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["fetch", "compile", "classify-buildings", "build-ecology", "qa"])
+    parser.add_argument("command", choices=["fetch", "compile", "classify-buildings", "build-ecology",
+                                            "export-ue-datatables", "qa"])
     parser.add_argument("--raw", type=Path, default=RAW)
     parser.add_argument("--out", "--bundle", type=Path, default=OUTPUT)
     args = parser.parse_args()
@@ -94,6 +73,9 @@ def main():
         print(classify_buildings(args.out))
     elif args.command == "build-ecology":
         print(enrich_ecology(args.out))
+    elif args.command == "export-ue-datatables":
+        from .ue_bridge import export_ue_datatables
+        print(export_ue_datatables(args.out))
     else:
         from .qa import qa
         print("QA passed", qa(args.out))

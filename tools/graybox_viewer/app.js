@@ -1,3 +1,4 @@
+import { decodeSurfaceGrid, ecologyFields, filterOverlays, overlays, surfaceLabel, surfaces } from "./ecology_layer.js";
 import { joinBuildings, filterBuildings, fields, palette } from "./inspector.js";
 import { mountReplay } from "./replay_panel.js";
 import { mountInventory } from "./inventory_hud.js";
@@ -10,6 +11,7 @@ const urls = {
   roads: "/data/gemenos_pilot/roads_trails.json",
   water: "/data/gemenos_pilot/waterways.json",
   buildings: "/data/gemenos_pilot/buildings.json",
+  ecology: "/data/gemenos_pilot/ecology_zones.json",
   templates: "/data/gemenos_pilot/building_templates.json",
   landmarks: "/data/gemenos_pilot/landmarks.geojson",
 };
@@ -60,6 +62,66 @@ function setupClock() {
   return callback => { illuminate = callback; update(); };
 }
 
+function showFields(list, pairs) {
+  list.replaceChildren();
+  for (const [label, value] of pairs) {
+    const term = document.createElement("dt"), detail = document.createElement("dd");
+    term.textContent = label;
+    detail.textContent = value;
+    list.append(term, detail);
+  }
+}
+
+function setupEcology({ ecology, sampleSurfaceAt }, map) {
+  const sites = el("sites"), info = el("site-info"), access = el("access");
+  const acoustic = el("acoustic");
+  for (const [name, { color }] of Object.entries(surfaces)) {
+    const label = document.createElement("span");
+    label.style.setProperty("--key", color);
+    label.textContent = surfaceLabel(name);
+    el("surface-key").append(label);
+  }
+  acoustic.onchange = () => {
+    el("surface-key").hidden = !acoustic.checked;
+    map.acoustic(acoustic.checked);
+  };
+  acoustic.onchange();
+
+  let entries = [], selected;
+  function inspect(entry, focus = true) {
+    selected = entry;
+    sites.selectedIndex = entries.indexOf(entry) + 1;
+    map.selectSite(entry);
+    if (!entry) {
+      info.replaceChildren();
+      return;
+    }
+    if (!focus) return;
+    const { row } = entry;
+    showFields(info, [...ecologyFields(entry), ["Surface", surfaceLabel(sampleSurfaceAt(...row.xy))]]);
+    el("ecology").querySelector("details").open = true;
+    map.jump(row);
+    info.scrollIntoView({ block: "nearest" });
+  }
+  function refresh() {
+    const enabled = new Set(Object.keys(overlays).filter(key => el(key).checked));
+    access.hidden = !enabled.has("chokepoints");
+    entries = filterOverlays(ecology, enabled, access.value);
+    sites.hidden = !entries.length;
+    sites.replaceChildren(new Option("Inspect in Orbit…", ""));
+    for (const { key, row } of entries) sites.add(new Option(overlays[key] + " · " + row.id));
+    map.setSites(entries, inspect);
+    inspect(entries.find(e => e.row === selected?.row), false);
+  }
+  for (const key of Object.keys(overlays)) {
+    el(key).closest("label").querySelector("span").textContent = ecology[key].length;
+    el(key).onchange = refresh;
+  }
+  sites.onchange = () => inspect(entries[sites.selectedIndex - 1]);
+  access.onchange = refresh;
+  refresh();
+}
+
 function setupInspector(buildings, map) {
   const archetype = el("template"), search = el("search"), metadata = el("metadata");
   for (const [family, color] of Object.entries(palette)) {
@@ -76,9 +138,9 @@ function setupInspector(buildings, map) {
   };
   let matches = buildings, current = -1;
   function show(building, fly, picked = false) {
-    metadata.replaceChildren();
     el("prev").disabled = el("next").disabled = !building;
     if (!building) {
+      metadata.replaceChildren();
       el("result").value = "No matches";
       map.clearHighlight();
       return;
@@ -89,12 +151,7 @@ function setupInspector(buildings, map) {
     }
     current = matches.indexOf(building);
     el("result").value = `${current + 1} / ${matches.length}`;
-    for (const [label, value] of fields(building)) {
-      const term = document.createElement("dt"), detail = document.createElement("dd");
-      term.textContent = label;
-      detail.textContent = value;
-      metadata.append(term, detail);
-    }
+    showFields(metadata, fields(building));
     el("model").checked = true;
     map.layer("model", true);
     map.highlight(building, fly);
@@ -131,10 +188,12 @@ async function start() {
     if (!response.ok) throw Error(`${url} · HTTP ${response.status}`);
     data[key] = await response.json();
   }));
+  data.sampleSurfaceAt = decodeSurfaceGrid(data.ecology);
   data.buildings = joinBuildings(data.buildings, data.templates);
   const places = data.landmarks.features.map(feature => feature.properties);
   const map = scene.createMap(el("world"), el("markers"), data, places);
   setupInspector(data.buildings, map);
+  setupEcology(data, map);
   connectClock(map.illuminate);
   connectReplay(map);
   const jump = el("jump");

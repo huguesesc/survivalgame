@@ -154,7 +154,8 @@ def test_offline_upgrade_two_processes_and_stdlib_lookup(bundle):
         env = dict(os.environ, PYTHONPATH=str(ROOT / "tools"), PYTHONHASHSEED=seed)
         subprocess.run([sys.executable, "-m", "world_compiler", "build-ecology", "--bundle", str(bundle)],
                        env=env, cwd=bundle, check=True)
-        assert {p.name: digest(p) for p in bundle.iterdir()} == {p.name: digest(p) for p in OUTPUT.iterdir()}
+        assert {p.relative_to(bundle): digest(p) for p in bundle.rglob("*") if p.is_file()} == {
+            p.relative_to(OUTPUT): digest(p) for p in OUTPUT.rglob("*") if p.is_file()}
     subprocess.run([sys.executable, "-S", "-c",
                     "from world_compiler.ecology import load_ecology,surface_at; "
                     "assert surface_at(load_ecology('.'),1015.457,-320.99)=='stream_bank'"],

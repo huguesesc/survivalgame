@@ -38,6 +38,12 @@
     <section id="viewport" aria-label="Interactive terrain">
       <canvas id="world" tabindex="-1" aria-label="Gémenos and Saint-Pons terrain and building models"></canvas>
       <div id="markers"></div>
+      <div id="ecology-markers"></div>
+      <div id="ground" hidden>
+        <small>Ground Surface</small>
+        <output id="surface"></output>
+        <span>Footstep estimate relative to asphalt</span>
+      </div>
       <div id="status" role="status">Loading Gémenos…</div>
       <div class="guide">
         <span id="hint">Drag to orbit · Right-drag to pan · Scroll to zoom · Click a building</span>
@@ -57,6 +63,36 @@
             <label><i style="--key:#32baff"></i>Waterways<input type="checkbox" checked id="water"></label>
             <label><i style="--key:#ff7954"></i>2 × 2 km Core Boundary<input type="checkbox" checked id="core"></label>
             <label><i style="--key:var(--mint)"></i>Landmarks<input type="checkbox" checked id="places"></label>
+          </details>
+        </section>
+        <section id="ecology">
+          <details open>
+            <summary>Ecology</summary>
+            <label><i></i>Acoustic surfaces<input type="checkbox" id="acoustic"></label>
+            <div id="surface-key" hidden></div>
+            <label class="water_nodes">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C10 6 5 11 5 15a7 7 0 0 0 14 0c0-4-5-9-7-13Z"/></svg>
+              Water nodes <span></span><input type="checkbox" id="water_nodes">
+            </label>
+            <label class="forage_pockets">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C1 5 12 7 21 3c0 12-5 19-16 16ZM3 21l12-11"/></svg>
+              Foraging pockets <span></span><input type="checkbox" id="forage_pockets">
+            </label>
+            <label class="shelter_clusters">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 11 12 3l10 8M5 9v12h5v-7h4v7h5V9"/></svg>
+              Shelter clusters <span></span><input type="checkbox" id="shelter_clusters">
+            </label>
+            <label class="chokepoints">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 6 6-6 6m18-12-6 6 6 6M12 2v5m0 10v5"/></svg>
+              Chokepoints <span></span><input type="checkbox" id="chokepoints">
+            </label>
+            <select id="access" aria-label="Chokepoint access" hidden>
+              <option value="all">Vehicle &amp; foot</option>
+              <option value="vehicle">Vehicle candidates</option>
+              <option value="foot">Foot only</option>
+            </select>
+            <select id="sites" aria-label="Inspect an ecology site in Orbit" hidden></select>
+            <dl id="site-info" aria-live="polite"></dl>
           </details>
         </section>
         <section id="inspector">

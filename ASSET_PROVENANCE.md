@@ -53,3 +53,7 @@ The [import map](tools/graybox_viewer/index.html) pins `three@0.170.0` and its a
 ## Package 14 · Derived ecology · 2026-12-25
 
 [Ecology zones](data/gemenos_pilot/ecology_zones.json) reuse the GEO-01 batch above. IGN-ALT supplies height and slope. OSM supplies forest, land use, waterways, the named spring, roads, footprints and derived D-022 kit identities. The [manifest](data/gemenos_pilot/manifest.json) lists the twelve local dependencies and their hashes. [Classification rules](tools/world_compiler/ecology.py) generate fictional gameplay metadata. No new downloads, libraries or audio assets. Retain both credits and the existing distribution review for the combined layer.
+
+## Package 15 · Derived DataTable CSVs · 2026-12-25
+
+The [four CSVs](data/gemenos_pilot/ue_datatables/) use only the GEO-01 inputs above. Buildings join OSM-derived D-022 assignments to the existing IGN elevation and the outdoor material at the pivot. The other rows project the ecology anchors and their material. The [manifest](data/gemenos_pilot/manifest.json) records direct dependencies, both source IDs, row counts, bytes and hashes. The browser uses the existing Three.js pin. No new library, audio asset, source acquisition or distribution clearance.

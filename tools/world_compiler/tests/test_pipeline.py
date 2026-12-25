@@ -70,7 +70,7 @@ def builds(raw, tmp_path_factory):
         env = dict(os.environ, PYTHONHASHSEED=i, PYTHONPATH=str(Path(fetch.__file__).resolve().parents[1]))
         subprocess.run([sys.executable, "-m", "world_compiler", "compile", "--raw", str(raw),
                         "--out", str(target)], check=True, env=env)
-        hashes.append({p.name: fetch.digest(p) for p in target.iterdir()})
+        hashes.append({p.relative_to(target): fetch.digest(p) for p in target.rglob("*") if p.is_file()})
     return tmp_path / "1", hashes
 
 
@@ -78,8 +78,8 @@ def test_determinism(raw, builds):
     _, hashes = builds
     assert hashes[0] == hashes[1]
     if raw == RAW:
-        assert hashes[0] == {p.name: fetch.digest(p) for p in OUTPUT.iterdir()}
-    assert len(hashes[0]) == 18 and "ecology_zones.json" in hashes[0] and "manifest.json" in hashes[0]
+        assert hashes[0] == {p.relative_to(OUTPUT): fetch.digest(p) for p in OUTPUT.rglob("*") if p.is_file()}
+    assert len(hashes[0]) == 22 and {Path("ecology_zones.json"), Path("manifest.json")} <= hashes[0].keys()
 
 
 def test_cache_integrity(raw, tmp_path):

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { decodeSurfaceGrid, ecologyFields, filterOverlays, surfaceLabel } from "../ecology_layer.js";
 import { createInventory, isInventoryShortcut } from "../inventory_hud.js";
 import { signals, advance, surfaceHeight, drape } from "../preview.js";
 
@@ -264,5 +265,77 @@ test("untrusted traces reject bad samples and only project permitted event types
     const data = structuredClone(sample);
     change(data);
     assert.throws(() => parseTrace(data));
+  }
+});
+
+test("surface lookup matches every 4 m cell and samples one row per call", () => {
+  const layer = JSON.parse(asset("ecology_zones.json"));
+  const { rows, materials } = layer.surface_grid;
+  let reads = 0;
+  layer.surface_grid.rows = new Proxy(rows, {
+    get(target, key) {
+      ++reads;
+      return target[key];
+    },
+  });
+  const sampleSurfaceAt = decodeSurfaceGrid(layer);
+  reads = 0;
+  const counts = {};
+  for (const [i, row] of rows.entries()) {
+    for (let j = 0; j < row.length; j++) {
+      const actual = sampleSurfaceAt(j * 4 - 1998, 1998 - i * 4);
+      assert.equal(actual, materials[row[j]]);
+      counts[actual] = (counts[actual] ?? 0) + 1;
+    }
+  }
+  assert.equal(reads, 1000000);
+  assert.deepEqual(counts, JSON.parse(asset("manifest.json")).ecology_zones.surface_counts);
+  for (const name of Object.keys(counts)) assert.match(surfaceLabel(name), /^[A-Za-z ]+ · [+-]?\d+ dB$/);
+  assert.equal(surfaceLabel(sampleSurfaceAt(-155.158, -353.838)), "Asphalt · 0 dB");
+  assert.equal(surfaceLabel(sampleSurfaceAt(1015.457, -320.99)), "Stream Bank · +2 dB");
+});
+
+test("NW-first grid assigns east and south boundaries, includes outer edges and rejects bad inputs", () => {
+  const layer = JSON.parse(asset("ecology_zones.json"));
+  const grid = layer.surface_grid;
+  grid.rows[499] = "P".repeat(499) + "FL" + "P".repeat(499);
+  grid.rows[500] = "P".repeat(499) + "GA" + "P".repeat(499);
+  grid.rows[501] = "P".repeat(1000);
+  const at = decodeSurfaceGrid(layer);
+  for (const [x, y, name] of [[-1e-14, 1e-14, "forest_floor"], [0, 1e-14, "limestone_scree"],
+    [-4, 0, "gravel_trail"], [0, 0, "asphalt"], [4, 0, "pine_garrigue"], [0, -4, "pine_garrigue"]])
+    assert.equal(at(x, y), name);
+  for (const x of [-2000, 2000]) for (const y of [-2000, 2000])
+    assert.equal(at(x, y), grid.materials[grid.rows[y > 0 ? 0 : 999][x < 0 ? 0 : 999]]);
+  for (const bad of [2000.001, -2000.001, Infinity, NaN, null, "0"]) {
+    assert.throws(() => at(bad, 0), RangeError);
+    assert.throws(() => at(0, bad), RangeError);
+  }
+  for (const change of [{ origin_nw_m: [2000, -2000] }, { width: 999 }, { cell_m: 2 },
+    { rows: grid.rows.slice(1) }, { rows: grid.rows.with(0, "?".repeat(1000)) },
+    { materials: { ...grid.materials, A: "forest_floor" } }])
+    assert.throws(() => decodeSurfaceGrid({ schema: 1, surface_grid: { ...grid, ...change } }));
+});
+
+test("ecology filters retain site identities and usable inspector details", () => {
+  const layer = JSON.parse(asset("ecology_zones.json"));
+  const counts = { water_nodes: 20, forage_pockets: 3, shelter_clusters: 57, chokepoints: 55 };
+  assert.deepEqual(filterOverlays(layer, new Set()), []);
+  const enabled = new Set(Object.keys(counts));
+  assert.equal(filterOverlays(layer, enabled).length, 135);
+  for (const [key, count] of Object.entries(counts)) {
+    const entries = filterOverlays(layer, new Set([key]));
+    assert.equal(entries.length, count);
+    entries.forEach((entry, i) => {
+      assert.equal(entry.row, layer[key][i]);
+      const fields = ecologyFields(entry);
+      assert.ok(fields.length >= 5 && fields.every(([, value]) => value != null));
+      assert.equal(Object.fromEntries(fields)["Source ID"], entry.row.id);
+    });
+  }
+  for (const [access, count] of [["vehicle", 34], ["foot", 21]]) {
+    const entries = filterOverlays(layer, enabled, access);
+    assert.equal(entries.length, 80 + count);
+    assert.ok(entries.every(({ key, row }) => key !== "chokepoints" || row.vehicle === (access === "vehicle")));
   }
 });

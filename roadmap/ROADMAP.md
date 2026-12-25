@@ -15,6 +15,10 @@
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
 
+## Package 15 · 2026-12-25
+
+[Offline and browser evidence](KPI_SCORECARD.md) covers four repeatable DataTable CSVs, the [terrain overlay and site inspector](../tools/graybox_viewer/README.md), and a Walk/Chase crossing between two of the seven acoustic classes. M0/M1 still need an editor trial. M3 needs host-driven foot contacts. M5 can compare cluster leaders and route candidates in the trial cell. No gameplay gate closed.
+
 ## Package 14 · 2026-12-25
 
 [Offline verification](KPI_SCORECARD.md) passed 135/135 pytest, 9/9 Node and 8/8 standalone CTest cases. Two builds matched both SHA-256 hashes. The 18-file pilot uses 10,847,953 bytes. The [19-file design audit](../context/README.md) and [engineering options](../context/OPEN_QUESTIONS_ANALYSIS.md) separate working defaults from owner decisions. No gate closed.
@@ -49,6 +53,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - [ ] Verify device specs, disk budget, engine versions, plugin licenses, choose engine using repeatable benchmark rather than assumption. No large download until local space measured.
 - [ ] Git discipline, asset manifest/provenance, agent commands (build/test/capture), shared modules, architecture notes. Start native Unreal minimal C++ project or official sample comparison; don't integrate overlapping plugins.
 - [x] [Offline world compiler spike](../tools/world_compiler/README.md) with IGN/OSM terrain, roads, footprints and measured counts, bytes and time. Polygon P/R under D-010 / D-018.
+- [x] Export [four DataTable CSVs](../tools/world_compiler/README.md) offline and verify checksums, keys, joins and row counts across two processes.
 - [ ] Verify tile import, independent geometry checks and distribution obligations. Montréal remains optional for portability.
 - **Exit:** reproducible project opens and packages on target Windows laptop, agent can build/test and collect evidence; one tile import with deterministic manifest; engine selection recorded. KPI K01/K02/K03 baseline established. No gameplay promises.
 
@@ -71,6 +76,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 ## M3 — Darkness, infection and survival
 - [ ] Configurable day/night/moon and basic weather, darkness and eye adaptation, two light modes and energy, fictional sound/visibility events, AI hearing/sight and limited light response.
 - [x] Compile the outdoor material grid, check every cell centre and verify deterministic regeneration from the local bundle.
+- [x] Check the viewer’s ground class in both perspectives across the Le Fauge crossing and inspect ecology anchors in Orbit.
 - [ ] Two surface types with differing footsteps/tracks; tracks time-limited and testable, no unbounded objects.
 - [ ] One infected archetype, perception/basic group behavior, active/distant representation boundaries; hunger/thirst/wetness/fatigue and solo sleep skip. 
 - **Exit:** predictable scripted stealth and sound/lighting scenarios; 25 active infected target on test scene, simple difficulty/time presets, K10–K12. Fairness and accessibility checked.

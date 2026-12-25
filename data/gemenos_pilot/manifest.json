@@ -173,6 +173,56 @@
       ],
       "sha256": "d64287a6c0b5786e3c29d621d7934612e0f8a52cd23687ae7b0c15b4b71b6d4a"
     },
+    "ue_datatables/DT_GemenosBuildings.csv": {
+      "bytes": 453144,
+      "derived_from": [
+        "ecology_zones.json",
+        "buildings.json",
+        "building_templates.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 2148,
+      "sha256": "66275965b2fbae1c1ed66e025d6f6eebc1e82b29b52d6e0fe82367df7f75eec0"
+    },
+    "ue_datatables/DT_GemenosChokepoints.csv": {
+      "bytes": 7570,
+      "derived_from": [
+        "ecology_zones.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 55,
+      "sha256": "4b4ceb4ad110161ffab48ca68e8a8fdd5d75107eeddef70113f71caf1d56dbfc"
+    },
+    "ue_datatables/DT_GemenosShelterClusters.csv": {
+      "bytes": 8365,
+      "derived_from": [
+        "ecology_zones.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 57,
+      "sha256": "6e84f6618f67b094196079d6a01da0f6cd45852cff3c6adcacb29ad780c4cbd0"
+    },
+    "ue_datatables/DT_GemenosWaterNodes.csv": {
+      "bytes": 2245,
+      "derived_from": [
+        "ecology_zones.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 20,
+      "sha256": "40f95414ea78a6790860677095691ad05dc8fa07892558aabd14cf23de40a09d"
+    },
     "waterways.json": {
       "bytes": 5329,
       "inputs": [

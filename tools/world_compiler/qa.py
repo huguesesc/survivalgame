@@ -12,8 +12,9 @@ from . import AOI, CENTER, SIZE, compact
 from .ecology import (ECOLOGY_FILE, FARMS, HALF, INPUTS, PAVED,
                       build_ecology, ecology_stats, surface_at, valid_grid)
 from .fetch import digest
-from .manifest import stats, template_stats
+from .manifest import TRANSFORMS, stats, template_stats
 from .templates import LIBRARY, SCHEMA, TEMPLATE_FILE, VARIANTS, frame, grid_xy, load_building_templates
+from .ue_bridge import DIRECTORY, datatables
 from .vectors import LABELS, TO_GRID, read, template_layer
 
 
@@ -163,10 +164,20 @@ def check_ecology(out, doc, layers):
 
 def qa(out):
     doc = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
-    require(doc["aoi"] == AOI, "Unexpected AOI")
+    require(doc["schema"] == 1 and doc["package"] == "M0/GEO-01" and doc["aoi"] == AOI,
+            "Unexpected GEO-01 manifest")
+    require(doc.get("transforms") == TRANSFORMS, "Unexpected GEO-01 coordinate transforms")
     expected = set(doc["artifacts"]) | {"manifest.json"}
-    require({p.name for p in out.iterdir()} == expected, "File set differs from manifest")
-    require(sum(p.stat().st_size for p in out.iterdir()) < 15_000_000, "Bundle over budget")
+    files = {}
+    for path in out.rglob("*"):
+        name = path.relative_to(out).as_posix()
+        require(not path.is_symlink(), f"Unexpected symlink: {name}")
+        if name == DIRECTORY and path.is_dir():
+            continue
+        require(path.is_file(), f"Unexpected bundle entry: {name}")
+        files[name] = path
+    require(files.keys() == expected, "File set differs from manifest")
+    require(sum(p.stat().st_size for p in files.values()) < 15_000_000, "Bundle over budget")
     for name, meta in doc["artifacts"].items():
         path = out / name
         require(path.stat().st_size == meta["bytes"] and digest(path) == meta["sha256"], name)
@@ -194,5 +205,7 @@ def qa(out):
                 min(b["height_m"], b["floors"], *b["scale_xy"]) > 0, b["id"])
     check_templates(out, doc, layers["buildings"])
     check_ecology(out, doc, layers)
+    for name, _, metadata in datatables(out):
+        require(doc["artifacts"].get(name) == metadata, f"Noncanonical DataTable: {name}")
     check_glb(out / "preview.glb")
     return doc["feature_counts"]

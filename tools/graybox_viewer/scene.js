@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { overlays, surfaces } from "./ecology_layer.js";
 import { navigation } from "./navigation.js";
 import { palette } from "./inspector.js";
 import { drape, surfaceHeight } from "./preview.js";
@@ -72,6 +73,73 @@ function buildingColours(boxes, buildings) {
   return enabled => boxes.geometry.setAttribute("color", enabled ? coded : original);
 }
 
+// Map the NW-first grid onto the actual GLB triangles without resampling the 4 m cells.
+function acousticMaterial(terrain, grid) {
+  const { width, height, rows, materials, origin_nw_m: [west, north], cell_m: cell } = grid;
+  const colors = {};
+  for (const [code, key] of Object.entries(materials)) {
+    const rgb = parseInt(surfaces[key].color.slice(1), 16);
+    colors[code] = [rgb >> 16, (rgb >> 8) & 255, rgb & 255, 255];
+  }
+  const pixels = new Uint8Array(width * height * 4);
+  let offset = 0;
+  for (const row of rows) {
+    for (const code of row) {
+      pixels.set(colors[code], offset);
+      offset += 4;
+    }
+  }
+  const map = new THREE.DataTexture(pixels, width, height);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.needsUpdate = true;
+  const vertices = terrain.geometry.attributes.position;
+  const uv = new THREE.BufferAttribute(new Float32Array(vertices.count * 2), 2);
+  for (let i = 0; i < vertices.count; i++) {
+    uv.setXY(i, (vertices.getX(i) - west) / (width * cell), (vertices.getZ(i) + north) / (height * cell));
+  }
+  terrain.geometry.setAttribute("uv", uv);
+  return new THREE.MeshBasicMaterial({ map, fog: false });
+}
+
+// Project buttons from terrain anchors like the landmark labels. Keep an independent
+// layer so switching off landmarks never hides ecology picks.
+function setupSites(root, height) {
+  let pins = [];
+  const projected = new THREE.Vector3();
+  return {
+    setSites(entries, inspect) {
+      root.replaceChildren();
+      pins = entries.map(entry => {
+        const { key, row } = entry;
+        const button = document.createElement("button");
+        button.className = "site " + key;
+        button.title = overlays[key] + " · " + row.id;
+        button.setAttribute("aria-label", button.title);
+        button.append(document.querySelector("#ecology ." + key + " svg").cloneNode(true));
+        button.onclick = () => inspect(entry);
+        root.append(button);
+        const [x, n] = row.xy;
+        return { entry, button, point: new THREE.Vector3(x, height(x, n), -n) };
+      });
+    },
+    selectSite(selected) {
+      for (const { entry, button } of pins) button.setAttribute("aria-pressed", String(entry === selected));
+    },
+    draw(camera, orbiting, distance) {
+      root.hidden = !orbiting;
+      if (!orbiting) return;
+      root.classList.toggle("distant", distance > 1200);
+      for (const { point, button } of pins) {
+        projected.copy(point).project(camera);
+        button.hidden = Math.max(Math.abs(projected.x), Math.abs(projected.y), Math.abs(projected.z)) > 1;
+        if (button.hidden) continue;
+        button.style.left = (1 + projected.x) * 50 + "%";
+        button.style.top = (1 - projected.y) * 50 + "%";
+      }
+    },
+  };
+}
+
 function setupLabels(root, places, priority, height, jump) {
   const entries = places.map(place => {
     const button = document.createElement("button");
@@ -134,6 +202,9 @@ export function createMap(canvas, markers, data, places) {
     mesh.material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: mesh === boxes });
   }
 
+  const originalTerrain = terrain.material;
+  let surfaceMaterial;
+  const sites = setupSites(document.getElementById("ecology-markers"), height);
   const paint = buildingColours(boxes, buildings);
   const avatar = makeAvatar();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -176,7 +247,7 @@ export function createMap(canvas, markers, data, places) {
     pending = true;
   }
   const explorer = navigation({
-    canvas, camera, controls, avatar, grid, height, buildings, redraw,
+    canvas, camera, controls, avatar, grid, height, buildings, redraw, sampleSurfaceAt: data.sampleSurfaceAt,
     cancelFlight() { navigating = false; flight = null; },
   });
   function fly(target, delta) {
@@ -221,6 +292,7 @@ export function createMap(canvas, markers, data, places) {
     markers.hidden = !controls.enabled || !showPlaces;
     renderer.render(scene, camera);
     labels(camera, selectedPlace, controls.getDistance());
+    sites.draw(camera, controls.enabled, controls.getDistance());
   }
   controls.addEventListener("change", redraw);
   controls.addEventListener("start", () => { flight = null; navigating = true; });
@@ -290,6 +362,13 @@ export function createMap(canvas, markers, data, places) {
 
   return {
     onPick, jump, setRoute,
+    selectSite: sites.selectSite,
+    setSites(entries, inspect) { sites.setSites(entries, inspect); redraw(); },
+    acoustic(enabled) {
+      if (enabled) surfaceMaterial ??= acousticMaterial(terrain, data.ecology.surface_grid);
+      terrain.material = enabled ? surfaceMaterial : originalTerrain;
+      redraw();
+    },
     get orbiting() { return controls.enabled; },
     showRoute(active) { route.visible = active; redraw(); },
     moveMarker({ x, y }) {

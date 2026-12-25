@@ -21,11 +21,54 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
-| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | 18-file pilot 10,847,953 bytes after ecology. UE benchmarks NOT RUN |
+| K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | 22-file pilot 11,320,543 bytes including four DataTable CSVs. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 14 passed 135/135 pytest, 9/9 named Node tests and 8/8 standalone CTest suites. Chrome smoke evidence dates to Package 11. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 15 passed 155/155 pytest, 12/12 named Node tests, 8/8 standalone CTest suites and Chrome smoke. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-25 · Package 15 · K04 / K05 / K10 / K14 / K18–K20
+
+Codex reviewed the working tree based on `32b576f` on `pkg-15-viewer-ecology-and-ue-datatables`. Debian 13.8 x86-64 Intel Xeon guest, 8 logical CPUs. Python 3.13.5, pytest 9.2.0, Node 24.24.0, one offline compiler process per export. GCC 14.2.0 and CMake/CTest 3.31.6, Release with `-O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -O2`. [Bridge tests](../tools/world_compiler/tests/test_ue_bridge.py) · [Viewer tests](../tools/graybox_viewer/tests/) · [Manifest](../data/gemenos_pilot/manifest.json).
+
+| Check | Baseline | Experiment target | Observed |
+|---|---|---|---|
+| K04 / K10 · ground | Python grid only | JS parity at every cell centre and direct lookup | 1,000,000/1,000,000 material matches and 1,000,000 indexed row reads after decode. Edges, boundary ownership, malformed grids and nonfinite inputs checked. |
+| K04 / K05 · review | No ecology HUD | Same ground class when changing view | Chrome Walk at Le Fauge showed asphalt 0 dB, then stream bank +2 dB on moving left. V retained that reading in Chase. Moving right returned to asphalt. Orbit hid the readout. |
+| K04 / K14 · sites | JSON anchors | Four independently selectable layers | 20 water, 3 forage, 57 shelter, 55 chokepoint buttons. 34 vehicle and 21 foot-only candidates. Browser picked farmland `way/176802918` and the vehicle crossing by ID. |
+| K18 / K19 · footprint | 18 files, 10,847,953 bytes | Stay under 15,000,000 bytes, preserve provenance | 22 files, **11,320,543 bytes**. CSVs total 471,324 bytes. Manifest 15,567 bytes. Prior payloads unchanged, both source credits retained. |
+| K20 · export | No CSV handoff | Unique case-insensitive Name per table, complete joins, matching hashes | 2,148 buildings, 57 clusters, 20 water nodes, 55 chokepoints. Both fresh processes matched all five digests below. Full QA passed. Corrupt inputs, stale summaries, changed transforms, broken cluster joins and rehashed CSV edits were rejected. |
+| K20 · regression | Package 14 passed 135 pytest, 9 Node and 8 CTest cases | Zero failures or skips | **155/155 pytest in 20.83 s**, **12/12 Node**, **8/8 CTest in 0.32 s**. Loopback TCP served the exact ecology bytes. Peer, Host, traversal, symlink and unlisted CSV checks passed. |
+
+| File | Bytes | SHA-256 on both runs |
+|---|---:|---|
+| `manifest.json` | 15,567 | `bda03a311c9ded9ada5dd4726fab9789325a5b24b8c1d63f7525a6a11dfd8e39` |
+| `DT_GemenosBuildings.csv` | 453,144 | `66275965b2fbae1c1ed66e025d6f6eebc1e82b29b52d6e0fe82367df7f75eec0` |
+| `DT_GemenosChokepoints.csv` | 7,570 | `4b4ceb4ad110161ffab48ca68e8a8fdd5d75107eeddef70113f71caf1d56dbfc` |
+| `DT_GemenosShelterClusters.csv` | 8,365 | `6e84f6618f67b094196079d6a01da0f6cd45852cff3c6adcacb29ad780c4cbd0` |
+| `DT_GemenosWaterNodes.csv` | 2,245 | `40f95414ea78a6790860677095691ad05dc8fa07892558aabd14cf23de40a09d` |
+
+```bash
+source /tmp/sg-venv/bin/activate
+export PYTHONPATH="$PWD/tools"
+for seed in 42 73; do
+  PYTHONHASHSEED=$seed python -m world_compiler export-ue-datatables --bundle data/gemenos_pilot
+  sha256sum data/gemenos_pilot/{manifest.json,ue_datatables/*.csv} > /tmp/pkg15-$seed.sha
+done
+cmp /tmp/pkg15-{42,73}.sha
+python -m world_compiler qa --bundle data/gemenos_pilot
+find data/gemenos_pilot -type f -exec wc -c {} +
+node tools/graybox_viewer/tests/logic.js
+unset PYTHONPATH
+/tmp/sg-venv/bin/pytest -q
+cmake -S core/survival_core -B /tmp/pkg15-core -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/pkg15-core --parallel 4
+ctest --test-dir /tmp/pkg15-core --output-on-failure
+```
+
+Browser plugin not available. The local Playwright 1.65.2 wrapper ran the [smoke flow](../tools/graybox_viewer/tests/browser_smoke.py) with headless Chrome 157.0.8103.78, SwiftShader and the existing pinned CDN modules. Reproduce the interaction test outside the compiler environment with `python3 tools/graybox_viewer/tests/browser_smoke.py`. At 1440 × 900 the wrapper additionally toggled all layers and both access filters. It captured the Chase HUD at 375 × 800. The smoke flow checked horizontal overflow at widths 1024, 800 and 375. Chrome reported ReadPixels stalls during capture. No page errors on the passing run. A direct overview click initially hit an overlapping junction. Distant pins are smaller and the picker provides access to every site. A synthetic boundary expectation was fixed by populating the southern test row. Local logs include `/tmp/pkg15-{browser,node,pytest}.log` and `/tmp/pkg15-core/Testing/Temporary/LastTest.log`.
+
+The CSV and viewer checks used the real checked-in pilot. Three raw pipeline cases used synthetic fixtures because the archive was absent. No measured acoustic levels, AI response, passability, performance, controller, license clearance, UE import or packaged run. Next verify row structs, reimport and ground contact after the Windows build.
 
 ## 2026-12-25 · Package 14 · K04 / K10 / K12 / K14 / K18–K20
 

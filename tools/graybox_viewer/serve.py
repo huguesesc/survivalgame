@@ -16,10 +16,10 @@ MIME = {
 VIEWER = "/tools/graybox_viewer/"
 TRACE = VIEWER + "sample_trace_60m.json"
 FILES = {"index.html", "styles.css", "app.js", "scene.js", "preview.js", "inventory_hud.js",
-         "explore.js", "navigation.js", "inspector.js", "replay.js", "replay_panel.js"}
+         "explore.js", "ecology_layer.js", "navigation.js", "inspector.js", "replay.js", "replay_panel.js"}
 PILOT = "/data/gemenos_pilot/"
 DATA = {"preview.glb", "manifest.json", "landmarks.geojson", "buildings.json",
-        "building_templates.json", "roads_trails.json", "waterways.json"}
+        "building_templates.json", "ecology_zones.json", "roads_trails.json", "waterways.json"}
 ROUTES = {TRACE} | {VIEWER + name for name in FILES} | {PILOT + name for name in DATA}
 
 

@@ -1,11 +1,15 @@
+import { surfaceLabel, surfaces } from "./ecology_layer.js";
 import { spawn, exploreKey, look, move, cameraPose, toggleView } from "./explore.js";
 
-export function navigation({ canvas, camera, controls, avatar, grid, height, buildings, redraw, cancelFlight }) {
+export function navigation({ canvas, camera, controls, avatar, grid, height, buildings, sampleSurfaceAt, redraw, cancelFlight }) {
   const views = document.getElementById("views");
   const hint = document.getElementById("hint");
   const orbitHint = hint.textContent;
   const lock = document.getElementById("lock");
   const inventory = document.getElementById("inventory");
+  const ground = document.getElementById("ground");
+  const surface = document.getElementById("surface");
+  let material;
   const keys = new Set();
   const player = {};
   let view = "orbit", drag = null, last = 0;
@@ -34,6 +38,7 @@ export function navigation({ canvas, camera, controls, avatar, grid, height, bui
     }
     view = next;
     controls.enabled = view === "orbit";
+    ground.hidden = controls.enabled;
     avatar.visible = view === "chase";
     camera.near = controls.enabled ? 0.5 : 0.045;
     camera.fov = controls.enabled ? 48 : 68;
@@ -115,6 +120,12 @@ export function navigation({ canvas, camera, controls, avatar, grid, height, bui
     const seconds = Math.max(0, Math.min(0.1, (now - last) / 1000));
     last = now;
     move(player, keys, seconds, grid, height);
+    const next = sampleSurfaceAt(player.x, player.n);
+    if (material !== next) {
+      material = next;
+      surface.value = surfaceLabel(material);
+      surface.style.setProperty("--key", surfaces[material].color);
+    }
     const pose = cameraPose(player, view, grid, height);
     camera.position.set(pose.x, pose.y, -pose.n);
     camera.rotation.set(pose.pitch, -pose.yaw, 0, "YXZ");

@@ -24,6 +24,36 @@ def exercise(page, trace):
             e.dispatchEvent(new Event("input"));
         }""", value)
 
+    page.check("#acoustic")
+    assert page.locator("#surface-key span").count() == 7
+    page.uncheck("#acoustic")
+    page.check("#forage_pockets")
+    page.locator('.site[title*="176802918"]').click()
+    assert "field crops, fruit" in page.inner_text("#site-info")
+    page.uncheck("#forage_pockets")
+    page.check("#chokepoints")
+    assert page.locator(".site.chokepoints").count() == 55
+    page.select_option("#access", "vehicle")
+    assert page.locator(".site.chokepoints").count() == 34
+    page.select_option("#sites", label="Chokepoint · crossing/-155.158/-353.838")
+    page.wait_for_timeout(1200)
+    assert "Vehicle candidate" in page.inner_text("#site-info")
+    page.click('[value="walk"]')
+    page.wait_for_function("document.querySelector('#surface').value === 'Asphalt · 0 dB'")
+    assert page.is_hidden("#ecology-markers")
+    page.focus("#world")
+    page.keyboard.down("a")
+    page.wait_for_function("document.querySelector('#surface').value === 'Stream Bank · +2 dB'")
+    page.keyboard.up("a")
+    press("v")
+    assert mode() == "chase" and "Stream Bank" in page.inner_text("#ground")
+    page.keyboard.down("d")
+    page.wait_for_function("document.querySelector('#surface').value === 'Asphalt · 0 dB'")
+    page.keyboard.up("d")
+    page.click('[value="orbit"]')
+    assert page.is_hidden("#ground")
+    page.uncheck("#chokepoints")
+    assert page.locator(".site").count() == 0 and page.inner_text("#site-info") == ""
     page.click('[value="walk"]')
     page.click("#search")
     page.keyboard.type("villa")
