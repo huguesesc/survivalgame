@@ -1,6 +1,16 @@
-# Standalone C++20 core · Packages 3, 5 and 8
+# Standalone C++20 core · Packages 3, 5, 8 and 9
 
-This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalCoreSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalCoreSubsystem.h) remains a candidate host. D-017 stays R.
+This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalSimulationSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) is the uncompiled UE host. D-017 stays R.
+
+## Reproduce Package 9 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/sg-build-pkg9-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/sg-build-pkg9-rel -j$(nproc)
+ctest --test-dir /tmp/sg-build-pkg9-rel --output-on-failure
+```
+
+Repeat in a second directory with `-DCMAKE_BUILD_TYPE=Debug`, `-DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-omit-frame-pointer"` and `-DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"`. The Package 9 sources have not been built with MSVC yet.
 
 ## Reproduce Package 8 on Windows
 
@@ -82,6 +92,18 @@ Use [Session](include/survival_core/session_snapshot.hpp) for integrated play. P
 - Directly stored `raw_food` and `cooked_food` age at one fifth speed while cooled. Food in bags ages at ambient rate. Ambient spoilage reaches 1 in about one game day. Splits retain condition and merged stacks take the worse value. Older inventory records without spoilage start fresh. M2 revision still counts accepted commands. Time-driven spoilage is part of snapshot state and can change between commands.
 - `physiology.status()` exposes bands and `inspect()` exposes continuous needs, clothing and body temperature. Hunger reaches its cap in a game day, thirst in 16 game hours at normal temperature. `consume` checks the observed revision and accepts water or unspoiled cooked food. Raw food is refused. Cooking recipes remain outside this experiment. Climate is derived from weather and sun. Wetness, wind, shelter and clothing condition affect temperature. `wear` sets the outfit and `damage_clothing` accepts host-reported damage.
 - `session.sleep(site, game_hours)` simulates 1–24 game hours synchronously. Fatigue recovers in up to eight hours. An alert or hunting infected interrupts sleep with `Conflict` and preserves elapsed steps. Bleeding and resource use continue. This conservative check applies to all registered infected. Construction continues once started. All durations, coefficients and thresholds are experiments. Q166 remains open and D-019 remains R.
+
+### Package 9 · First-person slice
+
+[SliceCoordinator](include/survival_core/slice.hpp) wraps one `Session` for a playable host. Build it with `SliceCoordinator::create(seed, hooks, out)`, feed it buttons, axes and a `PlayerSample` each frame, then call `advance(frame_seconds)`. Do not also tick the session.
+
+| Header | Content | Design |
+|---|---|---|
+| [bodycam.hpp](include/survival_core/bodycam.hpp) | Camera solver | [Movement](../../context/05-movement/design.md) |
+| [input.hpp](include/survival_core/input.hpp) | `InputState`, focus gating, look scaling | [Controls](../../context/03-controls/design.md) |
+| [inventory_projection.hpp](include/survival_core/inventory_projection.hpp) | One view for every power state | [Interface](../../context/02-interface/design.md) |
+| [interaction.hpp](include/survival_core/interaction.hpp) | Placements, offers, reach checks | [Inventory](../../context/07-inventory/design.md) |
+| [slice.hpp](include/survival_core/slice.hpp) | Coordinator, starter content, save hooks | [Technical](../../context/15-technical/design.md) |
 
 ### Persistence
 

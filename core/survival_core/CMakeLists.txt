@@ -15,7 +15,8 @@ add_library(survival_core STATIC
     src/simulation.cpp src/simulation_save.cpp src/input.cpp
     src/combat.cpp src/combat_save.cpp src/vehicles.cpp src/vehicles_save.cpp
     src/shelter.cpp src/shelter_save.cpp src/physiology.cpp src/physiology_save.cpp
-    src/session_snapshot.cpp)
+    src/session_snapshot.cpp src/bodycam.cpp src/inventory_projection.cpp
+    src/interaction.cpp src/slice.cpp)
 target_include_directories(survival_core PUBLIC include)
 target_compile_features(survival_core PUBLIC cxx_std_20)
 core_settings(survival_core)
@@ -40,10 +41,17 @@ if(BUILD_TESTING)
 
     foreach(name IN ITEMS test_inventory_invariants test_simulation_stealth test_input_abstraction
                           test_combat_medical test_vehicles_mobility test_shelter_logistics
-                          test_physiology_survival)
+                          test_physiology_survival test_bodycam test_ue_contract)
         core_test(${name} survival_core tests)
     endforeach()
+    target_compile_definitions(test_ue_contract PRIVATE
+        REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../..")
+    if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+        # False positive inside libstdc++ <regex> with GCC 14 and AddressSanitizer.
+        target_compile_options(test_ue_contract PRIVATE -Wno-maybe-uninitialized)
+    endif()
     if(BUILD_PERSISTENCE)
         core_test(test_atomic_persistence survival_persistence ../survival_persistence/tests)
+        core_test(test_vertical_slice survival_persistence tests)
     endif()
 endif()

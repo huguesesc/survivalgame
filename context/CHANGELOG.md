@@ -65,3 +65,14 @@ Template for each subsequent decision update:
 - Owner requested experiments under D-002/D-007/D-015. The [core](../core/survival_core/README.md) now connects [shelter logistics](09-construction/design.md) and [solo physiology](10-survival/design.md) to a six-world snapshot. Disk writes and backup recovery live in a separate optional library.
 - Fixed MSVC stringification of the JSON fixture and made world-compiler text I/O explicitly UTF-8. [Windows evidence](../roadmap/KPI_SCORECARD.md) records 8/8 CTest suites, 20 disk round trips, clean Release builds and 17 passing compiler cases with three raw-data skips. A failed blackout test exposed residual battery charge and passed after the draw fix.
 - No Q or D status changes. D-017/D-019/D-020 remain R and Q166 remains open. No UE build, physical power-loss test, packaged restart or playability claim.
+
+## 2026-12-25 — Package 9 · First-person vertical slice (UE uncompiled)
+
+- Owner requested the UE 5.5 first-person C++ slice, host tests and deeper context docs. Engine-free rules live in the [core](../core/survival_core/README.md): body camera, input holds and focus, unified inventory projection, interactions and a fixed-step coordinator. The [UE module](../unreal/README.md) adapts them.
+- Replaced the uncompiled Package 6a `USurvivalCoreSubsystem`, `UInventoryViewModel` and `ASurvivalCharacterBase` with `USurvivalSimulationSubsystem`, `USurvivalInventoryViewModel` and `ASurvivalCharacter`. Keeping both sets would have broken D-002 and D-021. The session is now per world instead of per game instance.
+- Host duties that Package 5 left open now have code: reach and open-container checks on inventory, stations, fuel and boards.
+- The request named `InputMapper` and `InputState`. The existing type is `InputRouter`, which stays. `InputState` is new.
+- Rewrote contracts in [interface](02-interface/design.md), [controls](03-controls/design.md), [movement](05-movement/design.md), [inventory](07-inventory/design.md) and [technical](15-technical/design.md). Trial bindings, camera values and telemetry choices are R.
+- New open questions, all O and raised by the agent: Q222 tablet energy, Q223 injury and aim, Q224 ground drops, Q225 save schema 2.
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 11/11 CTest suites in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 header tool, compile, Editor, package or play on the Lenovo, and MSVC for the new core. No Q or D status changed. D-017/D-019/D-020 remain R, D-010/D-018 bounds remain P/R, and Q166 and Q221 remain open.
