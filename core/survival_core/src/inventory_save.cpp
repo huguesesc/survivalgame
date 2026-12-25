@@ -84,7 +84,7 @@ std::string InventorySave::save(const InventoryWorld& world) {
     }
     for (const auto& [id, i] : state.items)
         items.emplace_back(Object{{"id",id.value}, {"definition",i.definition},
-            {"location",i.location.value}, {"count",i.count},
+            {"location",i.location.value}, {"count",i.count}, {"spoilage",i.spoilage},
             {"container_id",i.container_id ? Value(i.container_id->value) : Value(nullptr)}});
     for (const auto& [key, item] : state.quick_slots)
         slots.emplace_back(Object{{"rig",key.first.value}, {"slot",key.second}, {"item",item.value}});
@@ -122,6 +122,7 @@ Result InventorySave::load(std::string_view bytes, InventoryWorld& destination) 
         for (const auto& v : root.at("items").as<Array>()) {
             ItemInstance item{v.at("definition").as<std::string>(),
                               {v.at("location").uint()}, v.at("count").uint()};
+            if (v.as<Object>().contains("spoilage")) item.spoilage = v.at("spoilage").number();
             const auto& nested = v.at("container_id");
             if (!nested.is_null()) item.container_id = ContainerId{nested.uint()};
             check(initial.items.emplace(ItemId{v.at("id").uint()}, std::move(item)).second);

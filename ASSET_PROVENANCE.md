@@ -23,7 +23,7 @@ Package 1 began with candidate sources only. Package 2 acquired the IGN-ALT and 
 
 ## Package 2 · M0 / GEO-01 · 2026-12-18
 
-The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of this inventory. Its five input rows preserve the complete request URLs and parameters, SHA-256, bytes, source IDs and UTC retrieval dates. Artifact rows identify dependencies and checksums for all 15 payload files. See [bounds, transforms and processing](tools/world_compiler/README.md). Local raw responses, sidecars and archived license texts live under ignored `data/raw/`. No bulk inputs, Python wheels or font files are part of the review bundle.
+The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of this inventory. Its five input rows preserve the complete request URLs and parameters, SHA-256, bytes, source IDs and UTC retrieval dates. Artifact rows identify dependencies and checksums for the original 15 payload files and the Package 12 gameplay layer. On 2026-12-25 the offline compiler derived `building_templates.json` from the OSM geometry and metadata already in `buildings.json`. The importer joins the original IGN elevation by source ID. No additional acquisition or third-party scripts. Keep the OSM notice and the existing distribution review in force. See [bounds, transforms and processing](tools/world_compiler/README.md). Local raw responses, sidecars and archived license texts live under ignored `data/raw/`. No bulk inputs, Python wheels or font files are part of the review bundle.
 
 | Source | Acquisition and credit | Scope and unresolved evidence |
 |---|---|---|
@@ -49,3 +49,11 @@ The [import map](tools/graybox_viewer/index.html) pins `three@0.170.0` and its a
 2. Link outputs back to inputs. Record source IDs, tool versions, changes, output paths and package IDs. For maps also record tile IDs, extent, CRS, vertical datum, transforms and source update date. Keep IGN and OSM provenance separate. Store raw downloads and caches outside Git. Only small reviewed fixtures and manifests belong here.
 3. Before distribution compare the actual cooked inventory, loose files, code dependencies and generated content to those records. Check credits and license copies in the deliverable. Exclude all offline tools and references. Block unknown rights, incomplete entries, unresolved placeholders or missing obligations. Record reviewer, revision, inventory location and counts in the [scorecard](roadmap/KPI_SCORECARD.md).
 4. K19 target is **100%** of distributed third-party assets and datasets covered by complete records, including inputs to derivatives. Count covered items against the full inventory, not the number of source rows. With no package or zero applicable items, report no measurement and the reason.
+
+## Package 14 · Derived ecology · 2026-12-25
+
+[Ecology zones](data/gemenos_pilot/ecology_zones.json) reuse the GEO-01 batch above. IGN-ALT supplies height and slope. OSM supplies forest, land use, waterways, the named spring, roads, footprints and derived D-022 kit identities. The [manifest](data/gemenos_pilot/manifest.json) lists the twelve local dependencies and their hashes. [Classification rules](tools/world_compiler/ecology.py) generate fictional gameplay metadata. No new downloads, libraries or audio assets. Retain both credits and the existing distribution review for the combined layer.
+
+## Package 15 · Derived DataTable CSVs · 2026-12-25
+
+The [four CSVs](data/gemenos_pilot/ue_datatables/) use only the GEO-01 inputs above. Buildings join OSM-derived D-022 assignments to the existing IGN elevation and the outdoor material at the pivot. The other rows project the ecology anchors and their material. The [manifest](data/gemenos_pilot/manifest.json) records direct dependencies, both source IDs, row counts, bytes and hashes. The browser uses the existing Three.js pin. No new library, audio asset, source acquisition or distribution clearance.

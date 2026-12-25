@@ -4,16 +4,46 @@
 
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
-| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Linux compiler evidence](KPI_SCORECARD.md), Windows and UE tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Planned |
-| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Planned |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Planned |
+| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
+| M1 | First- and third-person feel + map graybox | 3–6 weekends | M0 | Browser exploration, templates and ecology checked · playable graybox pending |
+| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · UI pending |
+| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
-| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Linux core tested · driving and shelter pending |
-| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Planned |
+| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
+| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Six-world session tested · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 19 · 2026-12-25
+
+[Linux CPU evidence](KPI_SCORECARD.md#package-19) adds a reproducible M2–M5 workload to M0 tooling. Across three 10,000-step runs with 32 active agents, integrated p99 was 4.980–8.964 µs. Each run restored 20/20 six-world snapshots in memory. Release and sanitizer builds passed 9/9 CTest each. The [CI workflow](../tools/ci/github-actions-ci.yml) awaits its first hosted run. M0 still needs Windows packaging, M3 needs a rendered scene and M6 needs a playable restart. No gate closed.
+
+## Package 15 · 2026-12-25
+
+[Offline and browser evidence](KPI_SCORECARD.md) covers four repeatable DataTable CSVs, the [terrain overlay and site inspector](../tools/graybox_viewer/README.md), and a Walk/Chase crossing between two of the seven acoustic classes. M0/M1 still need an editor trial. M3 needs host-driven foot contacts. M5 can compare cluster leaders and route candidates in the trial cell. No gameplay gate closed.
+
+## Package 14 · 2026-12-25
+
+[Offline verification](KPI_SCORECARD.md) passed 135/135 pytest, 9/9 Node and 8/8 standalone CTest cases. Two builds matched both SHA-256 hashes. The 18-file pilot uses 10,847,953 bytes. The [19-file design audit](../context/README.md) and [engineering options](../context/OPEN_QUESTIONS_ANALYSIS.md) separate working defaults from owner decisions. No gate closed.
+
+- M1 can inspect [one million 4 m cells](../context/01-world/design.md) across seven classes. Compare the valley with the village before settling the polygon.
+- M3 has 20 water nodes, 3 forage pockets and 247 exposed ridge zones for controlled tests. Verify foot contacts, weather masking and exposure with the host in a playable scene.
+- M5–M6 can compare 57 shelter clusters and 55 chokepoints, including 34 vehicle candidates. Validate navigation and save continuity before using any location. M7 expansion still depends on measured cost, gameplay and rights.
+
+## Package 11 · 2026-12-25
+
+Hugues confirmed perspective switching for initial versions. The [browser viewer](../tools/graybox_viewer/README.md) exercises grounded Walk and Chase under M1, one power-independent inventory under M2 and illustrative lighting under M3. The inspector connects M1 geometry to M5 shelter candidates. The M6 replay lets reviewers compare a solo hour with terrain and travel distances. A recorded trace cannot close the playable-session gate.
+
+[Linux verification](KPI_SCORECARD.md) passed 108/108 pytest cases in 8.53 s, 9/9 named Node tests, 8/8 standalone CTest suites in 0.31 s and two Chrome smoke runs. Windows packaging, independent controls, physical input tasks and gameplay gates remain open.
+
+## Package 12 · 2026-12-25
+
+[Offline evidence](KPI_SCORECARD.md) covers 2,148/2,148 [D-022 assignments](../context/01-world/design.md#package-12--d-022-building-kits-in-gémenos--2026-12-25) across five archetypes, 6,565 exterior opening candidates and 3,004 interior anchors. The 17-file bundle is 9,787,802 bytes. Two enrichment runs matched byte for byte. Pytest passed 78/78 and viewer logic passed in Node. Three compiler cases used synthetic raw inputs. Original archive replay, license review and UE execution remain open. No milestone closed.
+
+## Package 8 · 2026-12-22
+
+[Windows evidence](KPI_SCORECARD.md) covers native MSVC builds, 8/8 CTest suites, 20 disk round trips, backup recovery and 17 passing world-compiler cases with 3 raw-data skips. [Session](../core/survival_core/README.md) connects M2 inventory, M3 survival, M4 combat and M5 logistics in a headless update path. No gate closed. Next prove a packaged restart with actor, supplies, shelter and vehicle state intact. Unreal linking, controller use and full-loop playability still need evidence.
 
 ## Package 5 · 2026-12-18
 
@@ -24,13 +54,20 @@ The [standalone core](../core/survival_core/README.md) now connects M4 treatment
 The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect the proposed Gémenos bounds and building templates (M1), try the inventory at zero power (M2) and compare time and weather readouts (M3). [Linux checks](KPI_SCORECARD.md) cover the preview and standalone core separately. M0 remains in progress. First-person navigation, controller tasks, rendered simulation and Windows packaging still need evidence. The bounds remain P/R and the 120-minute default remains R.
 
 ## M0 — Studio / benchmarks
+- [x] Record the [offline CPU workload](../context/15-technical/design.md) and exercise standalone regression and context checks on Linux.
+- [ ] Reproduce the profile on the Legion under MSVC. Capture engine frame times, memory and restart stalls separately.
 - [ ] Verify device specs, disk budget, engine versions, plugin licenses, choose engine using repeatable benchmark rather than assumption. No large download until local space measured.
 - [ ] Git discipline, asset manifest/provenance, agent commands (build/test/capture), shared modules, architecture notes. Start native Unreal minimal C++ project or official sample comparison; don't integrate overlapping plugins.
 - [x] [Offline world compiler spike](../tools/world_compiler/README.md) with IGN/OSM terrain, roads, footprints and measured counts, bytes and time. Polygon P/R under D-010 / D-018.
+- [x] Export [four DataTable CSVs](../tools/world_compiler/README.md) offline and verify checksums, keys, joins and row counts across two processes.
 - [ ] Verify tile import, independent geometry checks and distribution obligations. Montréal remains optional for portability.
 - **Exit:** reproducible project opens and packages on target Windows laptop, agent can build/test and collect evidence; one tile import with deterministic manifest; engine selection recorded. KPI K01/K02/K03 baseline established. No gameplay promises.
 
 ## M1 — Camera and world test
+- [x] Check browser perspective switching, terrain clearance and D-022 lookups against the compiled Gémenos mesh.
+- [ ] In a playable cell, switch first/third person on the same character. Review stance continuity, camera comfort, terrain and wall occlusion on both inputs.
+- [x] Compile the D-022 gameplay layer offline and check coverage, bounds, checksums and local transforms against the pilot polygons.
+- [ ] Use the [Package 6b contract](../context/15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25) to import a trial cell. Compare ground contact, handedness, door clearance and courtyard placement with source geometry before enabling interactions.
 - [ ] First-person grounded move, sprint/stamina, crouch/prone, lean, climb/vault and basic interactions in test scene (advanced traversal later).
 - [ ] Adjustable camera effects and comfort options, input abstraction with keyboard/mouse and controller. Controller smoke test from day one; detailed mapping/layout decisions deferred. Native first-person template/rendering benchmark first, compare one locomotion/animation path; test comfort and world-body representation.
 - [ ] 2×2 km pilot terrain graybox nested within 4×4 km regional test (optional if M0 budget permits); placeholders/road splines, one small modeled accessible building, one forest/urban edge; footprint-scaled reusable shell/interior archetype. Establish basic functional visual quality before polishing. 
@@ -44,6 +81,8 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 
 ## M3 — Darkness, infection and survival
 - [ ] Configurable day/night/moon and basic weather, darkness and eye adaptation, two light modes and energy, fictional sound/visibility events, AI hearing/sight and limited light response.
+- [x] Compile the outdoor material grid, check every cell centre and verify deterministic regeneration from the local bundle.
+- [x] Check the viewer’s ground class in both perspectives across the Le Fauge crossing and inspect ecology anchors in Orbit.
 - [ ] Two surface types with differing footsteps/tracks; tracks time-limited and testable, no unbounded objects.
 - [ ] One infected archetype, perception/basic group behavior, active/distant representation boundaries; hunger/thirst/wetness/fatigue and solo sleep skip. 
 - **Exit:** predictable scripted stealth and sound/lighting scenarios; 25 active infected target on test scene, simple difficulty/time presets, K10–K12. Fairness and accessibility checked.
@@ -54,11 +93,13 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - **Exit:** consistent scripted game-material behavior; damaged state persists after restart; user judges feel and readability. K09/K13. Full building destruction deferred.
 
 ## M5 — Vehicle / base logistics
+- [ ] Review a kit in the playable cell and bind its [openings](../context/09-construction/design.md#package-12--shelter-candidates--2026-12-25) to the shelter core. Test fortification, damage and restart with stable IDs and unchanged loot depletion state.
 - [ ] One driveable automatic vehicle and one bicycle archetype, basic cargo zones, abstract fuel/charge transfers, noise/light events, visible selected cargo, persistence.
 - [ ] Shelter and basic building occupation, one barricade/storage type, simple placement and support rules, basic power network/charging. 
 - **Exit:** repeatable loop collect → store → drive → unload → fortify → save/load; conservation of item IDs and fuel quantities, two-client smoke if practical; K08/K09/K14. Trailers, towing, boats, RVs, elaborate power/plumbing and destruction come later.
 
-## M6 — Solo vertical slice 
+## M6 — Solo vertical slice
+- [x] Review a recorded hour with a terrain path, scrubber and physiology/inventory readouts in the browser.
 - [ ] Small polished neighborhood + paths/woods, 10–20 accessible buildings as ambition (gated by data), 50–100 item definitions, 2 vehicle types; seed/world manifest; 1–2 human NPC encounter prototypes and wildlife if they improve loop.
 - [ ] 30–60 minute playable session, encounter variety, shelter and survival, save slots as needed. User playtest, bug backlog and re-test.
 - **Exit:** core loop independently playable, stable packaged build; K01–K15 run and recorded. Position the next milestone on proven performance, not acreage target. No main story obligation.

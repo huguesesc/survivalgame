@@ -1,11 +1,11 @@
 # Technical research registry
 
-Earlier repository discovery and recommendations are candidates, not compiled/verified dependencies. Prefer native engine functionality, small integrations, pin revisions, audit licenses and all bundled assets, and benchmark on Hugues's Windows RTX 5070 laptop GPU (8 GB VRAM), 32 GB RAM. Exact CPU and free SSD capacity unconfirmed. Keep input/gameplay core independent of engine UI; avoid speculative rewrites.
+Earlier repository discovery and recommendations are candidates, not compiled/verified dependencies. Prefer native engine functionality, small integrations, pin revisions, audit licenses and all bundled assets, and benchmark on Hugues's Windows RTX 5070 laptop GPU (8 GB VRAM), 32 GB RAM. The [Package 8 Windows run](../../roadmap/KPI_SCORECARD.md) recorded a Ryzen 9 8940HX. Verify available SSD space before engine work. Keep input/gameplay core independent of engine UI; avoid speculative rewrites.
 
 ## Candidate stack / evaluation
 | Component | Candidate | Gate |
 |---|---|---|
-| Engine | Unreal Engine 5.x (exact release 5.8 vs 5.9 candidate; confirm installed compatible version) | M0 install/compile/test and editor control benchmark. |
+| Engine | [UE 5.5 scaffold](../../unreal/SurvivalGame.uproject) for the Windows trial, D-017 remains R | M0 install/compile/test and editor control benchmark. |
 | Multiplayer architecture | Epic Lyra sample: https://dev.epicgames.com/documentation/unreal-engine/lyra-sample-game-in-unreal-engine | Compare architecture vs lightweight custom project; licensed under Epic terms, not OSI open source. |
 | Locomotion | https://github.com/Sixze/ALS-Refactored and Epic Game Animation Sample | Choose one path after full-body camera/controller test. |
 | Gameplay reference | https://github.com/tomlooman/ActionRoguelike ; https://github.com/tomlooman/EpicSurvivalGame | Study architecture, verify branch/license before copying. |
@@ -24,7 +24,7 @@ Earlier repository discovery and recommendations are candidates, not compiled/ve
 | Other game references | https://github.com/CleverRaven/Cataclysm-DDA ; https://gitlab.com/veloren/veloren ; https://github.com/HasangerGames/suroi | Study high-level independently implemented ideas, no copying incompatible code/assets. |
 
 ## License policy
-Public source is not automatically reusable; GPL/AGPL/CC BY-SA and engine EULA compatibility need separate review. Preserve notices, record exact commit and asset source/license and distinguish official sample license from permissive open source. No acquired repositories, engine, code or benchmarks at this baseline. Any prior dates/version claims must be checked before installation. Read applicable toolchain/asset terms and IGN/OSM licenses. 
+Public source is not automatically reusable; GPL/AGPL/CC BY-SA and engine EULA compatibility need separate review. Preserve notices, record exact commit and asset source/license and distinguish official sample license from permissive open source. The 2026-12-17 research baseline predates the [standalone core](../../core/survival_core/README.md), offline GEO-01 build and browser tests. No candidate plugin is required by those experiments. Any prior dates/version claims must be checked before installation. Read applicable toolchain/asset terms and IGN/OSM licenses.
 
 ## 2026-12-17 focused follow-up
 See [animation, character and real-world map production](animation-and-geodata.md). Strongest new leads: native Unreal first-person renderer + official template; MPFB and free animation datasets; Rust Arnis as world-compiler reference; OSM2World for geometry export; Montréal city-published textured models and CityGML tooling. Individual asset and source code licenses differ. The tiny TrueFirstPersonPerspectivePlugin uses GPL-3.0 and ships no animations: reference only, not a dependency.

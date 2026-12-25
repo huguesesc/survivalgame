@@ -2,7 +2,7 @@
 import argparse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import urlsplit
+import re
 import webbrowser
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -13,6 +13,15 @@ MIME = {
     ".html": "text/html",
 }
 
+VIEWER = "/tools/graybox_viewer/"
+TRACE = VIEWER + "sample_trace_60m.json"
+FILES = {"index.html", "styles.css", "app.js", "scene.js", "preview.js", "inventory_hud.js",
+         "explore.js", "ecology_layer.js", "navigation.js", "inspector.js", "replay.js", "replay_panel.js"}
+PILOT = "/data/gemenos_pilot/"
+DATA = {"preview.glb", "manifest.json", "landmarks.geojson", "buildings.json",
+        "building_templates.json", "ecology_zones.json", "roads_trails.json", "waterways.json"}
+ROUTES = {TRACE} | {VIEWER + name for name in FILES} | {PILOT + name for name in DATA}
+
 
 class ViewerHandler(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, **MIME}
@@ -20,21 +29,32 @@ class ViewerHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
+        super().end_headers()
+
     def send_head(self):
-        # Resolve against the checkout even when launched from another directory.
-        # Exclude raw inputs, other repository files and directory listings.
-        if urlsplit(self.path).path == "/":
+        hosts = self.headers.get_all("Host", [])
+        if (self.client_address[0] != "127.0.0.1" or len(hosts) != 1 or
+                not re.fullmatch(r"(?:127[.]0[.]0[.]1|localhost)(?::[0-9]{1,5})?", hosts[0], re.I)):
+            self.send_error(403)
+            return None
+        if self.path == "/":
             self.send_response(302)
             self.send_header("Location", PAGE)
             self.send_header("Content-Length", "0")
             self.end_headers()
             return None
-        path = Path(self.translate_path(self.path)).resolve()
-        allowed = {
-            ROOT / "tools/graybox_viewer": {".html", ".js", ".css"},
-            ROOT / "data/gemenos_pilot": {".glb", ".geojson", ".json"},
-        }
-        if path.suffix not in allowed.get(path.parent, ()) or not path.is_file():
+        # Match literal routes before SimpleHTTPRequestHandler can normalize dot
+        # segments or decode escapes. The trace alias never accepts a filename.
+        if self.path == "/api/trace":
+            self.path = TRACE
+        if self.path not in ROUTES:
+            self.send_error(404)
+            return None
+        path = ROOT / self.path[1:]
+        if not path.is_file() or path.resolve() != path:
             self.send_error(404)
             return None
         return super().send_head()

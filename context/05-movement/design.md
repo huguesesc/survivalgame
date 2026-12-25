@@ -15,3 +15,11 @@
 | Q068 | Motion comfort | C | Adjustable camera shake and motion-sickness settings. |
 
 R: allow interruptible backward movement for lightweight interactions, but lock in place only for actions that clearly need both hands. Never trap player in long interaction animation. Test camera stabilization, FOV, motion blur/off, head bob and controller responsiveness. Physical grounding beats extreme camera distortion.
+
+## Initial camera choice · 2026-12-25
+
+Hugues confirmed switching between first- and third-person views for initial versions. Q057–061/Q068 · The [browser experiment](../../tools/graybox_viewer/README.md) keeps movement, heading and crouch on a shared player state. Walk uses eye height and Chase adds a right-shoulder offset and terrain pull-in. V, field of view, speeds and distances are trial settings. Review comfort on steep ground and near walls in the playable M1 scene. Controller mapping and Q062 remain open.
+
+## Package 14 · Retreat and perspective
+
+[Q062 and Q222 options](../OPEN_QUESTIONS_ANALYSIS.md) separate interruption from camera choice. **R for M1** Repeat the same reach test in both perspectives. Switching the view should preserve the actor's position, target and pending work. Measure reach from the actor to the target. The viewer has no authoritative interaction or wall test.

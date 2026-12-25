@@ -7,7 +7,7 @@ if not (ROOT / "tools/world_compiler").is_dir():  # Installed wheel
     ROOT = Path.cwd()
 RAW = ROOT / "data/raw"
 OUTPUT = ROOT / "data/gemenos_pilot"
-AOI = json.loads(Path(__file__).with_name("aoi_gemenos.json").read_text())
+AOI = json.loads(Path(__file__).with_name("aoi_gemenos.json").read_text(encoding="utf-8"))
 CENTER = AOI["center_2154"]
 SIZE = 1009
 
