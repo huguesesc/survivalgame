@@ -1,8 +1,10 @@
 #include "survival_core/interaction.hpp"
+#include "survival_core/audio_events.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <numeric>
+#include <type_traits>
 
 namespace survival_core {
 namespace {
@@ -59,6 +61,36 @@ std::optional<Treat> choose_treatment(const Session& s, EntityId patient, Contai
     if (auto t = pick(Treatment::Saline, "saline", [&](unsigned, const Wound&) {
             return state.blood_volume <= 80; })) return t;
     return pick(Treatment::Painkiller, "painkiller", [&](unsigned, const Wound&) { return state.shock >= 15; });
+}
+
+double foot_speed_mps(const Session& s, EntityId player, ContainerId rig, bool crouched, bool sprinting) {
+    constexpr double leg_splinted = 0.85, leg_fractured = 0.6;
+    double speed = crouched ? 0.9 : sprinting ? 4.5 : 1.8;
+    if (const auto load = s.inventory.load(rig)) speed *= load->movement_multiplier(10000);
+    if (const auto it = s.combat.patients().find(player); it != s.combat.patients().end())
+        for (auto leg : {BodyZone::LeftLeg, BodyZone::RightLeg}) {
+            const auto& wound = it->second.zones[static_cast<unsigned>(leg)];
+            if (wound.fractured) speed *= wound.splinted ? leg_splinted : leg_fractured;
+        }
+    return speed;
+}
+
+bool player_may(const InventoryWorld& inventory, const InventoryCommand& command, ContainerId rig,
+                const std::function<bool(ContainerId)>& accessible) {
+    const auto held = [&](ItemId id) {
+        const auto* item = inventory.find_item(id);
+        return item && accessible(item->location);
+    };
+    return std::visit([&](const auto& c) {
+        using T = std::decay_t<decltype(c)>;
+        if constexpr (std::is_same_v<T, Transfer>) return accessible(c.from) && accessible(c.to);
+        else if constexpr (std::is_same_v<T, Split>) return held(c.item);
+        else if constexpr (std::is_same_v<T, Merge>) return held(c.source) && held(c.target);
+        else if constexpr (std::is_same_v<T, Equip>) return c.rig == rig && held(c.item);
+        else if constexpr (std::is_same_v<T, Unequip>) return c.rig == rig;
+        else if constexpr (std::is_same_v<T, Drop>) return accessible(c.from) && accessible(c.world);
+        else return false;
+    }, command);
 }
 
 Result InteractionRouter::add(Placement p) {
@@ -171,7 +203,7 @@ InteractionOffer InteractionRouter::interact(Session& s, Interactor who, EntityI
     case InteractionVerb::OpenDoor:
     case InteractionVerb::CloseDoor:
         // Q063: a slow door trades time for a much smaller sound.
-        out.availability = s.simulation.emit_sound({p.position, quiet ? 35. : 60., NoiseKind::Door});
+        out.availability = s.simulation.emit_sound({p.position, quiet ? 35. : audio_profile(AudioEventKind::DoorWood).source_db, NoiseKind::Door});
         if (out.availability) open_[target] = out.verb == InteractionVerb::OpenDoor;
         break;
     case InteractionVerb::Fortify:

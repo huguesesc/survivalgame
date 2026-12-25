@@ -7,13 +7,25 @@
 | M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
 | M1 | First-person feel + map graybox | 3–6 weekends | M0 | C++ slice and perspective toggle written · Linux logic tested · UE compile and feel pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director tested on Linux · rendered pilot pending |
+| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director and surface sounds tested on Linux · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested, infected fight back · playable lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
-| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute headless run passed on Linux · playable slice pending |
+| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
-| M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
+| M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · in-process protocol tested on Linux |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 13 · 2026-12-25
+
+The core now has a sound catalogue, an in-process co-op protocol and a 24-hour soak. [Linux evidence](KPI_SCORECARD.md) covers 20/20 CTest entries in Release and sanitizer builds. **UE 5.5 and MSVC are NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 13 adds | What still blocks it |
+|---|---|---|
+| M2 | 48 more disk reloads, item books checked every 300 s | Widget (Q221), packaged restart |
+| M3 | Seven footstep surfaces, wall and weather muffling | UE surface trace, sound assets, rendered pilot |
+| M5 | Twelve truck trips and 24 barricade repairs in one run | Vehicle collision, controller driving |
+| M6 | Twelve game days without a broken invariant | A person playing it (K15), wound healing (Q227) |
+| M8 | Command checks, deltas, interest grid | More than one simulated actor, transport, two machines (K16, K17) |
 
 ## Package 10 · 2026-12-25
 

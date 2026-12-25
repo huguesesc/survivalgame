@@ -2,6 +2,8 @@
 
 #include "inventory_projection.hpp"
 
+#include <functional>
+
 namespace survival_core {
 
 enum class InteractableKind {
@@ -48,6 +50,13 @@ struct Interactor {
 // Best applicable treatment from supplies below root. Optionally limit it to one item.
 std::optional<Treat> choose_treatment(const Session& session, EntityId patient, ContainerId root,
                                       ItemId only = {});
+
+// Movement limit on foot from stance, load and leg wounds.
+double foot_speed_mps(const Session& session, EntityId player, ContainerId rig, bool crouched, bool sprinting);
+// Players only rearrange items they can reach. Creation, consumption and cargo registration have
+// dedicated authority paths and are always refused here.
+bool player_may(const InventoryWorld& inventory, const InventoryCommand& command, ContainerId rig,
+                const std::function<bool(ContainerId)>& accessible);
 
 // Checks reach and preconditions that the individual worlds leave to their host.
 class InteractionRouter {

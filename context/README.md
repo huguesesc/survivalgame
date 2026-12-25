@@ -23,7 +23,7 @@ Do not collapse these into one status; a question may include a confirmed part a
 | Loot / logistics | Q083–097, Q224 | [Inventory](07-inventory/design.md) |
 | Vehicles | Q098–115 | [Vehicles](08-vehicles/design.md) |
 | Construction | Q116–130 | [Bases](09-construction/design.md) |
-| Health / progression | Q131–146 | [Survival](10-survival/design.md) |
+| Health / progression | Q131–146, Q227 | [Survival](10-survival/design.md) |
 | NPCs / ecology | Q147–164 | [Population](11-population/design.md) |
 | World simulation | Q165–178 | [Weather](12-simulation/design.md) |
 | Solo progression | Q179–191 | [Single-player](13-singleplayer/design.md) |

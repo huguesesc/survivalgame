@@ -104,7 +104,7 @@ Result ShelterWorld::tick(Simulation& simulation) {
     const auto sunlight = simulation.climate().sunlight;
     for (auto& [id, s] : sites_) {
         if (s.grid.fuel_steps) {
-            if (auto r = simulation.emit_sound({s.position, 75, NoiseKind::Generator}); !r) return r;
+            if (auto r = simulation.emit_sound({s.position, generator_db, NoiseKind::Generator}); !r) return r;
         }
         distribute(s.grid, sunlight);
         for (auto& [key, b] : s.openings)

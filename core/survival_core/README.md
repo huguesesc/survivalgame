@@ -1,6 +1,17 @@
-# Standalone C++20 core · Packages 3, 5, 8, 9 and 10
+# Standalone C++20 core · Packages 3, 5, 8, 9, 10 and 13
 
 This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalSimulationSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) is the uncompiled UE host. D-017 stays R.
+
+## Reproduce Package 13 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/sg-build-pkg13-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/sg-build-pkg13-rel -j$(nproc)
+ctest --test-dir /tmp/sg-build-pkg13-rel --output-on-failure
+/tmp/sg-build-pkg13-rel/survival_soak_24h
+```
+
+For the sanitizer build, repeat the first three in a second directory with the flags given under Package 9. The soak test takes about 11 s in Release and 100 s with sanitizers. The soak tool exits 0 on success, 1 on a failed check and 2 on bad arguments.
 
 ## Reproduce Package 10 on Linux
 
@@ -54,7 +65,7 @@ Successful test output, including timings, is in `Testing/Temporary/LastTest.log
 ## Authority and projections
 
 1. Platform adapters send semantic button events and paired axes to [InputRouter](include/survival_core/input.hpp). Stick magnitude is remapped radially outside a default 0.18 deadzone. Button releases and idle sticks leave glyph selection alone. An explicit event takes priority in prompts. Hints generate no commands. Physical mappings remain deferred under D-024.
-2. The session owns one writer for [InventoryWorld](include/survival_core/inventory.hpp), [Simulation](include/survival_core/simulation.hpp), [CombatWorld](include/survival_core/combat.hpp), [VehicleWorld](include/survival_core/vehicles.hpp), [ShelterWorld](include/survival_core/shelter.hpp) and [PhysiologyWorld](include/survival_core/physiology.hpp). Serialize commands, ticks, reads and saves on that thread. Only trusted setup and restore code should replace a world. A future host must check access, ownership and proximity before submitting commands and filter data before replication. No transport, simultaneous writers or client authorization are implemented.
+2. The session owns one writer for [InventoryWorld](include/survival_core/inventory.hpp), [Simulation](include/survival_core/simulation.hpp), [CombatWorld](include/survival_core/combat.hpp), [VehicleWorld](include/survival_core/vehicles.hpp), [ShelterWorld](include/survival_core/shelter.hpp) and [PhysiologyWorld](include/survival_core/physiology.hpp). Serialize commands, ticks, reads and saves on that thread. Only trusted setup and restore code should replace a world. A future host must check access, ownership and proximity before submitting commands and filter data before replication. [ReplicationAuthority](include/survival_core/replication.hpp) does this for player commands since Package 13. No transport or simultaneous writers are implemented.
 3. Initialize with `InventoryWorld::create(initial, world)`. UI gets a detached `world.view(power_pct)` with a revision, physical state and subtree loads. Tablet power is read-only metadata. Use `submit(command, observed_revision)` for potentially stale actions. Convenience methods use the current revision for local actions.
 4. Commands operate on a private candidate. Validation precedes publication. The audit ledger records every M2 submission, including failures, with consecutive transaction IDs. Only successful commands advance the gameplay revision. A rejection changes the ledger in the save, while preserving all items, slots, loads, revision and next item ID. Copying the inventory and retaining the full ledger favor inspection in this experiment. Larger worlds will need measured storage and checkpoint policies.
 
@@ -130,6 +141,15 @@ All four stay idle until the host starts or fills them. `Session::tick` advances
 [bodycam.hpp](include/survival_core/bodycam.hpp) also solves the third-person chase view (D-025). Call `step`, sweep to the solved camera position, then call `collide` with the free fraction. [tools/headless_slice.cpp](tools/headless_slice.cpp) is a worked example of all systems together.
 
 Snapshots use schema 2. Schema 1 still loads. Public headers must not use Unreal macro names such as `check` or `verify` for functions.
+
+### Package 13 · Sound and co-op protocol
+
+| Header | Start with | Design |
+|---|---|---|
+| [audio_events.hpp](include/survival_core/audio_events.hpp) | `emit(simulation, footstep(surface, gait, grams, position))` | [Stealth](../../context/04-stealth/design.md) |
+| [replication.hpp](include/survival_core/replication.hpp) | `authority.join`, `submit`, `tick`, then `encode_delta(acknowledged, authority.view(session, player))` | [Multiplayer](../../context/14-multiplayer/design.md) |
+
+Call `authority.tick(session)` instead of `session.tick()`, not both. The host must authenticate connections and keep the last acknowledged state for each client. `authority.full` contains every secret, so send it only to trusted peers.
 
 ### Persistence
 

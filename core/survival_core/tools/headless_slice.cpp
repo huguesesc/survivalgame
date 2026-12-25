@@ -24,9 +24,6 @@ constexpr AgentId sentry{1};
 constexpr ContainerId pack{2};
 enum Site { Home, House, Cottage, DarkBarn, Shed, HayBarn, LargeHouse, Chapel, Farmhouse, Mill, Abbey };
 
-// Mapped roads, tracks and paths between the Maison du Parc and the abbey, simplified to 3 m.
-// Elevation sampled from core_height.png. Drivability on the ground is not verified.
-struct Point { Vec2 at; double z; };
 constexpr Point route[]{
     {{-388.4, -271.0}, 186.8}, {{-363.5, -276.9}, 186.2}, {{-342.6, -270.8}, 187.3}, {{-276.0, -278.2}, 190.7},
     {{-238.9, -275.0}, 195.3}, {{-182.1, -301.4}, 200.7}, {{-152.8, -296.9}, 207.7}, {{-142.7, -305.5}, 210.9},
@@ -37,7 +34,7 @@ constexpr Point route[]{
     {{666.8, -401.4}, 236.3}, {{689.5, -397.0}, 239.5}, {{707.9, -383.4}, 242.4}, {{753.4, -366.9}, 248.3},
     {{788.2, -345.3}, 252.2}, {{825.3, -314.6}, 255.4}, {{843.5, -289.3}, 257.0}, {{861.7, -293.9}, 256.3},
     {{883.7, -288.4}, 256.5}, {{915.5, -299.9}, 256.3}};
-constexpr std::size_t chapel_stop = 8, farm_stop = 15, mill_stop = 25, abbey_stop = std::size(route) - 1;
+static_assert(abbey_stop == std::size(route) - 1);
 
 double distance(Vec2 a, Vec2 b) { return std::hypot(a.x - b.x, a.y - b.y); }
 double rounded(double v, int digits) {
@@ -616,6 +613,8 @@ const std::vector<Place>& places() {
         {"way/155491913", "Abbaye de Saint-Pons", {936.023, -306.912}, 257.297}};
     return all;
 }
+
+std::span<const Point> road() { return route; }
 
 Report run(const std::filesystem::path& slot, bool reload) {
     try {

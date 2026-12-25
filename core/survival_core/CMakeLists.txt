@@ -18,7 +18,8 @@ add_library(survival_core STATIC
     src/weather.cpp src/weather_save.cpp src/loot.cpp src/loot_save.cpp
     src/crafting.cpp src/crafting_save.cpp src/ai_director.cpp src/ai_director_save.cpp
     src/session_snapshot.cpp src/bodycam.cpp src/inventory_projection.cpp
-    src/interaction.cpp src/slice.cpp)
+    src/interaction.cpp src/slice.cpp
+    src/audio_events.cpp src/replication.cpp)
 target_include_directories(survival_core PUBLIC include)
 target_compile_features(survival_core PUBLIC cxx_std_20)
 core_settings(survival_core)
@@ -33,6 +34,10 @@ if(BUILD_PERSISTENCE)
     add_executable(survival_headless_slice tools/survival_headless_slice.cpp tools/headless_slice.cpp)
     target_link_libraries(survival_headless_slice PRIVATE survival_persistence)
     core_settings(survival_headless_slice)
+
+    add_executable(survival_soak_24h tools/survival_soak_24h.cpp tools/soak_24h.cpp tools/headless_slice.cpp)
+    target_link_libraries(survival_soak_24h PRIVATE survival_persistence)
+    core_settings(survival_soak_24h)
 endif()
 
 include(CTest)
@@ -48,7 +53,8 @@ if(BUILD_TESTING)
     foreach(name IN ITEMS test_inventory_invariants test_simulation_stealth test_input_abstraction
                           test_combat_medical test_vehicles_mobility test_shelter_logistics
                           test_physiology_survival test_bodycam test_ue_contract
-                          test_weather_cycle test_loot_scavenging test_crafting_repair test_ai_director)
+                          test_weather_cycle test_loot_scavenging test_crafting_repair test_ai_director
+                          test_audio_events test_replication_protocol)
         core_test(${name} survival_core tests)
     endforeach()
     target_compile_definitions(test_ue_contract PRIVATE
@@ -65,6 +71,9 @@ if(BUILD_TESTING)
         target_include_directories(test_headless_slice_60m PRIVATE tools)
         target_compile_definitions(test_headless_slice_60m PRIVATE
             REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../..")
+        core_test(test_soak_24h_stability survival_persistence tests)
+        target_sources(test_soak_24h_stability PRIVATE tools/soak_24h.cpp tools/headless_slice.cpp)
+        target_include_directories(test_soak_24h_stability PRIVATE tools)
         add_test(NAME survival_headless_slice_cli
                  COMMAND survival_headless_slice --trace-out headless_slice_trace.json)
     endif()

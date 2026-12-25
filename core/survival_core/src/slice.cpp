@@ -9,8 +9,7 @@ using enum ErrorCode;
 
 // Fictional tuning for one semi-automatic sidearm.
 constexpr Projectile sidearm_shot{100, 40};
-constexpr double gunshot_db = 130, cruise_mps = 8, steer_rate = 1.2, leg_splinted = 0.85, leg_fractured = 0.6;
-constexpr Quantity comfortable_grams = 10000;
+constexpr double cruise_mps = 8, steer_rate = 1.2;
 
 bool stores_stock(InteractableKind kind) {
     return kind == InteractableKind::LootContainer || kind == InteractableKind::WaterStation ||
@@ -262,7 +261,7 @@ Result SliceCoordinator::fire() {
     if (!round) return {Exhausted};
     if (!sound_room()) return {Capacity};
     if (auto r = session_->inventory.consume_one(round, "ammo", session_->inventory.revision()); !r) return r;
-    if (auto r = session_->simulation.emit_sound({actor().position, gunshot_db, NoiseKind::Gunshot}); !r) return r;
+    if (auto r = emit(session_->simulation, audio_event(AudioEventKind::ShotUnsuppressed, actor().position)); !r) return r;
     // Success means a round was spent. Whether anything was struck is never reported (D-008).
     if (session_->combat.components().contains(aim_)) {
         Impact impact;
@@ -330,20 +329,8 @@ bool SliceCoordinator::accessible(ContainerId id) const {
 }
 
 Result SliceCoordinator::submit(InventoryCommand command, std::uint64_t revision) {
-    const auto held = [&](ItemId id) {
-        const auto* item = session_->inventory.find_item(id);
-        return item && accessible(item->location);
-    };
-    const bool allowed = std::visit([&](const auto& c) {
-        using T = std::decay_t<decltype(c)>;
-        if constexpr (std::is_same_v<T, Transfer>) return accessible(c.from) && accessible(c.to);
-        else if constexpr (std::is_same_v<T, Split>) return held(c.item);
-        else if constexpr (std::is_same_v<T, Merge>) return held(c.source) && held(c.target);
-        else if constexpr (std::is_same_v<T, Equip>) return c.rig == slice_rig && held(c.item);
-        else if constexpr (std::is_same_v<T, Unequip>) return c.rig == slice_rig;
-        else if constexpr (std::is_same_v<T, Drop>) return accessible(c.from) && c.world == opened();
-        else return false; // Consumption and cargo registration have dedicated paths.
-    }, command);
+    const bool allowed = player_may(session_->inventory, command, slice_rig,
+                                    [&](ContainerId id) { return accessible(id); });
     return allowed ? session_->inventory.submit(std::move(command), revision) : Result{InvalidArgument};
 }
 
@@ -388,8 +375,9 @@ Result SliceCoordinator::step() {
             stride_ = std::fmod(stride_, 0.75);
             const bool fast = sprinting() && sample_.speed_mps > 2;
             if (sound_room())
-                if (auto r = s.simulation.emit_sound({a.position, sample_.crouched ? 28. : fast ? 58. : 42.,
-                        fast ? NoiseKind::FootstepSprint : NoiseKind::FootstepWalk}); !r) return r;
+                if (auto r = emit(s.simulation, footstep(weathered(sample_.surface, s.weather.ground_wetness()),
+                        sample_.crouched ? Gait::Crouch : fast ? Gait::Sprint : Gait::Walk,
+                        s.inventory.load(slice_rig)->weight_grams, a.position)); !r) return r;
         }
     }
     a.flashlight = flashlight_;
@@ -443,14 +431,7 @@ bool SliceCoordinator::sprinting() const {
 
 double SliceCoordinator::move_speed_mps() const {
     if (vehicle_) return 0;
-    double speed = sample_.crouched ? 0.9 : sprinting() ? 4.5 : 1.8;
-    speed *= session_->inventory.load(slice_rig)->movement_multiplier(comfortable_grams);
-    if (const auto it = session_->combat.patients().find(slice_player); it != session_->combat.patients().end())
-        for (auto leg : {BodyZone::LeftLeg, BodyZone::RightLeg}) {
-            const auto& wound = it->second.zones[static_cast<unsigned>(leg)];
-            if (wound.fractured) speed *= wound.splinted ? leg_splinted : leg_fractured;
-        }
-    return speed;
+    return foot_speed_mps(*session_, slice_player, slice_rig, sample_.crouched, sprinting());
 }
 
 } // namespace survival_core

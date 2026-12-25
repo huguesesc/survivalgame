@@ -4,6 +4,7 @@
 #include "survival_core/simulation.hpp"
 
 #include <filesystem>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -20,6 +21,12 @@ struct Place {
     double z;
 };
 const std::vector<Place>& places();
+
+// Mapped roads, tracks and paths between the Maison du Parc and the abbey, simplified to 3 m.
+// Elevation sampled from core_height.png. Drivability on the ground is not verified.
+struct Point { survival_core::Vec2 at; double z; };
+std::span<const Point> road();
+inline constexpr std::size_t chapel_stop = 8, farm_stop = 15, mill_stop = 25, abbey_stop = 33;
 
 struct Report {
     std::string failure;     // Empty on success.

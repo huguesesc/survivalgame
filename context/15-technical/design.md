@@ -74,3 +74,42 @@ The coordinator receives save and load functions from its host. A load is checke
 - Core vehicles and infected ignore walls. Vehicles have no reverse.
 - Only actors loaded at begin play join the session. World Partition streaming needs late registration.
 - Saving blocks the game thread and the command ledger grows without limit. Measure both on Windows before a long session.
+
+## Package 13 architecture · 2026-12-25
+
+| Layer | Owns | Must not |
+|---|---|---|
+| [`audio_events`](../../core/survival_core/include/survival_core/audio_events.hpp) | Catalogue, surface and wall rules, engine-neutral cue data | Load assets or change the save format |
+| [`replication`](../../core/survival_core/include/survival_core/replication.hpp) | Envelope, validation, records, delta, interest | Simulate, open sockets or trust a client |
+| [`soak_24h`](../../core/survival_core/tools/soak_24h.cpp) | Scripted endurance run | Ship in the game library |
+
+Design detail is in [multiplayer](../14-multiplayer/design.md), [stealth](../04-stealth/design.md) and [simulation](../12-simulation/design.md).
+
+### Choices
+
+- **Records come from the save.** `SessionSnapshot::save` already writes every authoritative field in canonical form. Splitting it into records means the digest cannot miss a field that is saved. The cost is about 1.1 ms per client view.
+- **One rule, one place.** `foot_speed_mps` and `player_may` moved out of `SliceCoordinator` so solo and network checks cannot drift. Generator and vehicle sound levels are also defined once.
+- **Sounds map to existing `NoiseKind` values.** A new value would have been written into saves that older builds refuse. Snapshot schema 2 is unchanged.
+- **FNV-1a finds accidents, not attackers.** The transport must authenticate and encrypt.
+- **Malformed input cannot change state.** Both decoders check bounds and work on a copy. Tests truncated and altered thousands of frames under ASan and UBSan.
+
+### Wire format
+
+Integers are LEB128. Digests and doubles are eight little-endian bytes. The first byte is the format version.
+
+| Frame | Layout |
+|---|---|
+| Command `0xC1` | player, seq, tick, operation byte, fields |
+| Delta `0xD1` | base digest, target digest, tick, removed count and keys, changed count, then per record: key, kept start, kept end, new length, new bytes |
+
+A key is a kind byte and an ID. Kind and operation numbers are part of the format. Change the version byte before reordering them.
+
+### Soak benchmark
+
+Release build, 24 simulated hours with 48 disk reloads and all checks: 5.26–5.31 s in three trials, about 16,300 simulated seconds per real second. The sanitizer build ran the same day twice in 102 s without a report. Conditions are in the [scorecard](../../roadmap/KPI_SCORECARD.md).
+
+### UE integration left to do
+
+- Report the physical surface in `PlayerSample` and play `AudioCue` data. Neither exists in the UE module.
+- Rebuild both Win64 libraries. MSVC has not compiled Packages 9, 10 or 13.
+- Q225 gains two candidates: a position for doors and other components, needed to replicate them, and more than one actor.

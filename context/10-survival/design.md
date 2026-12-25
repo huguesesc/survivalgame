@@ -68,3 +68,7 @@ Dirty water cannot be drunk. There is no illness (Q136 stays P), and cooking raw
 ### What the 60-minute run showed
 
 The run used a 60-minute day, half of the default test day. The survivor ate twice and drank three times. Body temperature ranged from 36.4 to 39.0 °C, and fatigue reached its limit because the script does not sleep. Sleep is covered separately by `test_physiology_survival`. Needs scale with the day, so a longer day means fewer meals per real hour.
+
+## Package 13 finding · 2026-12-25
+
+- **Q227 (O)** — Should wounds heal, and how fast? Treatment stops bleeding, but injury damage, lost blood and shock never recover by themselves. Saline and painkillers restore the last two. Injury damage has no cure, so about twelve infected hits to the torso are fatal over any length of time. The [24-hour soak](../12-simulation/design.md) exposed this. Options are slow healing during sleep, healing only when fed and treated, or lasting injuries. Raised by the agent. Relates to Q137 and Q146.

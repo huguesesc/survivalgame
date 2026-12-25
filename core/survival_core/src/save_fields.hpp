@@ -9,6 +9,12 @@ using json::Array;
 using json::Object;
 using json::Value;
 
+// FNV-1a over canonical bytes. Detects accidental differences only, never tampering.
+constexpr std::uint64_t fnv1a(std::string_view bytes, std::uint64_t value = 14695981039346656037ULL) {
+    for (const char c : bytes) value = (value ^ static_cast<unsigned char>(c)) * 1099511628211ULL;
+    return value;
+}
+
 inline void check(bool valid) {
     if (!valid) throw json::Error("invalid save field");
 }

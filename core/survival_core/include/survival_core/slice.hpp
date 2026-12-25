@@ -1,5 +1,6 @@
 #pragma once
 
+#include "audio_events.hpp"
 #include "bodycam.hpp"
 #include "input.hpp"
 #include "interaction.hpp"
@@ -34,6 +35,7 @@ struct PlayerSample {
     Vec2 position{};
     double speed_mps{};
     bool crouched{};
+    Surface surface{}; // From the host's ground trace.
 };
 
 struct StepReport {

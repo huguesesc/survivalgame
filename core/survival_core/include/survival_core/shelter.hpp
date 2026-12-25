@@ -43,6 +43,7 @@ public:
     ShelterWorld& operator=(const ShelterWorld&) = delete;
 
     static constexpr unsigned build_seconds = 30, repair_seconds = 10, reinforced = 50;
+    static constexpr double generator_db = 75;
     static constexpr unsigned fuel_steps = 120000 / Simulation::step_ms;
     Result add_site(EntityId id, ShelterSite site);
     Result fortify(EntityId site, EntityId opening, ItemId plank, std::uint64_t revision);

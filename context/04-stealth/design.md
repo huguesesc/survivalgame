@@ -60,3 +60,56 @@ The simulation never reads the camera mode. Infected see the body, not the camer
 
 - Walls do not block sight or sound outside the shelter rule. Surfaces and footwear have no effect yet (Q054).
 - Moonlight is missing (Q042). Night light sits at a fixed floor of 0.015.
+
+## Package 13 · Sound catalogue and propagation · 2026-12-25
+
+Code: [audio events](../../core/survival_core/include/survival_core/audio_events.hpp) · [tests](../../core/survival_core/tests/test_audio_events.cpp). Levels are fictional game values (R), not measurements. No question status changed. No audio files were added.
+
+### One path for every sound
+
+An event has a kind, a place, a surface and a level. `emit` hands it to the existing sound queue, where nearby infected and the director hear it. `audio_cue` turns the same event into plain data for an engine: cue name, volume, muffling filter, radius and loop flag. The player and the infected therefore respond to the same source level.
+
+`level heard = source − 20·log10(distance) − 0.03·distance − weather masking − walls`
+
+Nearby infected (threshold 25 dB) do not lose the 0.03 dB per metre. Distant groups (threshold 28 dB) do. Weather masking is the existing rain, wind and fog rule. Each occupied building between source and listener removes 15 dB times its roof quality. Two people inside the same building hear each other without loss.
+
+### Footsteps by surface (Q054)
+
+Distances are how far a distant group could hear in still weather, carrying 10 kg.
+
+| Surface | Offset | Crouch 28 dB | Walk 42 dB | Sprint 58 dB |
+|---|---:|---:|---:|---:|
+| Grass | −5 | under 1 m | 3 m | 17 m |
+| Forest floor | −1 | under 1 m | 4 m | 26 m |
+| Asphalt | 0 | 1 m | 5 m | 29 m |
+| Interior stone | +1 | 1 m | 6 m | 32 m |
+| Interior wood | +2 | 1 m | 6 m | 35 m |
+| Puddle or soaked hard ground | +5 | 2 m | 9 m | 48 m |
+| Gravel | +6 | 2 m | 10 m | 53 m |
+
+Asphalt and gravel become puddle when ground wetness reaches 0.6. Gear rustle starts at 14 dB and rises 0.6 dB per kilogram up to 45 kg. It is added to every step, so a heavy pack matters most when crouching.
+
+### Other sounds
+
+| Sound | Level | Distant group, still | In a storm (−20 dB) |
+|---|---:|---:|---:|
+| Shot | 130 | 1,320 m | 798 m |
+| Shot, suppressed | 98 | 522 m | 174 m |
+| Barricade, metal / wood | 78 / 70 | 174 / 92 m | 29 / 12 m |
+| Generator | 75 | 139 m | 21 m |
+| Utility truck, idle level | 72 + 0.7 per m/s | 109 m | 15 m |
+| Door, metal / wood | 68 / 60 | 77 / 35 m | 10 / 4 m |
+| Bolt / reload | 54 / 48 | 19 / 10 m | 2 m / none |
+| Medical, eating, drinking | 34 / 30 / 28 | 2 m or less | none |
+
+Vehicles and generators already queue their own sound. `emit` refuses those three kinds so they cannot count twice. No cue confirms a hit or a kill (D-008), and a test checks the names.
+
+### In the playable coordinator
+
+`PlayerSample` now has a surface, reported by the host's ground trace. Unset means asphalt, which keeps the earlier levels apart from the small rustle of carried gear. UE does not set it yet.
+
+### Gaps
+
+- Terrain and walls outside shelters still do not block sound. Footwear has no effect.
+- Eating, treatment, reload, bolt and barricade sounds are in the catalogue, but the coordinator does not emit them yet. Doing so makes those actions riskier, so review the feel first.
+- The unmerged Package 14 and 15 branches use other surface names and viewer offsets, for example gravel +4 and forest floor −4. Choose one table when merging.

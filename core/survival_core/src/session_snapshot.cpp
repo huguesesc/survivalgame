@@ -5,16 +5,7 @@
 #include <cmath>
 
 namespace survival_core {
-namespace {
 using namespace fields;
-
-// FNV-1a over canonical JSON. Detects accidental corruption only.
-std::uint64_t checksum(std::string_view bytes) {
-    std::uint64_t value = 14695981039346656037ULL;
-    for (unsigned char c : bytes) value = (value ^ c) * 1099511628211ULL;
-    return value;
-}
-} // namespace
 
 Result Session::advance(EntityId site, bool sleeping) {
     const ShelterSite* shelter = nullptr;
@@ -75,7 +66,7 @@ std::string SessionSnapshot::save(const Session& s, std::uint64_t generation) {
         {"loot",json::parse(LootSave::save(s.loot))},
         {"crafting",json::parse(CraftingSave::save(s.crafting))},
         {"director",json::parse(DirectorSave::save(s.director))}};
-    const auto sum = checksum(json::serialize(payload));
+    const auto sum = fnv1a(json::serialize(payload));
     return json::serialize(Object{{"schema_version",2}, {"checksum",sum}, {"payload",std::move(payload)}});
 }
 
@@ -86,7 +77,7 @@ Result SessionSnapshot::load(std::string_view bytes, std::unique_ptr<Session>& d
         if (version != 1 && version != 2) return {ErrorCode::UnsupportedVersion};
         const auto& p = root.at("payload");
         check(root.as<Object>().size() == 3 && p.as<Object>().size() == (version == 1 ? 8u : 12u));
-        check(root.at("checksum").uint() == checksum(json::serialize(p)));
+        check(root.at("checksum").uint() == fnv1a(json::serialize(p)));
         auto s = std::make_unique<Session>();
         s->generation = p.at("generation").uint();
         auto document = [&](const char* key) { return json::serialize(p.at(key)); };

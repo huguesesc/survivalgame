@@ -92,3 +92,15 @@ Template for each subsequent decision update:
 - The hour-long run and the checks around it found three defects, now fixed. A session with prints on damp ground wrote a save that could not be loaded. Infected gave up on a sound about 70 m short of it. `CraftingWorld::check` clashed with an Unreal macro and would have stopped the UE build.
 - [Linux evidence](../roadmap/KPI_SCORECARD.md): 17/17 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
 - **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9 and 10, physical devices. Only D-025 was added. No other Q or D status changed. D-017/D-019/D-020 remain R, Q166 and Q221 remain open, and Q086, Q101, Q128, Q153 and Q174 remain deferred.
+
+## 2026-12-25 — Package 13 · Sound catalogue, co-op protocol preparation, 24-hour soak
+
+- Owner requested protocol preparation for private co-op, a sound taxonomy and a 24-hour endurance run.
+- Added [surface footsteps, gear, weapon, door, vehicle and foley levels](04-stealth/design.md) with one propagation rule. The coordinator now uses them. A laden player is slightly louder, and the host can report a surface.
+- Added a [command envelope, authority checks, deltas and a 250 m interest grid](14-multiplayer/design.md). It runs inside one process. No networking exists, and infected do not notice guests yet.
+- Added `survival_soak_24h`. [Twelve game days](12-simulation/design.md) with 48 disk reloads matched an uninterrupted run.
+- Moved the walking speed and inventory permission rules out of `SliceCoordinator` so solo and co-op share them. Snapshot schema 2 is unchanged.
+- New open question raised by the agent: Q227, wound healing (O).
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 20/20 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10 and 13, any network or second machine. No Q or D status changed. D-017/D-019/D-020 remain R and Q166 and Q221 remain open.
+- This branch starts from Package 10. Packages 11, 12, 14 and 15 are on other branches and were not merged or tested here.
