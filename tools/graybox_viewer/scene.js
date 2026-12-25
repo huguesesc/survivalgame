@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { navigation } from "./navigation.js";
+import { palette } from "./inspector.js";
 import { drape, surfaceHeight } from "./preview.js";
 
 export async function loadModel(url) {
@@ -26,19 +28,48 @@ function setupLighting(scene) {
   scene.add(sky, sun, moon);
   scene.background = new THREE.Color();
   scene.fog = new THREE.FogExp2();
-  const day = new THREE.Color();
-  return ({ sky: color, density, ambient, phase, elevation, visibility }) => {
-    const daylight = Math.max(0, Math.sin(elevation));
-    const darkness = Math.max(0, -Math.sin(elevation));
-    sun.position.set(Math.sin(phase), Math.sin(elevation), 0.48);
+  const day = new THREE.Color(), dusk = new THREE.Color(0xf8aa79);
+  return value => {
+    sun.position.set(...value.direction);
     moon.position.copy(sun.position).negate();
-    sun.intensity = daylight * visibility * 2.45;
-    moon.intensity = darkness * visibility * 0.32;
-    sky.intensity = 0.09 + ambient * (0.8 + visibility * 0.5);
-    scene.background.setHex(0x0b162c).lerp(day.setHex(color), ambient);
+    sun.color.setRGB(...value.sunRGB);
+    sky.color.setRGB(...value.skyRGB);
+    sun.intensity = value.sunlight;
+    moon.intensity = value.moonlight;
+    sky.intensity = value.diffuse;
+    scene.background.setHex(0x0b162c).lerp(day.setHex(value.sky), value.ambient)
+      .lerp(dusk, value.twilight * 0.54);
     scene.fog.color.copy(scene.background);
-    scene.fog.density = density;
+    scene.fog.density = value.density;
   };
+}
+
+function makeAvatar() {
+  const avatar = new THREE.Group();
+  function part(shape, color, y, z = 0) {
+    const mesh = new THREE.Mesh(shape, new THREE.MeshStandardMaterial({ color }));
+    mesh.position.set(0, y, z);
+    avatar.add(mesh);
+  }
+  part(new THREE.CapsuleGeometry(0.27, 0.87, 8, 16), 0x385758, 0.705);
+  part(new THREE.SphereGeometry(0.205, 20, 16), 0xe0c4a1, 1.58);
+  part(new THREE.SphereGeometry(0.218, 20, 12, 0, 2 * Math.PI, 0, 1.45), 0x29434a, 1.58);
+  part(new THREE.BoxGeometry(0.32, 0.035, 0.18), 0x29434a, 1.61, -0.19);
+  part(new THREE.BoxGeometry(0.43, 0.56, 0.23), 0xb96d40, 0.98, 0.29);
+  part(new THREE.BoxGeometry(0.35, 0.065, 0.025), 0xffcf81, 1.07, 0.41);
+  part(new THREE.BoxGeometry(0.33, 0.2, 0.08), 0x975030, 0.86, 0.425);
+  avatar.visible = false;
+  return avatar;
+}
+
+function buildingColours(boxes, buildings) {
+  const original = boxes.geometry.attributes.color;
+  const coded = original.clone(), color = new THREE.Color();
+  buildings.forEach(({ kit }, i) => {
+    color.set(palette[kit.archetype]);
+    for (let v = 0; v < 8; v++) coded.setXYZ(i * 8 + v, color.r, color.g, color.b);
+  });
+  return enabled => boxes.geometry.setAttribute("color", enabled ? coded : original);
 }
 
 function setupLabels(root, places, priority, height, jump) {
@@ -103,6 +134,8 @@ export function createMap(canvas, markers, data, places) {
     mesh.material = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: mesh === boxes });
   }
 
+  const paint = buildingColours(boxes, buildings);
+  const avatar = makeAvatar();
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
   const scene = new THREE.Scene();
@@ -120,20 +153,21 @@ export function createMap(canvas, markers, data, places) {
     water: overlay(paths(data.water), grid, height, 0x32baff, 0.8),
     core: overlay([corePath(manifest.aoi)], grid, height, 0xff7954, 2),
   };
-  scene.add(...Object.values(layers));
+  scene.add(avatar, ...Object.values(layers));
   const outline = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry()),
     new THREE.LineBasicMaterial({ color: 0x53ffdc, depthTest: false, fog: false }));
   outline.visible = false;
   outline.renderOrder = 1;
   model.add(outline);
 
-  const center = new THREE.Vector3(-250, height(-250, 0), 0);
+  const center = new THREE.Vector3(-415, height(-415, -321), 321);
   const offset = new THREE.Vector3(-1800, 2480, 2550);
   controls.target.copy(center);
   camera.position.copy(center).add(offset);
   controls.update();
 
   let flight = null;
+  let showPlaces = true;
   let selectedPlace = null;
   let navigating = false;
   let pending = false;
@@ -141,11 +175,16 @@ export function createMap(canvas, markers, data, places) {
     if (!pending) requestAnimationFrame(frame);
     pending = true;
   }
+  const explorer = navigation({
+    canvas, camera, controls, avatar, grid, height, buildings, redraw,
+    cancelFlight() { navigating = false; flight = null; },
+  });
   function fly(target, delta) {
+    explorer.orbit();
     navigating = false;
     flight = {
       start: performance.now(), from: controls.target.clone(), eye: camera.position.clone(),
-      target, end: target.clone().add(delta),
+      target: target.clone(), end: target.clone().add(delta),
     };
     redraw();
   }
@@ -178,6 +217,8 @@ export function createMap(canvas, markers, data, places) {
         controls.update();
       }
     }
+    explorer.update(now);
+    markers.hidden = !controls.enabled || !showPlaces;
     renderer.render(scene, camera);
     labels(camera, selectedPlace, controls.getDistance());
   }
@@ -199,7 +240,7 @@ export function createMap(canvas, markers, data, places) {
       down = event.isPrimary && event.button === 0 ? event : null;
     });
     canvas.addEventListener("pointerup", event => {
-      if (!down || !model.visible || event.pointerId !== down.pointerId ||
+      if (document.pointerLockElement || !down || !model.visible || event.pointerId !== down.pointerId ||
           Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > 5) return;
       const rect = canvas.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(
@@ -211,11 +252,65 @@ export function createMap(canvas, markers, data, places) {
     });
   }
 
+  const route = new THREE.Group();
+  route.visible = false;
+  scene.add(route);
+  let cursor, routeBounds;
+  function setRoute({ frames, markers }, colors) {
+    route.traverse(child => {
+      child.geometry?.dispose();
+      child.material?.dispose();
+    });
+    route.clear();
+    const path = frames.map(f => [f.x, f.y]);
+    const line = overlay([path], grid, height, 0x34ffe4, 1.5);
+    // Draw these review annotations above roofs, including indoor stops.
+    Object.assign(line.material, { depthTest: false, depthWrite: false, fog: false });
+    line.renderOrder = 2;
+    route.add(line);
+    routeBounds = new THREE.Box3().setFromObject(line);
+    function points(positions, color, size, order) {
+      const geometry = new THREE.BufferGeometry().setFromPoints(positions);
+      const mesh = new THREE.Points(geometry, new THREE.PointsMaterial({
+        color, size, sizeAttenuation: false, depthTest: false, depthWrite: false, fog: false,
+      }));
+      mesh.renderOrder = order;
+      return mesh;
+    }
+    for (const [type, color] of Object.entries(colors)) {
+      const positions = markers.filter(m => m.type === type)
+        .map(m => new THREE.Vector3(m.x, height(m.x, m.y) + 1.5, -m.y));
+      if (positions.length) route.add(points(positions, 0x13262a, 13, 3), points(positions, color, 9, 4));
+    }
+    cursor = new THREE.Group();
+    cursor.add(points([new THREE.Vector3()], 0x13262a, 18, 5),
+      points([new THREE.Vector3()], 0xffffff, 12, 6));
+    route.add(cursor);
+  }
+
   return {
-    onPick, jump,
+    onPick, jump, setRoute,
+    get orbiting() { return controls.enabled; },
+    showRoute(active) { route.visible = active; redraw(); },
+    moveMarker({ x, y }) {
+      cursor.position.set(x, height(x, y) + 1.5, -y);
+      if (route.visible) redraw();
+    },
+    frameRoute() {
+      const size = routeBounds.getSize(new THREE.Vector3());
+      const width = canvas.clientWidth - (window.innerWidth > 1000 ? 620 : 0);
+      const aspect = Math.max(0.35, width / canvas.clientHeight);
+      const distance = 1.26 * Math.max(size.x / aspect, size.z + size.y, 100);
+      fly(routeBounds.getCenter(new THREE.Vector3()), new THREE.Vector3(0, distance, distance * 0.28));
+    },
+    focusEvent({ x, y }) {
+      fly(new THREE.Vector3(x, height(x, y), -y), new THREE.Vector3(0, 105, 65));
+    },
+    colours(enabled) { paint(enabled); redraw(); },
+    clearHighlight() { outline.visible = false; redraw(); },
     overview() { selectedPlace = null; fly(center, offset); },
     layer(id, visible) {
-      if (id === "places") markers.hidden = !visible;
+      if (id === "places") showPlaces = visible;
       else layers[id].visible = visible;
       redraw();
     },

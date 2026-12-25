@@ -8,7 +8,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | 2,148 D-022 rows and 3,004 loot anchors checked offline. Independent controls and UE seams NOT RUN |
-| K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | NOT RUN |
+| K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | Browser switching and terrain math checked. Physical input and comfort acceptance NOT RUN |
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Full gameplay tasks NOT RUN |
 | K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed |
@@ -23,9 +23,37 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | 17-file pilot 9,787,802 bytes after enrichment. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 12 passed 78/78 pytest and Node with synthetic raw fallback. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Linux Package 11 passed 108/108 pytest, 9/9 named Node tests, 8/8 standalone CTest suites and two Chrome smoke runs. Earlier Windows 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-25 · Package 11 · K04–K07 / K10 / K12 / K15 / K19–K20
+
+Codex reviewed the working tree based on `b8b1683` on `pkg-11-graybox-viewer-fps-replay`. Debian 13.8 x86-64 Intel Xeon guest, 8 logical CPUs. Python 3.13.5, pytest 9.2.0, Node 24.24.0. GCC 14.2.0, CMake/CTest 3.31.6, four-job Release build with `-O3 -DNDEBUG -std=c++20 -Wall -Wextra -Wpedantic -O2`. [Runbook](../tools/graybox_viewer/README.md) · [Tests](../tools/graybox_viewer/tests/).
+
+| Check | Baseline | Experiment target | Observed |
+|---|---|---|---|
+| K04 · D-022 | Six preview types in the viewer | One gameplay row per pickable box | 2,148/2,148 joined with reversed template order. Five family totals matched the manifest. Chrome selected `way/1589185565` by search and raycast. |
+| K04/K05 · exploration | Orbit only | Shared grounded movement, camera clearance and focus-safe switching | Node sampled chase from 64,009 grid vertices with varying yaw, pitch and stance, all at least 0.35 m clear within 0.000001 m tolerance. A separate ridge test caught an intervening obstruction. Chrome exercised drag, pointer lock, sprint, crouch and V. Search, select and dialog focus suppressed V. |
+| K06/K07 · mock inventory | Package 4 single dialog | Retain power independence during exploration | I released pointer lock and opened inventory. Physical HTML matched at 100% and 0%. Torch moved to Pouch at 0%. Tab opened from canvas focus. No timed physical input tasks. |
+| K10/K12 · lighting | Clock and weather readouts | Check daylight direction, colour, fog order and wrap | Five selectable presets tested. Midnight and 24:00 matched. Chrome selected all five and displayed 24:00. No AI detection or weather physics measured. |
+| K15/K19 · replay | No browser trace | Read a complete hour with three permitted event categories | Verified 320 retained rows and 14 events against a local 721-row Package 10 export. Three encounters, six departures and five shelter entries. All 319 interpolation intervals checked, inventory stepped at snapshots. End load 13.340 kg. [Source and projection](../tools/graybox_viewer/README.md#data-and-reproduction) recorded. Owner playability and release clearance remain open. |
+| K20 · regression | Before edits, 78 passed in 8.61 s and Node exit 0 | Zero failures and skips | **108 passed in 8.53 s** on final verification, after 108 passed in 8.82 s (66 compiler, 42 viewer). Both Node invocations passed **9/9** named tests plus existing assertions. Standalone **8/8 CTest** passed in **0.31 s**. Two browser smoke runs exited 0. |
+
+```sh
+/tmp/sg-venv/bin/pytest -q
+node tools/graybox_viewer/tests/logic.js
+node --test tools/graybox_viewer/tests/logic.js
+cmake -S core/survival_core -B /tmp/pkg11-core -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/pkg11-core --parallel 4
+ctest --test-dir /tmp/pkg11-core --output-on-failure
+python3 tools/graybox_viewer/tests/browser_smoke.py
+python3 tools/graybox_viewer/tests/browser_smoke.py /tmp/pkg11-full.json
+```
+
+The [HTTP tests](../tools/graybox_viewer/tests/test_viewer.py) checked loopback TCP, literal routes, MIME, trace byte equality, Host and peer restrictions, path traversal and a symlink escape. Compiler integration still uses the Package 12 synthetic raw fallback. Headless Chrome 157.0.8103.78 with Playwright 1.65.2 and SwiftShader enabled ran at 1440 × 900. The script also checked horizontal overflow at 1024, 800 and 375 px. The second picker input was a temporary copy of the local export. Only the compact projection ships. During development two smoke expectations were corrected after checking substring matches (`villa` includes `village_house`) and the fixture's final load. Chrome logged ReadPixels stall warnings during inspection. Local logs include `/tmp/pkg11-core/Testing/Temporary/LastTest.log`, `/tmp/pkg11-browser.log` and `/tmp/pkg11-sample-browser.log`.
+
+The CTest run covers this branch's standalone core. The simulation export was read as data. No new headless hour, UE5 build, packaged restart, wall collision, survey, controller or FPS measurement. Next compare the same workshop and approach in a playable trial cell after engine integration.
 
 ## 2026-12-25 · Package 12 · K04 / K18–K20
 

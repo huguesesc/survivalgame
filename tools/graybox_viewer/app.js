@@ -1,3 +1,5 @@
+import { joinBuildings, filterBuildings, fields, palette } from "./inspector.js";
+import { mountReplay } from "./replay_panel.js";
 import { mountInventory } from "./inventory_hud.js";
 import { advance, signals } from "./preview.js";
 
@@ -8,6 +10,7 @@ const urls = {
   roads: "/data/gemenos_pilot/roads_trails.json",
   water: "/data/gemenos_pilot/waterways.json",
   buildings: "/data/gemenos_pilot/buildings.json",
+  templates: "/data/gemenos_pilot/building_templates.json",
   landmarks: "/data/gemenos_pilot/landmarks.geojson",
 };
 
@@ -58,32 +61,35 @@ function setupClock() {
 }
 
 function setupInspector(buildings, map) {
-  const template = el("template");
-  for (const id of [...new Set(buildings.map(b => b.template_id))].sort()) {
-    template.add(new Option(id, id));
+  const archetype = el("template"), search = el("search"), metadata = el("metadata");
+  for (const [family, color] of Object.entries(palette)) {
+    const label = family.replaceAll("_", " ");
+    archetype.add(new Option(label, family));
+    const key = document.createElement("span");
+    key.textContent = label;
+    key.style.setProperty("--key", color);
+    el("legend").append(key);
   }
-  let matches = buildings;
-  let current = -1;
-  function show(building, fly) {
-    if (template.value && building.template_id !== template.value) {
-      template.value = "";
+  el("colours").onchange = () => {
+    el("legend").hidden = !el("colours").checked;
+    map.colours(el("colours").checked);
+  };
+  let matches = buildings, current = -1;
+  function show(building, fly, picked = false) {
+    metadata.replaceChildren();
+    el("prev").disabled = el("next").disabled = !building;
+    if (!building) {
+      el("result").value = "No matches";
+      map.clearHighlight();
+      return;
+    }
+    if (!matches.includes(building)) {
+      search.value = archetype.value = "";
       matches = buildings;
     }
     current = matches.indexOf(building);
     el("result").value = `${current + 1} / ${matches.length}`;
-    const fields = [
-      ["OSM ID", building.id],
-      ["Template ID", building.template_id],
-      ["OBB length", building.length_m.toFixed(2) + " m"],
-      ["OBB width", building.width_m.toFixed(2) + " m"],
-      ["OBB yaw", building.yaw_deg.toFixed(2) + "°"],
-      ["Floors", building.floors + (building.levels_estimated ? " est." : " tagged")],
-      ["Height", building.height_m + " m" + (building.height_estimated ? " est." : " tagged")],
-      ["Variation ID", building.variation_id],
-    ];
-    const metadata = el("metadata");
-    metadata.replaceChildren();
-    for (const [label, value] of fields) {
+    for (const [label, value] of fields(building)) {
       const term = document.createElement("dt"), detail = document.createElement("dd");
       term.textContent = label;
       detail.textContent = value;
@@ -92,20 +98,25 @@ function setupInspector(buildings, map) {
     el("model").checked = true;
     map.layer("model", true);
     map.highlight(building, fly);
-    metadata.closest("aside").scrollTop = metadata.closest("aside").scrollHeight;
+    if (picked) el("inspector").scrollIntoView({ block: "nearest" });
   }
-  template.onchange = () => {
-    matches = template.value ? buildings.filter(b => b.template_id === template.value) : buildings;
-    show(matches[0], true);
+  function filter() {
+    matches = filterBuildings(buildings, archetype.value, search.value);
+    show(matches[0], map.orbiting);
+  }
+  archetype.onchange = search.oninput = filter;
+  search.onkeydown = event => {
+    if (event.key === "Enter" && !event.isComposing && matches.length) show(matches[current], true);
   };
   el("prev").onclick = () => show(matches[current <= 0 ? matches.length - 1 : current - 1], true);
   el("next").onclick = () => show(matches[(current + 1) % matches.length], true);
-  map.onPick(index => show(buildings[index], false));
+  map.onPick(index => show(buildings[index], false, true));
 }
 
 async function start() {
   mountInventory();
   const connectClock = setupClock();
+  const connectReplay = mountReplay();
   // Local HUD and readouts stay available if CDN modules or WebGL are unavailable.
   const scene = await import("./scene.js").catch(error => {
     throw Error("Three.js unavailable. Check access to cdn.jsdelivr.net and reload.", { cause: error });
@@ -120,10 +131,12 @@ async function start() {
     if (!response.ok) throw Error(`${url} · HTTP ${response.status}`);
     data[key] = await response.json();
   }));
+  data.buildings = joinBuildings(data.buildings, data.templates);
   const places = data.landmarks.features.map(feature => feature.properties);
   const map = scene.createMap(el("world"), el("markers"), data, places);
   setupInspector(data.buildings, map);
   connectClock(map.illuminate);
+  connectReplay(map);
   const jump = el("jump");
   for (const place of places.slice().sort((a, b) => a.name.localeCompare(b.name, "fr"))) {
     const duplicate = places.some(p => p !== place && p.name === place.name);
