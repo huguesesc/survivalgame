@@ -33,17 +33,29 @@ private:
 };
 
 enum class WeatherState { Clear, Overcast, Rain, Fog, Storm };
+struct Climate {
+    double ambient_c, wind_mps, rain, sunlight;
+    double drying{1}; // Scales how fast wet clothing dries.
+};
 struct WeatherEffects {
     double visibility_multiplier, acoustic_masking_db, track_decay_multiplier;
 };
 WeatherEffects effects(WeatherState weather);
 
-enum class NoiseKind { FootstepWalk, FootstepSprint, Vehicle, Gunshot, Door };
+// Continuous conditions from WeatherWorld. They replace the fixed WeatherState profile while set.
+struct Atmosphere {
+    Climate climate;
+    WeatherEffects effects;
+    double light, wind_heading; // Radians towards which the wind blows.
+};
+
+enum class NoiseKind { FootstepWalk, FootstepSprint, Vehicle, Gunshot, Door, Generator };
 struct NoiseEvent {
     Vec2 origin;
     double source_db;
     NoiseKind kind;
 };
+double received_db(const NoiseEvent& event, Vec2 listener, double masking_db);
 double received_db(const NoiseEvent& event, Vec2 listener, WeatherState weather);
 
 struct TrackMark {
@@ -57,6 +69,7 @@ struct Actor {
     Vec2 position;
     Stance stance{Stance::Standing};
     bool flashlight{}, tablet_glow{};
+    bool indoors{}; // Walls hide most of the actor. Set by the session while the director runs.
 };
 
 enum class InfectedState { Idle, Patrol, Investigate, Alert, Hunt };
@@ -75,6 +88,7 @@ struct InfectedAgent {
     std::optional<Vec2> last_track{};
 };
 
+bool sees(const InfectedAgent& agent, const Actor& actor, double ambient_light, double visibility_multiplier);
 bool sees(const InfectedAgent& agent, const Actor& actor, double ambient_light, WeatherState weather);
 
 class Simulation {
@@ -93,6 +107,18 @@ public:
     Result emit_noise(NoiseEvent event);
     Result emit_sound(NoiseEvent event) { return emit_noise(event); }
     Result tick(double dt_sec);
+    Result can_tick(double dt_sec) const;
+    std::size_t noise_slots() const { return max_noises - noises_.size(); }
+    const auto& noises() const { return noises_; }
+    // Muffle queued sounds that start within radius of centre, such as inside a building.
+    void muffle(Vec2 centre, double radius, double db);
+
+    // Derived state. WeatherWorld supplies it again after a load, so it is not saved here.
+    void set_atmosphere(const Atmosphere& atmosphere) { atmosphere_ = atmosphere; }
+    Climate climate() const;
+    WeatherEffects weather_effects() const { return atmosphere_ ? atmosphere_->effects : effects(weather_); }
+    double ambient_light() const { return atmosphere_ ? atmosphere_->light : clock_.ambient_light(); }
+    double wind_heading() const { return atmosphere_ ? atmosphere_->wind_heading : 0; }
 
     const auto& clock() const { return clock_; }
     WeatherState weather() const { return weather_; }
@@ -102,10 +128,13 @@ public:
 
 private:
     friend struct SimulationSave;
+    friend class DirectorWorld;
+    Result remove_agent(AgentId id); // Only for agents the director handed over.
     void step();
     void footprint(Vec2 position, std::optional<Vec2>& previous);
     DayNightClock clock_;
     WeatherState weather_{WeatherState::Clear};
+    std::optional<Atmosphere> atmosphere_;
     std::uint64_t remainder_ns_{};
     std::optional<Actor> actor_;
     std::optional<Vec2> actor_track_;

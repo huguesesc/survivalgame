@@ -3,20 +3,31 @@
 #include "CoreMinimal.h"
 #include "Engine/DataAsset.h"
 #include "InputAction.h"
+#include "survival_core/input.hpp"
 #include "SurvivalInputConfig.generated.h"
+
+class UInputMappingContext;
 
 UENUM(BlueprintType)
 enum class ESurvivalButton : uint8
 {
     Crouch, Sprint, Interact, ToggleInventory,
     QuickSlot1, QuickSlot2, QuickSlot3, QuickSlot4,
-    ToggleFlashlight, ToggleTablet, PrimaryAction, SecondaryAction
+    ToggleFlashlight, ToggleTablet, PrimaryAction, SecondaryAction,
+    LeanLeft, LeanRight, Freelook, Reload,
+    EnterExitVehicle, QuickHeal, SaveSnapshot, TogglePerspective
 };
+
+// Same semantic action for both devices (D-003).
+survival_core::Action ToCoreAction(ESurvivalButton Button);
 
 USTRUCT(BlueprintType)
 struct SURVIVALGAME_API FSurvivalInputSet
 {
     GENERATED_BODY()
+
+    UPROPERTY(EditAnywhere, Category="Context")
+    TObjectPtr<UInputMappingContext> Context;
 
     UPROPERTY(EditAnywhere, Category="Axes")
     TObjectPtr<UInputAction> Move;
@@ -40,4 +51,7 @@ public:
 
     UPROPERTY(EditAnywhere, Category="Input")
     FSurvivalInputSet Gamepad;
+
+    /** Trial layout for smoke tests before input assets exist. Final layouts stay open under D-024. */
+    static USurvivalInputConfig* CreatePrototype(UObject* Outer);
 };

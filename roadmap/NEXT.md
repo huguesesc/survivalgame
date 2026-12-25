@@ -1,16 +1,38 @@
 # Next three work packages
 
+**2026-12-25 · Package 17** — The [Linux contract suite](KPI_SCORECARD.md) passed. The Windows build remains first. Package 6b's importer and tests are now integrated and extended here. Package 15 was a read-only reference. Its full data is external. UE5 Editor runtime on Lenovo is **NOT RUN**. The [M8 backlog](../context/14-multiplayer/design.md) stays behind solo proof.
+
+### Historical handoffs
+
+**2026-12-25 · Package 13** — Sound catalogue, co-op protocol preparation and the 24-hour soak pass on [Linux](KPI_SCORECARD.md). The next task is unchanged: the Windows build, now covering Packages 9, 10 and 13. When it works, have UE report the ground surface and play the cue data. Co-op stays at M8. Its first task is to let the core simulate more than one actor. Choose one surface table when merging the Package 14 and 15 branches.
+
+**2026-12-25 · Package 10** — The four world systems, the 60-minute headless run and the first/third-person toggle (D-025) pass on [Linux](KPI_SCORECARD.md). UE has never compiled any of it. The Windows build is still the next task, and it now covers Packages 9 and 10 together. After it works, add search, crafting and shoot-an-infected commands to `SliceCoordinator`, then start weather, loot and the director from the UE seed.
+
+**2026-12-25 · Package 9** — The UE 5.5 first-person slice is written and its rules pass on [Linux](KPI_SCORECARD.md). It has never been compiled by UE. The next task is the Windows build below. Everything else in M1 and M2 waits on it.
+
+**2026-12-22 · Package 8** — [Windows verification](KPI_SCORECARD.md) passed for the standalone core and optional disk adapter. The [reproduction steps](../core/survival_core/README.md) include the test-disabled library build. Three compiler integration cases still need the archived raw inputs. UE linking and packaged play remain unverified.
+
+### Earlier queue
+
 **2026-12-18 · Wave 2 handoff (Codex 5-hour limit reached)** — Packages 4 (`f8b8daf`), 5 (`a9e21f4`), and 6a (UE5 C++ bridge module, uncompiled on Linux) are pushed on `main`. Remaining Wave 2 packages queued for Grok Build CloudAgents (or next Codex window after 06:30 CET):
 - **Package 6b (UE5 Python Importer + Linux mock tests):** Build `unreal/Content/Python/import_gemenos_pilot.py` (reading `data/gemenos_pilot/manifest.json`, validating SHA-256 hashes, computing exact UE5 Landscape Z-scale and left-handed cm/yaw transforms, placing road splines, D-022 OBB building placeholders, and named landmarks) plus `tools/ue_importer_tests/test_import_gemenos_pilot.py` using a lightweight mock `unreal` module on Linux.
-- **Package 7 (M6 Headless 60-Minute Solo Survival Vertical-Slice Harness):** Build `core/survival_core/tools/survival_headless_slice.cpp` loading real `data/gemenos_pilot/` metadata and running an integrated 3,600 s simulated solo survival scenario exercising M1–M5 together with 32 persistent infected, vehicle cargo/fuel/acoustics, combat/medical treatment, 10 mid-session save/reload cycles, conservation/NaN assertions, CPU tick stats, and CTest integration.
+- **Package 7 (M6 Headless 60-Minute Solo Survival Vertical-Slice Harness):** Delivered by Package 10, without loading the map files at run time and with at most 25 active infected. Original brief: Build `core/survival_core/tools/survival_headless_slice.cpp` loading real `data/gemenos_pilot/` metadata and running an integrated 3,600 s simulated solo survival scenario exercising M1–M5 together with 32 persistent infected, vehicle cargo/fuel/acoustics, combat/medical treatment, 10 mid-session save/reload cycles, conservation/NaN assertions, CPU tick stats, and CTest integration.
 
 **2026-12-18 · Package 5 review fixes tested** — The [standalone core](../core/survival_core/README.md) rejects mismatched combat and inventory revisions and out-of-bounds driving. [Linux evidence](KPI_SCORECARD.md) covers five CTest suites and 32 pytest cases. M0–M5 remain open. The [Package 4 viewer](../tools/graybox_viewer/README.md) runs separately via `python3 tools/graybox_viewer/serve.py`.
 
-1. **M0 / DEV-01** — Next run the [Legion inventory and UE 5.5 verification](../unreal/README.md). Blocked here by the lack of Windows, PowerShell and UE5. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
-2. **M0 / GEO-01** — Use Landmark jump and the core boundary layer to review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Import one terrain into UE5 on Windows, check orientation and scale, then measure urban/rural streaming and package cost. Keep expansion gated.
-3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Review stale commands and restore failures, then test the single-writer adapter and interrupted disk saves. Connect the inventory to core snapshots and commands before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot when Windows and engine tooling are available.
+### Active priorities
+
+1. **M0 / DEV-01** — Next build both core libraries with MSVC, run the 21 CTest entries there, and compile the Package 17 module including the four row structs and editor-only plugins using the [Windows steps and first checks](../unreal/README.md). Expect some compile fixes. The existing Win64 library predates Package 9 and must be rebuilt. Toggle the view near walls and in the truck, since collision has only been tested in the core. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
+2. **M0 / GEO-01** — Use Landmark jump and the core boundary layer to review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Follow the [importer runbook](../tools/ue_importer/README.md) in a disposable level. Check the manual heightmap, signed coordinates, D-022 tags, marker counts, four saved tables after reopening and one replacement. Then measure urban/rural streaming and package cost. Keep expansion gated.
+3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Check the floor tags, gear gain and weather masking through OnSoundReady. Compare door and open-air shots for zero confirmation in both views. Exercise the schema 2 snapshot through a packaged restart, including backup recovery after truncation. Build one inventory and prompt widget on `USurvivalInventoryViewModel` before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot once the engine build is ready.
 
 ## Questions worth discussing next
+- [Q227](../context/10-survival/design.md): should wounds heal, and how fast? Today they never do, which limits any long game.
+- [Q222](../context/02-interface/design.md): what drains and charges the tablet?
+- [Q223](../context/05-movement/design.md): should injury and fatigue affect aim as well as the view?
+- [Q224](../context/07-inventory/design.md): where do items dropped on open ground live?
+- [Q226](../context/05-movement/design.md): should public multiplayer allow the third-person view? Not urgent.
+- [Q225](../context/15-technical/design.md): what should the next save format add? Height above ground matters first, because a save made upstairs restores at ground level.
 - Select exact Gémenos / Saint-Pons 2×2 km pilot polygon. Later compare Montréal sample tile only if useful.
 - When we reach UI work: what should ONE inventory view look like on screen (Q221)? No battery-dependent change of physical inventory layout.
 - Which cadence feels right in play after testing 60/120/180 minutes? The 120-minute prototype default remains R under D-019.

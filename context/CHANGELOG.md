@@ -59,3 +59,56 @@ Template for each subsequent decision update:
 - Added `USurvivalCoreSubsystem`, `UInventoryViewModel`, `ASurvivalCharacterBase`, and `USurvivalInputConfig` delegating authoritative state to `survival_core` under D-002, D-021, and D-024.
 - Kept `unreal/` explicitly marked **uncompiled on Linux / ready for UE 5.5 compile on Windows Legion**. No UE5 build, editor launch, or FPS claimed.
 - Deferred Package 6b (`unreal/Content/Python/import_gemenos_pilot.py` + `tools/ue_importer_tests/`) and Package 7 (M6 headless 60-minute solo survival vertical slice) to `roadmap/NEXT.md` after Codex reached its 5-hour usage limit.
+
+## 2026-12-22 — Package 8 · Windows, shelter, survival and persistence
+
+- Owner requested experiments under D-002/D-007/D-015. The [core](../core/survival_core/README.md) now connects [shelter logistics](09-construction/design.md) and [solo physiology](10-survival/design.md) to a six-world snapshot. Disk writes and backup recovery live in a separate optional library.
+- Fixed MSVC stringification of the JSON fixture and made world-compiler text I/O explicitly UTF-8. [Windows evidence](../roadmap/KPI_SCORECARD.md) records 8/8 CTest suites, 20 disk round trips, clean Release builds and 17 passing compiler cases with three raw-data skips. A failed blackout test exposed residual battery charge and passed after the draw fix.
+- No Q or D status changes. D-017/D-019/D-020 remain R and Q166 remains open. No UE build, physical power-loss test, packaged restart or playability claim.
+
+## 2026-12-25 — Package 9 · First-person vertical slice (UE uncompiled)
+
+- Owner requested the UE 5.5 first-person C++ slice, host tests and deeper context docs. Engine-free rules live in the [core](../core/survival_core/README.md): body camera, input holds and focus, unified inventory projection, interactions and a fixed-step coordinator. The [UE module](../unreal/README.md) adapts them.
+- Replaced the uncompiled Package 6a `USurvivalCoreSubsystem`, `UInventoryViewModel` and `ASurvivalCharacterBase` with `USurvivalSimulationSubsystem`, `USurvivalInventoryViewModel` and `ASurvivalCharacter`. Keeping both sets would have broken D-002 and D-021. The session is now per world instead of per game instance.
+- Host duties that Package 5 left open now have code: reach and open-container checks on inventory, stations, fuel and boards.
+- The request named `InputMapper` and `InputState`. The existing type is `InputRouter`, which stays. `InputState` is new.
+- Rewrote contracts in [interface](02-interface/design.md), [controls](03-controls/design.md), [movement](05-movement/design.md), [inventory](07-inventory/design.md) and [technical](15-technical/design.md). Trial bindings, camera values and telemetry choices are R.
+- New open questions, all O and raised by the agent: Q222 tablet energy, Q223 injury and aim, Q224 ground drops, Q225 save schema 2.
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 11/11 CTest suites in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 header tool, compile, Editor, package or play on the Lenovo, and MSVC for the new core. No Q or D status changed. D-017/D-019/D-020 remain R, D-010/D-018 bounds remain P/R, and Q166 and Q221 remain open.
+
+## 2026-12-25 — Owner decision D-025 · perspective toggle
+
+- Hugues, 2026-12-25: "I'd like in the initial versions to be able to toggle 1st and 3rd person."
+- Previous position: D-001 (C) described a first-person game only, and no decision covered a third-person view.
+- New position: **D-025, C**. Initial versions support toggling between the first-person bodycam and a third-person over-shoulder/chase view. D-001 stays C. Affects M1. D-003 (shared input) and D-008 (no hit or kill markers) apply in both views.
+- Arm length, shoulder offset, field of view and the trial keys are agent choices (R). Q226, on public multiplayer, is new and open.
+
+## 2026-12-25 — Package 10 · World systems, 60-minute headless slice, perspective toggle
+
+- Added four core systems: [seeded weather](12-simulation/design.md), [finite loot](10-survival/design.md), [crafting and repair](10-survival/design.md) and an [infected director](11-population/design.md). Snapshot schema 2 saves them. Schema 1 saves still load.
+- Added `survival_headless_slice`, a scripted solo hour on Gémenos coordinates with 20 disk reloads checked against an uninterrupted run.
+- Added the D-025 toggle to the core, the trial bindings and the uncompiled UE module. Controller reload moved from press to tap on A so that hold A can switch view.
+- The hour-long run and the checks around it found three defects, now fixed. A session with prints on damp ground wrote a save that could not be loaded. Infected gave up on a sound about 70 m short of it. `CraftingWorld::check` clashed with an Unreal macro and would have stopped the UE build.
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 17/17 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9 and 10, physical devices. Only D-025 was added. No other Q or D status changed. D-017/D-019/D-020 remain R, Q166 and Q221 remain open, and Q086, Q101, Q128, Q153 and Q174 remain deferred.
+
+## 2026-12-25 — Package 13 · Sound catalogue, co-op protocol preparation, 24-hour soak
+
+- Owner requested protocol preparation for private co-op, a sound taxonomy and a 24-hour endurance run.
+- Added [surface footsteps, gear, weapon, door, vehicle and foley levels](04-stealth/design.md) with one propagation rule. The coordinator now uses them. A laden player is slightly louder, and the host can report a surface.
+- Added a [command envelope, authority checks, deltas and a 250 m interest grid](14-multiplayer/design.md). It runs inside one process. No networking exists, and infected do not notice guests yet.
+- Added `survival_soak_24h`. [Twelve game days](12-simulation/design.md) with 48 disk reloads matched an uninterrupted run.
+- Moved the walking speed and inventory permission rules out of `SliceCoordinator` so solo and co-op share them. Snapshot schema 2 is unchanged.
+- New open question raised by the agent: Q227, wound healing (O).
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 20/20 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10 and 13, any network or second machine. No Q or D status changed. D-017/D-019/D-020 remain R and Q166 and Q221 remain open.
+- This branch starts from Package 10. Packages 11, 12, 14 and 15 are on other branches and were not merged or tested here.
+
+## 2026-12-25 — Package 17 · UE integration contracts and Gémenos importer
+
+- The Package 13 baseline had a standalone protocol and catalogue. The [world subsystem](../unreal/Source/SurvivalGame/Private/SurvivalSimulationSubsystem.cpp) now connects one coordinator clock to guest commands, per-viewer snapshots, client acknowledgements, seeded weather and sound descriptors. The [multiplayer plan](14-multiplayer/design.md) separates the running host experiment from proposed prediction, transport and M8 work.
+- D-025 remains C. The existing first-person and chase solver now drives a UE spring-arm socket. Shared input, one physical inventory and zero hit or kill feedback remain D-003/D-021/D-008. No trial camera setting became a requirement.
+- Adapted this project's Package 6b importer and tests. Added four reflected DataTable schemas, a C++20 stream parser, D-022 metadata joins, ecology markers and mock asset checks. The [technical design](15-technical/design.md) records the coordinate and ownership boundaries. The Package 15 bundle was read externally. No imported assets or data added.
+- The raw compiler archive was absent. Adapted the Package 15 temporary synthetic fixture for offline compiler integration and added a compiler-to-importer check. Real archive replay remains unverified here. See [Linux evidence](../roadmap/KPI_SCORECARD.md).
+- **NOT RUN** on Lenovo for Package 17 — MSVC, UHT, UBT, UE5 Editor runtime, packaging and play. No network session, actual audio playback or performance claim. All gates remain open. No Q or D status changed. D-017/D-019/D-020 remain R and Q221/Q226 stay open.

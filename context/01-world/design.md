@@ -18,3 +18,9 @@ See [geodata feasibility](geodata-feasibility.md). Design constraint: large regi
 
 ## 2026-12-17 refinement
 The owner accepts Gémenos as first manageable geographic pilot and wants reproducible modular building templates. Exact AOI, eventual world location and expansion are still open. Montréal is a candidate second benchmark; see [real-world and character pipeline research](../15-technical/animation-and-geodata.md). Prototype visual fidelity should be comparable in ambition to an ordinary survival sandbox (DayZ as reference, not a copied asset/style); much higher realism later if performance and resources permit.
+
+## Package 17 · pilot import evidence · 2026-12-25
+
+Q001–007 and D-010/D-018/D-022 retain their status. The [UE importer](../../tools/ue_importer/README.md) preserves footprint scale, source ID and seeded variation when assigning the new reusable gameplay template. Real-world labels and polygons do not describe private interiors. Shelter, water and road markers are planning aids. No marker grants ownership, potable water or a passable route.
+
+The read-only Package 15 bundle produced 2,148 building placeholders, 57 shelter clusters, 20 water points and 55 chokepoints in the surround mock. The core retained 42 buildings and 1, 16 and 25 markers respectively. The DataTables cover the surround in either case. The checked-in legacy pilot still works without the optional layers. Raw-source replay, independent control points, actual terrain import and distribution review remain separate gates. See [technical details](../15-technical/design.md) and [evidence](../../roadmap/KPI_SCORECARD.md).

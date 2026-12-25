@@ -4,16 +4,71 @@
 
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
-| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Linux compiler evidence](KPI_SCORECARD.md), Windows and UE tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Planned |
-| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Planned |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Planned |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
-| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Linux core tested · driving and shelter pending |
-| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Planned |
+| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
+| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Spring-arm and importer contracts tested on Linux · UE compile and feel pending |
+| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
+| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Seeded weather and audio descriptors tested on Linux · playback and rendered pilot pending |
+| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested, infected fight back · playable lab pending |
+| M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
+| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
-| M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
+| M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · host and guest bridge tested in process, no transport |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 17 · 2026-12-25
+
+[Linux evidence](KPI_SCORECARD.md) now covers 21 CTest entries and 98 Python tests. The [Editor handoff](../unreal/README.md) remains the next gate. **UE5 Editor runtime on Lenovo is NOT RUN.** No gate closed.
+
+| Gate | Evidence added | Remaining test |
+|---|---|---|
+| M0 | Existing bundle and external Package 15 data read by the mock. Four CSVs parsed in C++ | Build with MSVC and UHT, import one Landscape, reload DataTables, package |
+| M1 | Core camera solver drives a spring-arm socket in source. Mock placement retains D-022 IDs | Wall, vehicle and corner tests on both devices, independent map controls |
+| M2/M4 | Physical inventory matches at both power extremes. Shot audio and HUD match across hit and miss | One widget and packaged save restart, visual and audible inspection |
+| M3 | Surface tags, seeded weather and separate shoe and equipment descriptors | Licensed or original cues, listener checks on two floors, rendered infected |
+| M8 | One authority clock, guest filtering, lost ACK and reset checks | Simulated guests, authenticated transport, real clients, K16/K17 |
+
+## Package 13 · 2026-12-25
+
+The core now has a sound catalogue, an in-process co-op protocol and a 24-hour soak. [Linux evidence](KPI_SCORECARD.md) covers 20/20 CTest entries in Release and sanitizer builds. **UE 5.5 and MSVC are NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 13 adds | What still blocks it |
+|---|---|---|
+| M2 | 48 more disk reloads, item books checked every 300 s | Widget (Q221), packaged restart |
+| M3 | Seven footstep surfaces, wall and weather muffling | UE surface trace, sound assets, rendered pilot |
+| M5 | Twelve truck trips and 24 barricade repairs in one run | Vehicle collision, controller driving |
+| M6 | Twelve game days without a broken invariant | A person playing it (K15), wound healing (Q227) |
+| M8 | Command checks, deltas, interest grid | More than one simulated actor, transport, two machines (K16, K17) |
+
+## Package 10 · 2026-12-25
+
+The core now has weather, loot, crafting and a persistent infected population. A scripted solo hour runs all systems together without a renderer. [Linux evidence](KPI_SCORECARD.md) covers 17/17 CTest entries in Release and sanitizer builds. **UE 5.5 compilation on Linux is NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 10 adds | What still blocks it |
+|---|---|---|
+| M1 | First- and third-person toggle (D-025) | UE compile, body mesh, feel on both devices |
+| M2 | Schema 2 saves, item condition, 20 reloads in one run | Widget (Q221), coordinator commands for search and crafting |
+| M3 | Seeded weather, scent, distant groups, 25-infected limit | Rendered pilot, moonlight, second surface, UE infected |
+| M4 | Infected attack and go down, weapon and tire repair | Shooting infected through the coordinator, melee, feel |
+| M5 | Reinforced boards, powered bench, truck trip with cargo | Vehicle collision, controller driving, tire effects |
+| M6 | The whole loop runs headless for an hour | A person playing it in a packaged build (K15) |
+
+## Package 9 · 2026-12-25
+
+The first-person slice now exists as C++: character, controller, body camera, interactables, one inventory ViewModel and disk saves around the tested core. [Linux evidence](KPI_SCORECARD.md) covers 11/11 suites in Release and sanitizer builds. **UE 5.5 compilation and runtime on the Lenovo are NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 9 adds | What still blocks it |
+|---|---|---|
+| M0 | Both libraries wired into the module | First UE build, launch and package |
+| M1 | Walk, sprint, crouch, lean, freelook, comfort scale | Compile, stamina, prone, climb, 10-minute loop on both devices |
+| M2 | Unified view, access checks, quick slots, saves | Widget (Q221), timed tasks, ground drops (Q224) |
+| M3 | Footstep, door and shot noise reach infected in the core | Infected actors in UE |
+| M4 | Magazine, firing, door breach without markers | Infected damage in both directions |
+| M5 | Trunk, cab, driving, boards, generator | Collision with walls, reverse, controller drive |
+| M6 | One save covers the whole loop | Schema 2 choices (Q225), packaged restart |
+
+## Package 8 · 2026-12-22
+
+[Windows evidence](KPI_SCORECARD.md) covers native MSVC builds, 8/8 CTest suites, 20 disk round trips, backup recovery and 17 passing world-compiler cases with 3 raw-data skips. [Session](../core/survival_core/README.md) connects M2 inventory, M3 survival, M4 combat and M5 logistics in a headless update path. No gate closed. Next prove a packaged restart with actor, supplies, shelter and vehicle state intact. Unreal linking, controller use and full-loop playability still need evidence.
 
 ## Package 5 · 2026-12-18
 
@@ -31,6 +86,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - **Exit:** reproducible project opens and packages on target Windows laptop, agent can build/test and collect evidence; one tile import with deterministic manifest; engine selection recorded. KPI K01/K02/K03 baseline established. No gameplay promises.
 
 ## M1 — Camera and world test
+- [ ] Toggle between first-person bodycam and third-person chase view (D-025). Core and UE code written, UE uncompiled.
 - [ ] First-person grounded move, sprint/stamina, crouch/prone, lean, climb/vault and basic interactions in test scene (advanced traversal later).
 - [ ] Adjustable camera effects and comfort options, input abstraction with keyboard/mouse and controller. Controller smoke test from day one; detailed mapping/layout decisions deferred. Native first-person template/rendering benchmark first, compare one locomotion/animation path; test comfort and world-body representation.
 - [ ] 2×2 km pilot terrain graybox nested within 4×4 km regional test (optional if M0 budget permits); placeholders/road splines, one small modeled accessible building, one forest/urban edge; footprint-scaled reusable shell/interior archetype. Establish basic functional visual quality before polishing. 

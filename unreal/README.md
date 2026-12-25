@@ -1,6 +1,6 @@
 # SurvivalGame · DEV-01 on Windows
 
-**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. Project maps, input-mapping assets and third-party plugins are not installed yet; Package 6a adds uncompiled C++ bridge classes to `core/survival_core`.
+**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. Project maps, input-mapping assets and third-party plugins are not installed yet. Package 9 adds the uncompiled first-person C++ slice and Package 10 a first/third-person toggle (D-025).
 
 ## Inventory and project generation
 
@@ -59,22 +59,45 @@ Keep console output, `unreal/Saved/Logs/` and packaged logs locally. Record the 
 
 ## Integration boundary
 
-The runtime module registers a game instance subsystem with empty lifecycle hooks. Under D-002 and D-003 both input schemes will send semantic commands through this adapter. The planned `core/survival_core/` C++20 library will validate and simulate locally for solo play. UI reads snapshots and events. A separate persistence adapter will serialize versioned state and stable IDs. No library, save format or network transport is linked yet.
+Under D-002 and D-003 both input devices send semantic commands to one `SliceCoordinator` from `core/survival_core`. UI reads detached projections. `core/survival_persistence` owns the save file. [Class roles and frame order](../context/15-technical/design.md) · [bindings](../context/03-controls/design.md).
 
-## Package 6a · C++20 `survival_core` bridge (uncompiled on Linux)
+## Package 9 · First-person slice (uncompiled)
 
-`SurvivalGame.Build.cs` now links `core/survival_core` (C++20, exceptions enabled for `json.hpp`, `EnhancedInput` dependency) and adds four bridge classes delegating authoritative state to `survival_core` under D-002:
+UHT, UBT, MSVC linking, the Editor and play are **NOT RUN**. The Linux contract test reads these sources as text and cannot confirm UE API use.
 
-- `USurvivalCoreSubsystem` — single-writer `UGameInstanceSubsystem` owning `InventoryWorld`, `Simulation`, `CombatWorld`, `VehicleWorld`, and `InputRouter`, with save/restore hooks.
-- `UInventoryViewModel` — UI-facing projection of detached read-only `InventoryViewSnapshot` (one physical inventory view regardless of tablet power per D-021).
-- `ASurvivalCharacterBase` — character base forwarding semantic Enhanced Input events to `USurvivalCoreSubsystem` / `InputRouter` and querying the soft movement multiplier.
-- `USurvivalInputConfig` — `UDataAsset` for semantic `UInputAction` references without hardcoding physical button layouts (D-024).
+1. Build both core libraries from the repository root. Rebuild them after any core change.
 
-**Before running `Build.bat` on Windows (VS 2022 x64, release CRT):** build `build\core-win64\Release\survival_core.lib` from the repository root:
+   ```powershell
+   cmake -S core/survival_core -B build/core-win64 -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF
+   cmake --build build/core-win64 --config Release --parallel
+   ```
 
-```powershell
-cmake -S core/survival_core -B build/core-win64 -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=OFF
-cmake --build build/core-win64 --config Release
-```
+   The module links `survival_core.lib` and `survival_persistence.lib` from `build\core-win64\Release`. Keep `BUILD_PERSISTENCE` on.
+2. Build the Editor target with the command above. `ASurvivalGameMode` is the default game mode. It spawns the character with placeholder cubes and trial bindings, so no input assets are needed.
+3. `/Engine/Maps/Entry` has no floor. Make a small level with a floor and a Player Start before testing movement.
+4. Place interactable actors and give each a unique `StableId` of 1000 or more. Put a shelter power actor first, then use its ID as `ShelterId` on barricades, workbenches and shared storage. Set a door's `BlockingBarricadeId` to the barricade in front of it. Stock keys are listed in `starter_seed`.
+5. Read `LogSurvival`. A duplicate ID or broken link stops session setup and logs the reason.
 
-All `unreal/` C++ remains **uncompiled on Linux** (UBT/UHT/MSVC linking have not run here).
+Still missing for a full trial: an inventory and prompt widget (bind `OnChanged`, `OnInventoryVisibilityChanged` and `OnPromptChanged`), a flashlight, meshes, infected actors and a load menu (`LoadSnapshot` is callable from Blueprint). Saves go to `Saved/SaveGames/slice.json`.
+
+### First Windows checks
+
+| Check | Expected |
+|---|---|
+| Sprint, crouch, lean, freelook on both devices | Same behaviour. No trapped holds after closing the inventory |
+| Controller X, R3 and A, tap and hold | Two separate actions |
+| P or hold A | View switches. The placeholder body appears in chase view only |
+| Chase view with your back to a wall, then in the truck | Camera moves in at once, eases out, never shows the inside of a wall |
+| Chase view, aim past a corner you stand behind | The shot hits the corner |
+| Mouse up and stick up | View goes up |
+| Fire at a door and at empty air | No on-screen difference |
+| Inventory at 100%, then after `SetTabletPower(0)` | Same panels and actions, empty telemetry |
+| Save, quit, restart, load | Position, items, boards and vehicle restored |
+
+## Package 17 · integration checks still to run on Lenovo
+
+Follow the [import instructions](../tools/ue_importer/README.md) after building the Editor. Use a new level for the pilot. Keep DataTable assets and test maps local. Verify the four row structs, signed coordinates, pipe lists, empty road-cut waterway, flags and template metadata after reloading the Editor. Check core versus surround marker counts and the manual heightmap step before judging alignment.
+
+For the movement smoke test, add actor tags `surface=interior_wood` and `surface=gravel_trail` to two floor actors. Observe the subsystem's `OnSoundReady` cue keys and gains. No audio assets are included. Repeat the camera and inventory tests above in both views, including the spring-arm sweep against a wall and vehicle. These checks remain open.
+
+The [co-op methods](Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) are C++ integration points for a future authenticated transport. A client world owns a filtered replica only. A server trial has a separate save slot. No RPC, simulated guest body or migration from solo is supplied. Do not treat multi-window PIE as evidence of co-op play.
