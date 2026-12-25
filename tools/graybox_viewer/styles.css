@@ -25,7 +25,7 @@ header, footer, h2, .row, button, #layers label, .ticks, #modules {
 header, footer { padding: 14px 22px; background: var(--bg) }
 svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; width: 18px; height: 18px }
 .brand { color: var(--mint); width: 36px; height: 34px; stroke-width: 2.4 }
-h1 { margin-right: auto; font-size: 20px; letter-spacing: -.5px }
+h1 { font-size: 20px; letter-spacing: -.5px }
 h1 span { font-size: 14px; color: var(--muted); font-weight: 450; margin-left: 10px; letter-spacing: normal }
 h2 { font-size: 16px; margin-bottom: 14px; font-weight: 620; letter-spacing: -.25px }
 h2 svg, dd, output { color: var(--mint) }
@@ -82,7 +82,7 @@ main { position: relative; min-height: 0; isolation: isolate; background: #263d4
 .guide, #status { left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none }
 .guide { bottom: 18px; font-size: 12px; color: #e0eaed }
 #status { top: 45%; max-width: 32%; overflow-wrap: anywhere }
-aside, #environment, dialog {
+aside, #review, dialog {
   background: var(--panel);
   border: 1px solid #ffffff26;
   border-radius: 12px;
@@ -90,11 +90,11 @@ aside, #environment, dialog {
   color: inherit;
   scrollbar-width: thin;
 }
-aside, #environment { position: absolute; top: 18px; max-height: calc(100% - 36px); overflow: auto }
+aside, #review { position: absolute; top: 18px; max-height: calc(100% - 36px); overflow: auto }
 aside { left: 18px; width: 288px }
-#environment { right: 18px; width: 265px }
+#review { right: 18px; width: 265px }
 fieldset { padding: 0; min-width: 0; border: 0 }
-aside section, #environment { padding: 17px 18px }
+aside section, #review { padding: 17px 18px }
 aside section + section, #electronics { border-top: 1px solid var(--edge) }
 #layers label { font-size: 13px; cursor: pointer; min-height: 31px }
 #layers i { width: 9px; height: 9px; border-radius: 2px; background: var(--key) }
@@ -104,9 +104,8 @@ aside section + section, #electronics { border-top: 1px solid var(--edge) }
 .row, .ticks { justify-content: space-between }
 dl { display: grid; grid-template-columns: auto 1fr; gap: 6px; font-size: 13px; color: var(--muted) }
 dd, output { font: 13px/1.5 var(--mono); text-align: right; overflow-wrap: anywhere }
-#metadata:not(:empty) { margin-top: 12px }
+#metadata:not(:empty) { margin-top: 12px; grid-template-columns: 38% 1fr; align-items: center }
 #metadata dd { color: var(--ink); font-size: 12px; align-self: center }
-#template { font-family: var(--mono) }
 #clock { font: 20px var(--mono); color: var(--ink); white-space: nowrap }
 #play { font-size: 12px; padding: 8px 5px; min-width: 48px }
 #weather { width: 60% }
@@ -146,7 +145,7 @@ dialog output { float: right }
   body { height: auto; min-height: 100dvh }
   main { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; background: var(--bg) }
   #viewport { position: relative; grid-column: 1/-1; height: clamp(340px, 58dvh, 650px) }
-  aside, #environment { position: static; width: auto; max-height: none; min-width: 0; align-self: start }
+  aside, #review { position: static; width: auto; max-height: none; min-width: 0; align-self: start }
   .guide, #status { max-width: none; width: max-content; max-inline-size: 90% }
   header, footer { padding: 10px }
   footer { justify-content: center }
@@ -166,6 +165,107 @@ dialog output { float: right }
 }
 @media (max-width: 570px) {
   main { grid-template-columns: 1fr }
-  .guide { display: none }
   footer { font-size: 11px }
+}
+
+/* Camera, inspector and replay */
+.switch { display: flex; gap: 3px; padding: 3px; background: #0c161a; border: 1px solid var(--edge); border-radius: 8px }
+.switch button { background: transparent; border: none; padding: 7px 11px; font-size: 13px; color: var(--muted); flex: 1; white-space: nowrap }
+.switch button[aria-pressed=true], .switch button[aria-pressed=true]:hover { background: #294743; color: var(--mint) }
+#views { margin-inline: auto }
+.guide { display: flex; align-items: center; gap: 12px; width: max-content; max-width: 94% }
+#lock { pointer-events: auto; white-space: nowrap; padding: 5px 9px }
+#search { width: 100%; padding: 9px; color: inherit; background: var(--field); border: 1px solid var(--edge); border-radius: 6px; margin-top: 8px; cursor: text }
+#search::placeholder { color: var(--muted) }
+#inspector label, #source { color: var(--muted); font-size: 13px }
+#inspector input[type=checkbox] { width: 16px; height: 16px; margin-right: 0 }
+#legend, #events { display: flex; flex-wrap: wrap; gap: 6px 10px; font-size: 11px; margin-block: 10px }
+#legend span::before, #events span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 5px; background: var(--key); border-radius: 2px }
+summary { cursor: pointer; font-size: 16px; font-weight: 620 }
+summary::marker { color: var(--mint) }
+details[open] summary { margin-bottom: 8px }
+#review .switch { margin-bottom: 18px }
+#replay button, #replay select { font-size: 13px; padding: 7px 9px }
+#speed { width: 72px }
+#run { min-width: 65px }
+#source { overflow-wrap: anywhere }
+#elapsed { font-size: 18px }
+#route { width: 100%; margin-top: 8px }
+@media (min-width: 1001px) and (min-height: 536px) {
+  .guide { max-width: calc(100% - 640px) }
+}
+@media (max-width: 1000px) {
+  header { flex-wrap: wrap }
+  h1 { margin-right: auto }
+  #views { width: 100%; order: 1 }
+}
+@media (max-width: 570px) {
+  .switch button { white-space: normal; padding: 5px 3px; font-size: 12px }
+  .guide { font-size: 11px; padding: 5px; bottom: 6px }
+}
+
+/* Ground readout and ecology review */
+#ground {
+  position: absolute;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 10px 16px;
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  pointer-events: none;
+  white-space: nowrap;
+}
+#ground span { font-size: 11px; color: var(--muted) }
+#surface { display: block; margin: 3px 0; font-size: 15px; text-align: center }
+#surface::before, #surface-key span::before, #ecology i {
+  content: "";
+  display: inline-block;
+  height: 10px;
+  width: 10px;
+  border-radius: 2px;
+  background: var(--key);
+  margin-right: 8px;
+}
+#ecology i { background: linear-gradient(135deg, #54c9f6 33%, #a5b765 33% 66%, #f2bb62 66%); margin: 0 3px }
+#ecology label { display: flex; gap: 9px; align-items: center; cursor: pointer; font-size: 13px; min-height: 31px }
+#ecology label span { color: var(--muted); font: 12px var(--mono) }
+#ecology input { margin-left: auto; width: 16px; height: 16px }
+#ecology label svg { color: var(--key); width: 16px }
+#ecology select { margin-top: 7px }
+#site-info:not(:empty) { margin-top: 12px; grid-template-columns: 40% 1fr; font-size: 12px }
+#site-info dd { font-size: 12px }
+#surface-key { display: grid; gap: 3px; font: 12px/1.5 var(--mono); padding: 5px 0 10px }
+.water_nodes { --key: #65d6ff }
+.forage_pockets { --key: #b2ed80 }
+.shelter_clusters { --key: #ffce72 }
+.chokepoints { --key: #ffa3c0 }
+#ecology-markers { position: absolute; inset: 0; pointer-events: none; isolation: isolate }
+button.site {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  width: 24px;
+  height: 24px;
+  padding: 2px;
+  border-radius: 50%;
+  border: 2px solid #13262a;
+  background: var(--key);
+  color: #13262a;
+  box-shadow: 0 1px 4px #0008;
+}
+button.site svg { stroke-width: 2.3 }
+.distant button.site:not(:hover, :focus-visible, [aria-pressed=true]) {
+  width: 16px;
+  height: 16px;
+  padding: 1px;
+  border-width: 1px;
+}
+button.site:is(:hover, :focus-visible, [aria-pressed=true]) {
+  background: var(--key);
+  color: #13262a;
+  outline: 2px solid white;
+  z-index: 1;
 }

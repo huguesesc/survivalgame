@@ -23,4 +23,12 @@ R: one abstract perception signal system (sound events, visibility score, light 
 
 ## Package 3 experiment · 2026-12-18
 
-Q041–054 · Scripted tests compare quiet darkness in rain against light and noise. The 2D experiment uses distance and cone checks. Occlusion, surfaces, eye adaptation and rendered lighting remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+Q041–054 · Scripted tests compare quiet darkness in rain against light and noise. The 2D experiment uses distance and cone checks. Occlusion, runtime surface effects, eye adaptation and rendered gameplay lighting remain open. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · Ground contact
+
+Q052–054 · [Seven outdoor material classes](../01-world/design.md) now have a [constant-time lookup](../../tools/world_compiler/ecology.py). **R for K10** Compare forest floor and gravel at fixed pace, listener distance and weather, then vary rain. Have the host emit one event per contact and let audio select a matching cue. Keep footwear, acoustic levels and track lifetime tunable. The grid includes no sounds or detection probabilities.
+
+## Package 15 · Viewer experiment
+
+Q054 · [Ground Surface](../../tools/graybox_viewer/README.md) displays the outdoor class and illustrative dB offset relative to asphalt. The readout samples the same player position in Walk and Chase. It is a review aid. Actual sound levels, footwear, authored floor overrides and a host event per contact remain untested.

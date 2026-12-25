@@ -13,13 +13,13 @@ from shapely.geometry import shape
 from world_compiler import AOI, CENTER, OUTPUT, templates, vectors
 from world_compiler.qa import qa
 
-DOC = json.loads((OUTPUT / "manifest.json").read_text())
+DOC = json.loads((OUTPUT / "manifest.json").read_text(encoding="utf-8"))
 LAYERS = vectors.read(OUTPUT)
 
 
 def test_integrity():
     assert qa(OUTPUT) == DOC["feature_counts"]
-    assert len(DOC["artifacts"]) == 15
+    assert len(DOC["artifacts"]) == 21
     assert len(DOC["inputs"]) == 5
     assert all(len(entry["sha256"]) == 64 for entry in DOC["inputs"].values())
 
@@ -59,7 +59,7 @@ def test_coincident_vertices_are_identical():
 
 
 def test_landmarks():
-    places = json.loads((OUTPUT / "landmarks.geojson").read_text())["features"]
+    places = json.loads((OUTPUT / "landmarks.geojson").read_text(encoding="utf-8"))["features"]
     names = set()
     for feature in places:
         p = feature["properties"]

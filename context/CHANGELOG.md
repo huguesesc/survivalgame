@@ -59,3 +59,35 @@ Template for each subsequent decision update:
 - Added `USurvivalCoreSubsystem`, `UInventoryViewModel`, `ASurvivalCharacterBase`, and `USurvivalInputConfig` delegating authoritative state to `survival_core` under D-002, D-021, and D-024.
 - Kept `unreal/` explicitly marked **uncompiled on Linux / ready for UE 5.5 compile on Windows Legion**. No UE5 build, editor launch, or FPS claimed.
 - Deferred Package 6b (`unreal/Content/Python/import_gemenos_pilot.py` + `tools/ue_importer_tests/`) and Package 7 (M6 headless 60-minute solo survival vertical slice) to `roadmap/NEXT.md` after Codex reached its 5-hour usage limit.
+
+## 2026-12-22 — Package 8 · Windows, shelter, survival and persistence
+
+- Owner requested experiments under D-002/D-007/D-015. The [core](../core/survival_core/README.md) now connects [shelter logistics](09-construction/design.md) and [solo physiology](10-survival/design.md) to a six-world snapshot. Disk writes and backup recovery live in a separate optional library.
+- Fixed MSVC stringification of the JSON fixture and made world-compiler text I/O explicitly UTF-8. [Windows evidence](../roadmap/KPI_SCORECARD.md) records 8/8 CTest suites, 20 disk round trips, clean Release builds and 17 passing compiler cases with three raw-data skips. A failed blackout test exposed residual battery charge and passed after the draw fix.
+- No Q or D status changes. D-017/D-019/D-020 remain R and Q166 remains open. No UE build, physical power-loss test, packaged restart or playability claim.
+
+## 2026-12-25 — Package 12 · D-022 footprint-scaled building metadata
+
+- Hugues requested the offline pipeline and deeper context for Q006–007, Q083–087 and Q116–123. Package 2 supplied six preview box types. The [new gameplay layer](01-world/design.md#package-12--d-022-building-kits-in-gémenos--2026-12-25) retains those previews and assigns 2,148/2,148 components to 843 residential, 134 rural/agricultural, 39 commercial, 27 civic/industrial and 1,105 ruin/shed kits. The 42 core centroids include 12 residential candidates.
+- Documented [M5 opening and shelter rules](09-construction/design.md#package-12--shelter-candidates--2026-12-25) and the [UE handoff and loot contract](15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25). The pilot has 2,223 door and 4,342 window candidates, plus 3,004 interior anchors. Template metadata remains separate from commands and saved state.
+- [K04/K18–K20 evidence](../roadmap/KPI_SCORECARD.md) records a 1,197,205-byte layer, identical template and manifest hashes across two processes, 78 pytest passes with zero skips, and Node exit 0. Three pipeline cases exercised synthetic raw inputs because the original archive was absent. No new downloads, Unreal import or packaged run.
+- D-022 remains C for reusable kits. The classifier and game coefficients are experimental. No Q or D status changed. Bounds remain P/R, D-017 remains R, Q086 remains deferred and the M0/M1/M5/M6/M7 gates remain open.
+
+## 2026-12-25 — Package 11 · Browser exploration and solo replay
+
+- Owner clarification for M1, D-001 / Q057–068. The previous brief described a first-person body-camera view and left a perspective switch unspecified. Hugues confirmed switching between first and third person in initial versions. Recorded in [movement](05-movement/design.md) and [interface](02-interface/design.md). Orbit, V, camera offsets and tuning are viewer choices. The C++ branch retains the register update.
+- Extended the Package 4 orbit preview with terrain-following Walk and Chase, drag and pointer-lock input, procedural avatar, lighting and Mistral weather. The [D-022 inspector](01-world/design.md) now joins all 2,148 Package 12 records and preserves the GLB picking order.
+- Added [read-only solo replay](13-singleplayer/design.md) and a compact projection of a local simulation export. D-008 limits event markers to encounter, vehicle and shelter review. D-021 retains one power-independent interactive inventory. D-017/D-019/D-020 remain R, bounds remain P/R and Q166/Q221 remain open.
+- [Linux verification](../roadmap/KPI_SCORECARD.md) passed 108/108 pytest cases in 8.53 s, 9/9 named Node tests, 8/8 standalone CTest suites in 0.31 s and two Chrome smoke runs. No UE build, packaged playthrough, controller or FPS result. No milestone closed.
+
+## 2026-12-25 — Package 14 · Gémenos ecology and context audit
+
+- Hugues requested an offline ecology build and review of the design record. Previously GEO-01 supplied terrain, vectors and D-022 assignments. The [new layer](01-world/design.md) covers 1,000,000 cells at 4 m across seven acoustic classes. It adds 20 water nodes, 3 farmland pockets, 247 ridge zones, 57 clusters covering all 257 high-tier sites and 55 chokepoints including 34 vehicle candidates. These remain experimental placement and material rules.
+- [Audit of all 19 topic files](README.md) clarifies the 5.5 trial, the four-world UE bridge versus the six-world standalone snapshot, the JS preview and the separate disk adapter. The [trade-off analysis](OPEN_QUESTIONS_ANALYSIS.md) covers Q001–004, Q013–020, Q062, Q097, Q166, Q221 and new **Q222 (O)**. The initial camera switch remains confirmed as recorded in Package 11. No public perspective policy had been chosen and it remains open. No existing Q or D status changed. D-017/D-019/D-020 remain R and D-013 remains P.
+- [K04/K18–K20 evidence](../roadmap/KPI_SCORECARD.md) records a 1,058,896-byte layer, 18 files totalling 10,847,953 bytes against the Package 14 limit of 15 MB, identical ecology and manifest hashes across two builds, 135 pytest passes, 9 Node passes and 8 CTest passes with zero skips. The previous Package 12 budget was 10 MB. No downloads, UE build, gameplay integration, packaged restart or milestone closure.
+
+## 2026-12-25 — Package 15 · Ecology review and Unreal CSV export
+
+- Hugues requested a live review of Q054 surfaces and the Q007 / D-022 data handoff. Previously the compiler alone sampled ecology. The [viewer](../tools/graybox_viewer/README.md) now colours the 4 m grid, inspects 135 sites and shows estimated footstep differences in Walk and Chase. The dB offsets are viewer experiments. No runtime sound or gameplay state changed.
+- The [export command](../tools/world_compiler/README.md) derives four CSVs from the compiled bundle, including stable source IDs, outdoor material and UE coordinates. [Evidence](../roadmap/KPI_SCORECARD.md) covers two identical exports, bundle QA, 155 pytest, 12 Node and 8 CTest passes plus Chrome interaction checks. The pilot grew from 18 files and 10,847,953 bytes to 22 files and 11,320,543 bytes.
+- D-008 and D-021 remain in force. No Q or D status changed. D-017 remains R and bounds remain P/R. No Unreal import, packaged run, licensing clearance or milestone closure.

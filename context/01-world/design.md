@@ -18,3 +18,81 @@ See [geodata feasibility](geodata-feasibility.md). Design constraint: large regi
 
 ## 2026-12-17 refinement
 The owner accepts Gémenos as first manageable geographic pilot and wants reproducible modular building templates. Exact AOI, eventual world location and expansion are still open. Montréal is a candidate second benchmark; see [real-world and character pipeline research](../15-technical/animation-and-geodata.md). Prototype visual fidelity should be comparable in ambition to an ordinary survival sandbox (DayZ as reference, not a copied asset/style); much higher realism later if performance and resources permit.
+
+## Package 12 · D-022 building kits in Gémenos · 2026-12-25
+
+D-022 confirms reuse and footprint scaling. The numbers below describe the first gameplay metadata experiment under Q006–007. The taxonomy, thresholds and play balance remain implementation choices. Q001–004 and the [nested squares](geodata-feasibility.md) retain their existing status.
+
+### What the pilot actually contains
+
+The [manifest](../../data/gemenos_pilot/manifest.json) covers 2,148 clipped building polygons in the 4 × 4 km surround. The core column counts the subset with both centroid coordinates within ±1,000 m of the common origin. Each component counts once, including split IDs. Areas exclude holes. The six Package 2 colours in the map and GLB still describe preview boxes. The five families here select gameplay kits by source ID.
+
+| Archetype | Surround | Core | Median area, m² | Schema 1 variants and observed counts |
+|---|---:|---:|---:|---|
+| `residential` | 843 | 12 | 115.00 | `village_house` 429, `villa` 385, `apartment_block` 29 |
+| `rural_agricultural` | 134 | 4 | 23.77 | `farmhouse` 1, `barn` 20, `greenhouse` 0, `outbuilding` 113 |
+| `commercial` | 39 | 2 | 80.70 | `shopfront` 2, `workshop` 36, `market` 1, `service` 0 |
+| `civic_industrial` | 27 | 6 | 605.34 | `municipal` 4, `school` 0, `warehouse` 11, `depot` 9, `church` 3 |
+| `ruin_shed` | 1,105 | 18 | 11.49 | `small_shed` 682, `ruin` 6, `garage` 410, `utility` 7 |
+| **Total** | **2,148** | **42** | | **17 of 20 variants observed** |
+
+These are procedural assignments. Of 2,148 records, 2,113 carry only `building=yes` as their building type. The [classifier](../../tools/world_compiler/templates.py) uses 35 specific kinds, then 9 name matches, then 1 remaining civic preview hint. **2,103 assignments depend on size, shape and floors.** Treat the output as a way to select original kits. It provides no evidence about private interiors, exact use, present occupancy or loot at a real address.
+
+### How to reproduce a kit choice
+
+1. Match the retained `kind` using `KINDS`. For example, a tagged ruin stays a ruin even on a large footprint. The pilot maps `service` structures to utility and `office` to a service business. If there is no match, use the first case-insensitive name prefix in `NAME_HINTS`. A pharmacy prefix selects a shopfront, an abbey prefix selects a church. A remaining `civic_or_abbey` preview selects municipal.
+2. For the remaining records take net polygon area `A` in m² and long/short rectangle ratio `R`, both rounded to four decimals. Apply the following rules in order, stopping at the first match.
+
+| Condition | Variant |
+|---|---|
+| A < 15 | small_shed |
+| A < 45 | outbuilding if R ≥ 2.5, otherwise garage |
+| floors ≥ 3 | apartment_block |
+| A ≥ 450 | depot if R ≥ 2.5, otherwise warehouse |
+| R ≥ 3 | barn if A ≥ 150, otherwise workshop |
+| A ≥ 300 | apartment_block |
+| Remaining | villa if A ≥ 115, otherwise village_house |
+
+The reusable key is `archetype.variant`. Instance identity stays with the OSM component ID. Its seeded variation changes opening placement without multiplying kit definitions. [Frame, height and importer details](../15-technical/animation-and-geodata.md#package-12--d-022-import-contract--2026-12-25) and [opening and utility rules](../09-construction/design.md#package-12--shelter-candidates--2026-12-25) define how the same footprint reaches M1 and M5.
+
+### Implications for the playable route
+
+Only 12 of the 42 core centroids select residential kits. Both commercial candidates are workshops, so the core contains no trade-zone anchors. All six ruins fall in the core. Compare a village-edge house, a workshop and a ruin on the first route before judging whether to move the boundary. This is a recommendation for review with Hugues. Keep the denser village in the surround available for comparison.
+
+Coverage measures assignments only. The surround includes 21 boxes narrower than 1 m and two polygons with holes. Inspect clipped edges, slopes, courtyards, street access, room connectivity and player clearances before choosing an accessible shell. M1 still needs one playable example. M6 can expand from that review toward the existing 10–20 building ambition. D-023 allows higher visual fidelity later without changing the building or save identity.
+
+## Package 11 · Reviewing the Gémenos route · 2026-12-25
+
+Q001–007 / D-010, D-018, D-022 · In the [browser viewer](../../tools/graybox_viewer/README.md), start near Maison du Parc, walk toward the valley and compare the ground-level sightline with Chase. Use Orbit to compare the dense village with the sparse core. The proposed boundary remains P/R. The route and buildings provide a way to review the choice with Hugues.
+
+The compiler takes every fourth sample of the 1,009² surround elevation grid for the 253² review mesh. The viewer samples its two triangles per cell, including the NE–SW diagonal. East and north map to scene X and negative Z. The player follows this surface and the chase boom checks the intervening triangle edges for clearance. The same surface carries the replay path. The full-resolution core and survey accuracy need separate checks. Slopes under a box can leave corners unsupported.
+
+A pick identifies a group of twelve triangles in GLB order. The full source ID, including any component suffix, joins that box to one gameplay kit. Switch on archetype colours to see the five families. For a repeatable inspection, search `way/1589185565`. This commercial workshop has 133.23 m², two estimated floors, one door, five windows, two tools-zone anchors, a 0.670 score and a 6.66 kW roof estimate. Compare its opening burden to a ruin and the courtyard at `relation/2087998`. The box cannot show courtyard holes, reachable doors or interior clearance. Those remain trial-cell checks.
+
+Q011 / Q170 · Compare the same slope at noon, twilight and midnight in clear weather and fog. The lighting and Mistral presets illustrate visibility. Wind physics, rain accumulation, dark adaptation and perception tuning remain separate experiments. [Offline and browser evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · Where the pilot changes underfoot
+
+Q001–004/Q011/Q054/Q087 · The [compiled layer](../../data/gemenos_pilot/ecology_zones.json) covers the entire proposed surround. Each 4 × 4 m cell has one outdoor footstep class. The core is the middle 500 × 500 cells. Counts below include the core in the surround. These are inferred game materials. A path touching a cell can take precedence over its surroundings, so the counts cannot measure actual paved or wooded area.
+
+| Surface | Surround cells | Core cells |
+|---|---:|---:|
+| Asphalt | 9,419 | 1,711 |
+| Gravel trail | 35,144 | 10,561 |
+| Limestone scree | 300,698 | 84,195 |
+| Pine/garrigue | 359,433 | 85,468 |
+| Forest floor | 243,825 | 66,008 |
+| Urban paved | 48,878 | 0 |
+| Stream bank | 2,603 | 2,057 |
+| **Total** | **1,000,000** | **250,000** |
+
+| Candidate by anchor | Surround | Core |
+|---|---:|---:|
+| [Water collection](../10-survival/design.md) | 20 | 16 |
+| Farmland forage | 3 | 2 |
+| Exposed ridges | 247 | 60 |
+| [High-tier shelter clusters](../09-construction/design.md) | 57 | 1 |
+| [Road and trail chokepoints](../08-vehicles/design.md) | 55 | 25 |
+| Of those, vehicle candidates | 34 | 7 |
+
+**R for M1** Compare Maison du Parc, the secondary-road crossing of Le Fauge and workshop `way/1589185565` with a separate village block. The core has roads but no urban-paved polygon cells. The workshop is a singleton and the named spring is just outside the eastern edge. Moving the polygon to gain more streets would also move the forest route. Review the [AOI trade-off](../OPEN_QUESTIONS_ANALYSIS.md) before expanding. Package 15 adds ecology inspection and the live Walk/Chase surface readout to the [viewer](../../tools/graybox_viewer/README.md). Compare the anchor with the [compiler lookup and CSV export](../../tools/world_compiler/README.md). Gameplay integration remains open.

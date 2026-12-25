@@ -1,3 +1,6 @@
+import { decodeSurfaceGrid, ecologyFields, filterOverlays, overlays, surfaceLabel, surfaces } from "./ecology_layer.js";
+import { joinBuildings, filterBuildings, fields, palette } from "./inspector.js";
+import { mountReplay } from "./replay_panel.js";
 import { mountInventory } from "./inventory_hud.js";
 import { advance, signals } from "./preview.js";
 
@@ -8,6 +11,8 @@ const urls = {
   roads: "/data/gemenos_pilot/roads_trails.json",
   water: "/data/gemenos_pilot/waterways.json",
   buildings: "/data/gemenos_pilot/buildings.json",
+  ecology: "/data/gemenos_pilot/ecology_zones.json",
+  templates: "/data/gemenos_pilot/building_templates.json",
   landmarks: "/data/gemenos_pilot/landmarks.geojson",
 };
 
@@ -57,55 +62,118 @@ function setupClock() {
   return callback => { illuminate = callback; update(); };
 }
 
-function setupInspector(buildings, map) {
-  const template = el("template");
-  for (const id of [...new Set(buildings.map(b => b.template_id))].sort()) {
-    template.add(new Option(id, id));
+function showFields(list, pairs) {
+  list.replaceChildren();
+  for (const [label, value] of pairs) {
+    const term = document.createElement("dt"), detail = document.createElement("dd");
+    term.textContent = label;
+    detail.textContent = value;
+    list.append(term, detail);
   }
-  let matches = buildings;
-  let current = -1;
-  function show(building, fly) {
-    if (template.value && building.template_id !== template.value) {
-      template.value = "";
+}
+
+function setupEcology({ ecology, sampleSurfaceAt }, map) {
+  const sites = el("sites"), info = el("site-info"), access = el("access");
+  const acoustic = el("acoustic");
+  for (const [name, { color }] of Object.entries(surfaces)) {
+    const label = document.createElement("span");
+    label.style.setProperty("--key", color);
+    label.textContent = surfaceLabel(name);
+    el("surface-key").append(label);
+  }
+  acoustic.onchange = () => {
+    el("surface-key").hidden = !acoustic.checked;
+    map.acoustic(acoustic.checked);
+  };
+  acoustic.onchange();
+
+  let entries = [], selected;
+  function inspect(entry, focus = true) {
+    selected = entry;
+    sites.selectedIndex = entries.indexOf(entry) + 1;
+    map.selectSite(entry);
+    if (!entry) {
+      info.replaceChildren();
+      return;
+    }
+    if (!focus) return;
+    const { row } = entry;
+    showFields(info, [...ecologyFields(entry), ["Surface", surfaceLabel(sampleSurfaceAt(...row.xy))]]);
+    el("ecology").querySelector("details").open = true;
+    map.jump(row);
+    info.scrollIntoView({ block: "nearest" });
+  }
+  function refresh() {
+    const enabled = new Set(Object.keys(overlays).filter(key => el(key).checked));
+    access.hidden = !enabled.has("chokepoints");
+    entries = filterOverlays(ecology, enabled, access.value);
+    sites.hidden = !entries.length;
+    sites.replaceChildren(new Option("Inspect in Orbit…", ""));
+    for (const { key, row } of entries) sites.add(new Option(overlays[key] + " · " + row.id));
+    map.setSites(entries, inspect);
+    inspect(entries.find(e => e.row === selected?.row), false);
+  }
+  for (const key of Object.keys(overlays)) {
+    el(key).closest("label").querySelector("span").textContent = ecology[key].length;
+    el(key).onchange = refresh;
+  }
+  sites.onchange = () => inspect(entries[sites.selectedIndex - 1]);
+  access.onchange = refresh;
+  refresh();
+}
+
+function setupInspector(buildings, map) {
+  const archetype = el("template"), search = el("search"), metadata = el("metadata");
+  for (const [family, color] of Object.entries(palette)) {
+    const label = family.replaceAll("_", " ");
+    archetype.add(new Option(label, family));
+    const key = document.createElement("span");
+    key.textContent = label;
+    key.style.setProperty("--key", color);
+    el("legend").append(key);
+  }
+  el("colours").onchange = () => {
+    el("legend").hidden = !el("colours").checked;
+    map.colours(el("colours").checked);
+  };
+  let matches = buildings, current = -1;
+  function show(building, fly, picked = false) {
+    el("prev").disabled = el("next").disabled = !building;
+    if (!building) {
+      metadata.replaceChildren();
+      el("result").value = "No matches";
+      map.clearHighlight();
+      return;
+    }
+    if (!matches.includes(building)) {
+      search.value = archetype.value = "";
       matches = buildings;
     }
     current = matches.indexOf(building);
     el("result").value = `${current + 1} / ${matches.length}`;
-    const fields = [
-      ["OSM ID", building.id],
-      ["Template ID", building.template_id],
-      ["OBB length", building.length_m.toFixed(2) + " m"],
-      ["OBB width", building.width_m.toFixed(2) + " m"],
-      ["OBB yaw", building.yaw_deg.toFixed(2) + "°"],
-      ["Floors", building.floors + (building.levels_estimated ? " est." : " tagged")],
-      ["Height", building.height_m + " m" + (building.height_estimated ? " est." : " tagged")],
-      ["Variation ID", building.variation_id],
-    ];
-    const metadata = el("metadata");
-    metadata.replaceChildren();
-    for (const [label, value] of fields) {
-      const term = document.createElement("dt"), detail = document.createElement("dd");
-      term.textContent = label;
-      detail.textContent = value;
-      metadata.append(term, detail);
-    }
+    showFields(metadata, fields(building));
     el("model").checked = true;
     map.layer("model", true);
     map.highlight(building, fly);
-    metadata.closest("aside").scrollTop = metadata.closest("aside").scrollHeight;
+    if (picked) el("inspector").scrollIntoView({ block: "nearest" });
   }
-  template.onchange = () => {
-    matches = template.value ? buildings.filter(b => b.template_id === template.value) : buildings;
-    show(matches[0], true);
+  function filter() {
+    matches = filterBuildings(buildings, archetype.value, search.value);
+    show(matches[0], map.orbiting);
+  }
+  archetype.onchange = search.oninput = filter;
+  search.onkeydown = event => {
+    if (event.key === "Enter" && !event.isComposing && matches.length) show(matches[current], true);
   };
   el("prev").onclick = () => show(matches[current <= 0 ? matches.length - 1 : current - 1], true);
   el("next").onclick = () => show(matches[(current + 1) % matches.length], true);
-  map.onPick(index => show(buildings[index], false));
+  map.onPick(index => show(buildings[index], false, true));
 }
 
 async function start() {
   mountInventory();
   const connectClock = setupClock();
+  const connectReplay = mountReplay();
   // Local HUD and readouts stay available if CDN modules or WebGL are unavailable.
   const scene = await import("./scene.js").catch(error => {
     throw Error("Three.js unavailable. Check access to cdn.jsdelivr.net and reload.", { cause: error });
@@ -120,10 +188,14 @@ async function start() {
     if (!response.ok) throw Error(`${url} · HTTP ${response.status}`);
     data[key] = await response.json();
   }));
+  data.sampleSurfaceAt = decodeSurfaceGrid(data.ecology);
+  data.buildings = joinBuildings(data.buildings, data.templates);
   const places = data.landmarks.features.map(feature => feature.properties);
   const map = scene.createMap(el("world"), el("markers"), data, places);
   setupInspector(data.buildings, map);
+  setupEcology(data, map);
   connectClock(map.illuminate);
+  connectReplay(map);
   const jump = el("jump");
   for (const place of places.slice().sort((a, b) => a.name.localeCompare(b.name, "fr"))) {
     const duplicate = places.some(p => p !== place && p.name === place.name);

@@ -7,7 +7,7 @@ from shapely.geometry import LineString, Point, Polygon, box, mapping
 
 from . import CENTER, compact
 from .fetch import validate_osm
-from .templates import assign
+from .templates import SCHEMA, assign, classify
 from .terrain import sample
 
 TO_GRID = Transformer.from_crs(4326, 2154, always_xy=True)
@@ -98,19 +98,25 @@ def build(data, grid):
     return layers
 
 
+def template_layer(buildings):
+    """Do not reorder the input. GLB triangle picking depends on its order."""
+    return dict(schema=SCHEMA, buildings=[classify(b) for b in sorted(buildings, key=lambda b: b["id"])])
+
+
 def write(layers, out):
     for name, features in layers.items():
         if name == "landmarks":
             geojson = [dict(type="Feature", properties=f,
                             geometry=dict(type="Point", coordinates=f["lonlat"])) for f in features]
-            (out / "landmarks.geojson").write_text(compact(dict(type="FeatureCollection", features=geojson))+"\n")
+            (out / "landmarks.geojson").write_text(
+                compact(dict(type="FeatureCollection", features=geojson))+"\n", encoding="utf-8", newline="\n")
         else:
-            (out / f"{name}.json").write_text(compact(features)+"\n")
+            (out / f"{name}.json").write_text(compact(features)+"\n", encoding="utf-8", newline="\n")
 
 
 def read(out):
-    layers = {key: json.loads((out / f"{key}.json").read_text())
+    layers = {key: json.loads((out / f"{key}.json").read_text(encoding="utf-8"))
               for key in ("buildings", "roads_trails", "waterways", "landuse")}
-    landmarks = json.loads((out / "landmarks.geojson").read_text())
+    landmarks = json.loads((out / "landmarks.geojson").read_text(encoding="utf-8"))
     layers["landmarks"] = [f["properties"] for f in landmarks["features"]]
     return layers

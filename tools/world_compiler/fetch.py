@@ -72,7 +72,7 @@ def acquire(raw, name, urls, params):
     meta = raw / (name + ".json")
     osm = name.endswith(".json")
     if path.exists() and meta.exists():
-        record = json.loads(meta.read_text())
+        record = json.loads(meta.read_text(encoding="utf-8"))
         if record["params"] == params and record["sha256"] == digest(path):
             return record
         raise ValueError(f"Changed request or damaged cache: archive {path} and its sidecar first")
@@ -96,7 +96,7 @@ def acquire(raw, name, urls, params):
                               retrieved=datetime.now(timezone.utc).date().isoformat(),
                               bytes=temp.stat().st_size, last_modified=response.headers.get("Last-Modified"))
                 temp.replace(path)
-                meta.write_text(compact(record) + "\n")
+                meta.write_text(compact(record) + "\n", encoding="utf-8", newline="\n")
                 return record
             except (requests.RequestException, ValueError, rasterio.errors.RasterioIOError) as error:
                 print(str(error)[:350], flush=True)

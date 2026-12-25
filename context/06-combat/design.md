@@ -21,3 +21,7 @@ R: modular abstract game-material classes, balance-driven projectile/damage rule
 ## Package 5 experiment · 2026-12-18
 
 Q075–077/Q082 · The core tests range loss, resistance and residual damage for five fictional materials. Doors, shutters, windows, vehicle tires and vehicle glass retain damage across in-memory reloads. No marker UI. Tuning and feedback remain open, Q078 stays P and Q079 stays D. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · Material boundaries
+
+Q075–078 · [Combat materials](../../core/survival_core/include/survival_core/combat.hpp) describe wood, stone, concrete, sheet metal and glass on a component. The [outdoor grid](../01-world/design.md) describes foot contact. A gravel cell under a window says nothing about the window's resistance. For M4 bind a reviewed component to the D-022 site and opening, then check its damaged state after reload. Sharing damage with an added barricade remains provisional.

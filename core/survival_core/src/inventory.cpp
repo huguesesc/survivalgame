@@ -51,6 +51,8 @@ Result validate(PhysicalInventory& state, Loads& loads, bool clear_displaced) {
         if (!id || !nodes.contains(item.location) || !state.definitions.contains(item.definition))
             return {InvalidArgument};
         const auto& def = state.definitions.at(item.definition);
+        if (!(item.spoilage >= 0 && item.spoilage <= 1) || (item.spoilage && !item.perishable()))
+            return {InvalidArgument};
         if (!item.count || item.count > def.max_stack) return {InvalidStack};
         if (item.container_id) {
             auto child = *item.container_id;
@@ -129,7 +131,7 @@ struct Apply {
         auto& item = it->second;
         if (!s.count || s.count >= item.count) return {InvalidStack};
         if (!next) return {Exhausted};
-        state.items.emplace(next, ItemInstance{item.definition, item.location, s.count});
+        state.items.emplace(next, item).first->second.count = s.count;
         item.count -= s.count;
         ++next.value;
         return {};
@@ -143,6 +145,7 @@ struct Apply {
             a.count > state.definitions.at(b.definition).max_stack - b.count)
             return {InvalidStack};
         b.count += a.count;
+        b.spoilage = std::max(a.spoilage, b.spoilage);
         state.items.erase(src);
         return {};
     }

@@ -24,6 +24,8 @@ struct ItemInstance {
     ContainerId location;
     Quantity count{1};
     std::optional<ContainerId> container_id{};
+    double spoilage{}; // 0..1 for raw_food and cooked_food
+    bool perishable() const { return definition == "raw_food" || definition == "cooked_food"; }
     bool operator==(const ItemInstance&) const = default;
 };
 
@@ -90,6 +92,10 @@ public:
     std::size_t vehicle_count() const;
     std::optional<Container> container(ContainerId id) const;
     std::optional<Load> load(ContainerId id) const;
+    const ItemInstance* find_item(ItemId id) const {
+        auto it = state_.items.find(id);
+        return it == state_.items.end() ? nullptr : &it->second;
+    }
     Result consume_one(ItemId item, std::string_view required_definition,
                        std::uint64_t expected_revision);
     Result submit(InventoryCommand command, std::uint64_t expected_revision);
@@ -102,6 +108,7 @@ public:
 
 private:
     friend struct InventorySave;
+    friend class ShelterWorld;
     PhysicalInventory state_;
     std::map<ContainerId, Load> loads_;
     ItemId next_{1}; // Zero indicates exhaustion.

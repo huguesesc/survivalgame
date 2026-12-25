@@ -22,3 +22,7 @@ Owner: detailed control layouts can be finalized later. Controller inclusion rem
 ## Package 3 experiment · 2026-12-18
 
 Q029–040 · Both input adapters can use the same semantic actions. Synthetic events exercise radial scaling, glyph switching and explicit action priority. Physical mappings and controller usability remain open under D-024. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · Cancellation and input parity
+
+The [UE character scaffold](../../unreal/Source/SurvivalGame/Private/SurvivalCharacterBase.cpp) maps both Enhanced Input sets to common actions. Completed and cancelled buttons both send a release. This alone cannot decide whether an interaction took effect. The [Q062 trial](../OPEN_QUESTIONS_ANALYSIS.md) should compare a held key with stick retreat just inside and outside the dead zone. Keep the same authority check for either input.

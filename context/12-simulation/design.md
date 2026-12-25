@@ -22,3 +22,7 @@ R: initial solo day 120 real minutes (about 80 daylight/40 dark on an illustrati
 ## Package 3 experiment · 2026-12-18
 
 Q165–171 · The standalone clock tests 60/120/180-minute profiles and weather-dependent signals. D-019 remains R and Q166 open. The 120-minute default uses an illustrative equal day/night split for this test only. [Linux evidence](../../roadmap/KPI_SCORECARD.md).
+
+## Package 14 · Static exposure and time
+
+[Water and ridge tags](../10-survival/design.md) supply possible inputs for a future weather response. No elapsed time, depleted stock or season is stored in the layer. The [core](../../core/survival_core/src/simulation.cpp) models Storm where the [viewer](../../tools/graybox_viewer/README.md) offers Mistral Wind. Compare the shared presets before mapping their effects. [Q166 trials](../OPEN_QUESTIONS_ANALYSIS.md) keep the running solo clock separate from replay time and leave Q167/Q174 open or deferred.
