@@ -81,7 +81,7 @@ bool player_may(const InventoryWorld& inventory, const InventoryCommand& command
         const auto* item = inventory.find_item(id);
         return item && accessible(item->location);
     };
-    return std::visit([&](const auto& c) {
+    return weapon_permits(inventory.physical(), command) && std::visit([&](const auto& c) {
         using T = std::decay_t<decltype(c)>;
         if constexpr (std::is_same_v<T, Transfer>) return accessible(c.from) && accessible(c.to);
         else if constexpr (std::is_same_v<T, Split>) return held(c.item);

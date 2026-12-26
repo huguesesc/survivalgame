@@ -11,6 +11,8 @@ namespace survival_core {
 double propagated_db(const NoiseEvent& event, Vec2 listener, double masking_db);
 // 0..1 share of a scent that reaches the listener. Wind carries it, rain washes it out.
 double scent_transfer(Vec2 origin, Vec2 listener, const Climate& climate, double wind_heading);
+// How strongly the player smells. Blood triples it, walls hide most of it.
+double scent_source(const Actor& actor, const CombatWorld& combat);
 // Sound lost through the walls of an occupied building. A camp muffles nothing.
 double indoor_damping_db(const ShelterSite& site);
 

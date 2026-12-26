@@ -7,6 +7,7 @@
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "SurvivalBodycamComponent.h"
+#include "SurvivalCombatComponent.h"
 #include "SurvivalInteractable.h"
 #include "SurvivalSimulationSubsystem.h"
 #include "UObject/ConstructorHelpers.h"
@@ -26,6 +27,7 @@ ASurvivalCharacter::ASurvivalCharacter()
     PrimaryActorTick.bCanEverTick = true;
     Bodycam = CreateDefaultSubobject<USurvivalBodycamComponent>(TEXT("Bodycam"));
     Bodycam->SetupAttachment(GetCapsuleComponent());
+    Combat = CreateDefaultSubobject<USurvivalCombatComponent>(TEXT("Combat"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
     Body->SetupAttachment(GetCapsuleComponent());
@@ -74,7 +76,11 @@ void ASurvivalCharacter::Tick(float DeltaSeconds)
     {
         // Report the stance the engine achieved. A low ceiling can refuse to uncrouch.
         const double Speed = FMath::Min(GetVelocity().Size2D() / SurvivalUnits::CmPerMetre, 100.0);
-        (void)Slice->observe({SurvivalUnits::ToCore(GetActorLocation()), Speed, bIsCrouched});
+        sc::PlayerSample Sample{SurvivalUnits::ToCore(GetActorLocation()), Speed, bIsCrouched};
+        // Rounds follow the aim, not the camera, so both views suppress alike (D-025).
+        const FVector Aim = AimDirection(Bodycam->GetEyeLocation());
+        Sample.aim_heading = FMath::Atan2(Aim.Y, Aim.X);
+        (void)Slice->observe(Sample);
         if (Slice->wants_crouch() && !bIsCrouched) Crouch();
         else if (!Slice->wants_crouch() && bIsCrouched) UnCrouch();
         const float Limit = static_cast<float>(Slice->move_speed_mps() * SurvivalUnits::CmPerMetre);

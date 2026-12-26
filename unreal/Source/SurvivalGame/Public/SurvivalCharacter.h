@@ -6,6 +6,7 @@
 
 class UStaticMeshComponent;
 class USurvivalBodycamComponent;
+class USurvivalCombatComponent;
 class USurvivalSimulationSubsystem;
 namespace survival_core { class SliceCoordinator; }
 
@@ -25,12 +26,19 @@ public:
     UFUNCTION(BlueprintPure, Category="Survival|Camera")
     USurvivalBodycamComponent* GetBodycam() const { return Bodycam; }
 
+    UFUNCTION(BlueprintPure, Category="Survival|Combat")
+    USurvivalCombatComponent* GetCombat() const { return Combat; }
+
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Camera")
     TObjectPtr<USurvivalBodycamComponent> Bodycam;
+
+    /** Weapon and threat state for animation Blueprints. */
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Combat")
+    TObjectPtr<USurvivalCombatComponent> Combat;
 
     /** Placeholder body. Hidden from its owner in first person and when a wall pulls the camera in. */
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Body")

@@ -23,7 +23,9 @@ constexpr std::array catalog{
     AudioProfile{GeneratorHum, "generator.hum", ShelterWorld::generator_db, NoiseKind::Generator, true, true},
     AudioProfile{MedicalUse, "foley.medical", 34, NoiseKind::FootstepWalk},
     AudioProfile{Eat, "foley.eat", 30, NoiseKind::FootstepWalk},
-    AudioProfile{Drink, "foley.drink", 28, NoiseKind::FootstepWalk}};
+    AudioProfile{Drink, "foley.drink", 28, NoiseKind::FootstepWalk},
+    AudioProfile{BulletCrack, "bullet.crack", 105, NoiseKind::Gunshot},
+    AudioProfile{BulletWhiz, "bullet.whiz", 62, NoiseKind::FootstepWalk}};
 constexpr std::array gait_db{28., 42., 58.};
 constexpr std::array surface_db{0., 6., -5., -1., 2., 1., 5.};
 

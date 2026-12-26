@@ -52,7 +52,8 @@ Result CraftingWorld::plan(const CraftRequest& request, const CraftContext& c, E
     case RecipeId::CleanWeapon: {
         const auto* weapon = inventory_.find_item(request.item);
         if (!weapon) return {NotFound};
-        if (weapon->definition != "sidearm" || weapon->condition == 1 ||
+        if (!weapon_model(weapon->definition) ||
+            (weapon->condition == 1 && c.weapons.state(request.item).fouling == 0) ||
             !contains(state, request.rig, weapon->location)) return {Conflict};
         out.wear.push_back({request.item, weapon_repair});
         break;
@@ -120,6 +121,7 @@ Result CraftingWorld::finish(const CraftRequest& request, const CraftContext& c)
     if (auto r = inventory_.submit(std::move(exchange), inventory_.revision()); !r) return r;
     // The plan confirmed each target, so these cannot fail after the supplies are spent.
     switch (request.recipe) {
+    case RecipeId::CleanWeapon: c.weapons.cleaned(request.item); return {};
     case RecipeId::MendClothing: return c.physiology.mend_clothing(clothing_repair);
     case RecipeId::ReinforceBarricade: return c.shelters.reinforce(request.site, request.target);
     case RecipeId::PatchTire: return c.combat.repair(request.target, tire_repair);

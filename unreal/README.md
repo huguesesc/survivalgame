@@ -1,6 +1,6 @@
 # SurvivalGame · DEV-01 on Windows
 
-**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. Project maps, input-mapping assets and third-party plugins are not installed yet. Package 9 adds the uncompiled first-person C++ slice and Package 10 a first/third-person toggle (D-025).
+**Uncompiled UE 5.5 scaffold.** Linux has not run UnrealBuildTool (UBT), UnrealHeaderTool (UHT), the UE5 Editor or packaging. The 5.5 association is a reproducible trial for Hugues's Legion Pro 5 (RTX 5070 Laptop GPU, 8 GB VRAM, 32 GB RAM). Engine selection remains open under D-017. Project maps, input-mapping assets and third-party plugins are not installed yet. Package 9 adds the uncompiled first-person C++ slice and Package 10 a first/third-person toggle (D-025). Package 16 adds an uncompiled weapon and threat view.
 
 ## Inventory and project generation
 
@@ -91,5 +91,18 @@ Still missing for a full trial: an inventory and prompt widget (bind `OnChanged`
 | Chase view, aim past a corner you stand behind | The shot hits the corner |
 | Mouse up and stick up | View goes up |
 | Fire at a door and at empty air | No on-screen difference |
+| Reload, then fire at once | The shot is refused until `Weapon().Step` returns to None |
 | Inventory at 100%, then after `SetTabletPower(0)` | Same panels and actions, empty telemetry |
 | Save, quit, restart, load | Position, items, boards and vehicle restored |
+
+## Package 16 · Combat view (uncompiled)
+
+`ASurvivalCharacter` now owns a `USurvivalCombatComponent`. Get it with `GetCombat()`. It only reads the session.
+
+| Function | Use it for |
+|---|---|
+| `Weapon()` | Rounds, jam, handling step and progress, sights, recoil, suppressor and light meshes |
+| `Threats(RadiusMetres)` | One row per infected or hostile, with a stable ID, position, yaw and tactic for an animation Blueprint |
+| `Suppression()` | Low-pass cutoff and vignette while under fire. Tremor already reaches the bodycam |
+
+None of them says whether a shot landed. Do not add that (D-008). The character also reports its aim heading, so rounds that pass a hostile suppress it. Hostiles, cover and walls come from `SliceSeed::tactics`, which the subsystem does not fill yet.

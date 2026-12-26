@@ -43,6 +43,11 @@ struct Rig {
         (void)slice->button(device, action, false);
         return r;
     }
+    bool reload() const { // Reloading takes time since Package 16.
+        if (!tap_button(Action::Reload)) return false;
+        while (slice->session().weapons.handling()) run(1);
+        return slice->weapon().state.chambered;
+    }
     Result use(EntityId id) const { slice->set_target(id); return tap_button(Action::Interact); }
     void run(unsigned count) const {
         for (unsigned i = 0; i < count; ++i) CHECK(slice->advance(Simulation::step_sec).steps == 1);
@@ -185,7 +190,7 @@ void test_weapon_has_no_outcome_feedback(CameraMode mode) { // D-008 holds in bo
         if (mode == CameraMode::ThirdPersonChase) CHECK(s->tap_button(Action::TogglePerspective));
         CHECK((*s)->perspective() == mode);
         CHECK(s->tap_button(Action::PrimaryAction).error == ErrorCode::Exhausted);
-        CHECK(s->tap_button(Action::Reload) && s->total("ammo") == 84);
+        CHECK(s->reload() && s->total("ammo") == 84);
         CHECK(find_supply(s->items(), {3}, "ammo") && s->tap_button(Action::Reload).error == ErrorCode::Capacity);
     }
     CHECK(hit->set_aim(door, 5) && miss->set_aim({}, 5) && !hit->set_aim(door, -1));
@@ -203,13 +208,13 @@ void test_weapon_has_no_outcome_feedback(CameraMode mode) { // D-008 holds in bo
     CHECK(breached && miss->session().combat.components().at(door).state() == ComponentState::Intact);
     CHECK(hit.total("ammo") == 72 && hit.tap_button(Action::PrimaryAction).error == ErrorCode::Exhausted);
     CHECK(!hit.use(door)); // Breached. Nothing left to open.
-    CHECK(hit.tap_button(Action::Reload) && hit.tap_button(Action::PrimaryAction));
+    CHECK(hit.reload() && hit.tap_button(Action::PrimaryAction));
     CHECK(hit.tap_button(Action::Reload).error == ErrorCode::NotFound); // Pockets are empty.
     CHECK(hit.use(crate));
     CHECK(hit->submit(Transfer{find_supply(hit.items(), container_for(crate), "ammo"), container_for(crate), {2}},
                       hit->session().inventory.revision()));
     CHECK(hit.tap_button(Action::ToggleInventory));
-    CHECK(hit.tap_button(Action::Reload)); // Merge into a partial load.
+    CHECK(hit.reload()); // Merge into a partial load.
     CHECK(hit.items().items.at(find_supply(hit.items(), {3}, "ammo")).count == 12 && hit.total("ammo") == 71);
     // A held trigger repeated each frame fires once.
     for (int i = 0; i < 5; ++i) CHECK(hit->button(Gamepad, Action::PrimaryAction, true));
@@ -221,7 +226,7 @@ void test_sound_queue_cannot_stall() {
         CHECK(w.shelters.refuel(home, find_supply(w.inventory.physical(), container_for(crate), "fuel"),
                                  w.inventory.revision()));
     });
-    CHECK(s.tap_button(Action::Reload));
+    CHECK(s.reload());
     unsigned accepted = 0;
     for (int i = 0; i < 400; ++i) accepted += bool(s.use(door));
     CHECK(accepted == Simulation::max_noises - 1); // One slot stays reserved for the generator.
@@ -339,7 +344,8 @@ void test_persistence() {
 
     Rig s(hooks);
     CHECK(s->load().error == ErrorCode::NotFound);
-    CHECK(s.tap_button(Action::Reload) && s.tap_button(Action::PrimaryAction) && s.use(door));
+    CHECK(s.reload() && s.tap_button(Action::PrimaryAction) && s.use(door));
+    CHECK(s.tap_button(Action::Reload)); // Several of the saves below land in the middle of this.
     for (int i = 0; i < 20; ++i) {
         CHECK(s->observe({{i * 0.1, 0}, 1, false}));
         s.run(3);

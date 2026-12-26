@@ -19,12 +19,12 @@ Do not collapse these into one status; a question may include a confirmed part a
 | Controller | Q029–040 | [Controls](03-controls/design.md) |
 | Lighting / stealth | Q041–056 | [Stealth](04-stealth/design.md) |
 | Movement | Q057–068, Q223, Q226 | [Movement](05-movement/design.md) |
-| Combat / materials | Q069–082 | [Combat](06-combat/design.md) |
+| Combat / materials | Q069–082, Q228 | [Combat](06-combat/design.md) |
 | Loot / logistics | Q083–097, Q224 | [Inventory](07-inventory/design.md) |
 | Vehicles | Q098–115 | [Vehicles](08-vehicles/design.md) |
 | Construction | Q116–130 | [Bases](09-construction/design.md) |
 | Health / progression | Q131–146, Q227 | [Survival](10-survival/design.md) |
-| NPCs / ecology | Q147–164 | [Population](11-population/design.md) |
+| NPCs / ecology | Q147–164, Q229 | [Population](11-population/design.md) |
 | World simulation | Q165–178 | [Weather](12-simulation/design.md) |
 | Solo progression | Q179–191 | [Single-player](13-singleplayer/design.md) |
 | Multiplayer | Q192–207 | [Multiplayer](14-multiplayer/design.md) |

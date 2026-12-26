@@ -41,6 +41,13 @@ double scent_transfer(Vec2 origin, Vec2 listener, const Climate& climate, double
     return std::exp(-d / reach) * (0.35 + 0.65 * downwind) * (1 - 0.7 * climate.rain);
 }
 
+double scent_source(const Actor& actor, const CombatWorld& combat) {
+    double bleeding = 0;
+    if (const auto p = combat.patients().find(actor.id); p != combat.patients().end())
+        for (const auto& zone : p->second.zones) bleeding += zone.bleeding_per_second;
+    return (1 + 2 * std::min(1.0, bleeding)) * (actor.indoors ? 0.3 : 1);
+}
+
 double indoor_damping_db(const ShelterSite& site) {
     return site.kind == ShelterKind::OccupiedBuilding ? 15 * site.rain_protection : 0;
 }
@@ -150,10 +157,7 @@ void DirectorWorld::second(const Simulation& simulation, const CombatWorld& comb
         it = (it->second *= heat_keep) < 0.01 ? heat_.erase(it) : std::next(it);
 
     if (const auto& actor = simulation.actor()) {
-        double bleeding = 0;
-        if (const auto p = combat.patients().find(actor->id); p != combat.patients().end())
-            for (const auto& zone : p->second.zones) bleeding += zone.bleeding_per_second;
-        const double source = (1 + 2 * std::min(1.0, bleeding)) * (actor->indoors ? 0.3 : 1);
+        const double source = scent_source(*actor, combat);
         for (auto& [id, c] : clusters_) {
             const double smell = source * scent_transfer(actor->position, c.position, simulation.climate(),
                                                          simulation.wind_heading());

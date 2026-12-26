@@ -113,3 +113,9 @@ Vehicles and generators already queue their own sound. `emit` refuses those thre
 - Terrain and walls outside shelters still do not block sound. Footwear has no effect.
 - Eating, treatment, reload, bolt and barricade sounds are in the catalogue, but the coordinator does not emit them yet. Doing so makes those actions riskier, so review the feel first.
 - The unmerged Package 14 and 15 branches use other surface names and viewer offsets, for example gravel +4 and forest floor −4. Choose one table when merging.
+
+## Package 16 · Shots and human hearing · 2026-12-25
+
+- Shot level now depends on the round and the muzzle attachment. The sidearm keeps 130 dB, or 98 dB suppressed. Distances are in [combat](../06-combat/design.md).
+- Human hostiles use the same visibility and sound rules as infected, with longer sight (80 m) and a 28 dB hearing threshold. Level walls block their sight. See [population](../11-population/design.md).
+- With tactics running, nearby infected can also smell the player close and downwind.

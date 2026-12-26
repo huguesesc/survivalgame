@@ -105,7 +105,8 @@ void test_required_types() {
         {"SurvivalSimulationSubsystem.h", "USurvivalSimulationSubsystem final : public UTickableWorldSubsystem"},
         {"SurvivalInteractable.h", "class SURVIVALGAME_API ISurvivalInteractable"},
         {"SurvivalInteractable.h", "USurvivalInteractableComponent final : public UActorComponent"},
-        {"SurvivalInventoryViewModel.h", "USurvivalInventoryViewModel final : public UObject"}};
+        {"SurvivalInventoryViewModel.h", "USurvivalInventoryViewModel final : public UObject"},
+        {"SurvivalCombatComponent.h", "USurvivalCombatComponent final : public UActorComponent"}};
     for (const auto& [file, declaration] : required) CHECK(has(code(module / "Public" / file), declaration));
     // Every interactable kind has an actor that selects it, and mirrors keep the core order.
     const auto actors = code(module / "Private/SurvivalInteractableActors.cpp");
@@ -120,7 +121,8 @@ void test_required_types() {
 void test_no_combat_markers() { // D-008
     CHECK(forbidden_marker("ShowHitMarker") && forbidden_marker("kill_feed") && !forbidden_marker("FHitResult Hit"));
     auto files = sources();
-    for (const char* header : {"bodycam.hpp", "slice.hpp", "inventory_projection.hpp", "interaction.hpp"})
+    for (const char* header : {"bodycam.hpp", "slice.hpp", "inventory_projection.hpp", "interaction.hpp",
+                               "ballistics.hpp", "ai_tactics.hpp", "audio_events.hpp"})
         files.push_back(repo / "core/survival_core/include/survival_core" / header);
     for (const auto& path : files) CHECK(!forbidden_marker(code(path)));
     // Presentation never sees a strike result.
@@ -128,6 +130,23 @@ void test_no_combat_markers() { // D-008
         const auto text = code(path);
         CHECK(!has(text, "Impact ") && !has(text, "strike(") && !has(text, "wound("));
     }
+}
+
+void test_combat_bridge() { // D-002, D-008
+    const auto header = code(module / "Public/SurvivalCombatComponent.h");
+    const auto body = code(module / "Private/SurvivalCombatComponent.cpp");
+    const auto weapons = code(repo / "core/survival_core/include/survival_core/ballistics.hpp");
+    const auto tactics = code(repo / "core/survival_core/include/survival_core/ai_tactics.hpp");
+    CHECK(enumerators(header, "ESurvivalJam") == enumerators(weapons, "Jam"));
+    CHECK(enumerators(header, "ESurvivalHandlingStep") == enumerators(weapons, "HandlingStep"));
+    CHECK(enumerators(header, "ESurvivalInfectedTactic") == enumerators(tactics, "InfectedTactic"));
+    CHECK(enumerators(header, "ESurvivalHumanTactic") == enumerators(tactics, "HumanTactic"));
+    // Reads one const coordinator and never learns how a target is doing.
+    CHECK(has(header, "const survival_core::SliceCoordinator* Slice() const;"));
+    for (const char* secret : {"trauma", "shock", "blood", "patients", "shaken", "Health", "session()"})
+        CHECK(!has(header, secret) && !has(body, secret));
+    const auto character = code(module / "Private/SurvivalCharacter.cpp");
+    CHECK(has(character, "CreateDefaultSubobject<USurvivalCombatComponent>") && has(character, "Sample.aim_heading = "));
 }
 
 void test_unified_inventory() { // D-021
@@ -258,6 +277,7 @@ int main() {
     test_reflection_macros();
     test_required_types();
     test_no_combat_markers();
+    test_combat_bridge();
     test_unified_inventory();
     test_shared_input();
     test_perspective_toggle();
