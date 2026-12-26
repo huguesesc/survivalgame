@@ -45,7 +45,7 @@ A downed infected leaves the simulation and the population count. Bodies do not 
 | Clean weapon | 1 cloth, 10% of a cleaning kit, 40 s | +0.35 weapon condition |
 | Patch tire | 1 rubber patch, 1 duct tape, 5% of a multitool, 60 s | +50 health |
 
-Weapon condition is stored and saved but does not change how a weapon fires (Q072 stays C/P). Tire damage does not change driving yet.
+Since Package 16, weapon condition changes spread and jams (Q072 stays C/P). Tire damage does not change driving yet.
 
 ### D-008 in both views
 
@@ -57,7 +57,7 @@ Seven shots opened a door at the abbey, and the noise drew in nearby groups. In 
 
 ### Gaps
 
-- `SliceCoordinator::fire` strikes registered components only. Shooting an infected in UE needs an infected target passed through the coordinator.
+- Infected can be shot through the coordinator since Package 16. UE still has no infected pawn to aim at.
 - Infected do not damage barricades (Q152). Melee (Q080) is not started.
 
 ## Package 16 · Ballistics, attachments and weapon handling · 2026-12-25
@@ -94,7 +94,7 @@ Penetration uses the existing material rule: thickness × resistance is subtract
 | Plate | 280 | Also slug and 5.56 | 7.62x39 up to about 25 m, .308 |
 | Heavy plate | 500 | All six | None |
 
-Armor that stops a round still passes on 15% of its damage as a bruise (Q069). No armor item exists yet, so this rule is tested but nobody wears any.
+Armor that stops a round still passes on 15% of its damage as a bruise (Q069). Since [Package 20](#package-20--armor-and-aim-detail--2026-12-26) the player can wear armor.
 
 ### Ricochet
 
@@ -192,13 +192,67 @@ Clearing never loses a round. In a test, a ruined sidearm fired 1,200 shots with
 
 ### Gaps
 
-- The coordinator shoots along the host's single aim trace. It does not yet apply spread, drop or ricochet, because those need extra traces in UE. The core supplies the numbers.
+- The coordinator applies spread, drop and ricochet since Package 20, but only when the host describes what its trace met. UE does not do that yet.
 - Recoil and magnification are reported but nothing in UE uses them.
 - `near_miss_sound` is not played yet, and reload and clearing sounds still do not reach enemies.
 - A sidearm from an older save has a one-slot container, so it works but takes no attachments.
-- The 60-minute and 24-hour scripts still shoot through the older direct path. They do not test these weapons.
+- By default the 60-minute and 24-hour scripts still shoot through the older direct path. The Package 20 scenarios use these weapons.
 - Melee (Q080) is not started.
 
 ### Open question
 
 - **Q228 (O)** — How much weapon handling should the player do? The trial uses one button that always picks the right action. The alternative is a separate clear action, which is tenser but needs another binding and more teaching.
+
+## Package 20 · Armor and aim detail · 2026-12-26
+
+Code: [ballistics](../../core/survival_core/include/survival_core/ballistics.hpp) · [coordinator](../../core/survival_core/include/survival_core/slice.hpp) · [tests](../../core/survival_core/tests/test_medical_recovery_and_armor.cpp). All numbers are R. No question or decision status changed.
+
+### Wearing armor (Q069)
+
+| Item | Covers | Weight | Condition lost: stopped hit / pierced |
+|---|---|---:|---:|
+| Soft vest | Torso | 2.5 kg | up to 6% / 25% |
+| Plate carrier | Torso | 8 kg | up to 4% / 15% |
+| Helmet, soft level | Head | 1.4 kg | up to 10% / 40% |
+
+- Armor lying directly in the player's rig is worn. In a backpack it is only carried. There is no separate equipment screen (D-021).
+- Protection falls with condition. At zero the item does nothing.
+- The strongest piece over a zone counts. Two vests do not add up.
+- A stopped hit still hurts for 15% of its damage. It leaves a bruise that does not bleed or get dirty. A round that pierces never hurts less than that bruise. Before this package, one that only just got through did.
+- A weak stopped hit wears armor less than a strong one.
+- Bullets from hostiles and claws from infected both go through this one rule. Limbs are never covered.
+
+How many hits each piece stops at 10 m, starting new:
+
+| Round | Soft vest | Plate carrier | Helmet |
+|---|---:|---:|---:|
+| 9x19mm | 7 | 50 | 4 |
+| 12-gauge slug | 0 | 9 | 0 |
+| 5.56x45mm | 0 | 3 | 0 |
+| 7.62x39mm, .308 Win | 0 | 0 | 0 |
+
+A stopped 9 mm hit to the torso costs 5.7 injury instead of 37.7.
+
+### What the host can tell the coordinator
+
+`set_aim(struck, distance, zone)` works as before. `set_aim(AimTrace)` adds two optional details:
+
+| Detail | Effect |
+|---|---|
+| Half-width of the target | Each round is placed using weapon spread and drop. Sights are zeroed at 50 m. Rounds outside the width miss |
+| Surface material and angle, and who stands beyond | Shallow hits may skip off. Skipped rounds strike whoever is beyond with the energy left |
+
+Without these details nothing changes. A miss, a skip and a hit all give the same answer to the player (D-008). Jams were already part of firing.
+
+### Gaps
+
+- Armor cannot be found or repaired yet (Q235, Q236). It exists for tests and level seeds.
+- Hostiles wear no armor, and their rounds do not ricochet.
+- A round that goes through a door does not continue to a person behind it.
+- A shotgun blast wears armor once, whatever the number of pellets.
+- UE passes only the short form of `set_aim`, so spread, drop and ricochet are off there.
+- Changing armor is instant.
+
+### Open question
+
+- **Q236 (O)** — How should wearing armor feel? Today a piece takes one rig slot, goes on instantly and cannot be repaired. Alternatives are a time cost, a fixed slot per body part, and repair with cloth, tape or spare plates.

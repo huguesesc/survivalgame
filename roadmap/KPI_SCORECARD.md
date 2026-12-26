@@ -4,7 +4,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
-| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9, 10, 13, 16 and 18 MSVC, UE compile, package and launch NOT RUN |
+| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9, 10, 13, 16, 18 and 20 MSVC, UE compile, package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
@@ -12,20 +12,74 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Package 9 core tasks passed at 0%. UE gameplay tasks NOT RUN |
 | K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed. Package 10 replayed all accepted commands of a 60-minute run and matched. Package 13 did so every 300 s over 24 simulated hours. Package 16 fired 1,200 rounds through jams, reloads and clearing with none lost |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed. Linux 20/20 slice saves restored by a second host. Package 10 Linux 20/20 disk reloads during a 60-minute run matched an uninterrupted run. Package 13 Linux 48/48 over 24 simulated hours. Package 16 Linux 12/12 disk and 120/120 in-memory reloads during a scripted fight matched. Package 18 Linux 18/18 over nine game days matched |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed. Linux 20/20 slice saves restored by a second host. Package 10 Linux 20/20 disk reloads during a 60-minute run matched an uninterrupted run. Package 13 Linux 48/48 over 24 simulated hours. Package 16 Linux 12/12 disk and 120/120 in-memory reloads during a scripted fight matched. Package 18 Linux 18/18 over nine game days matched. Package 20 Linux: one real save per schema 1 to 4 loads, and six scenario runs with disk reloads matched |
 | K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN. One scripted night approach went unnoticed at 19.7 m. Package 13 repeated it on 12 of 12 days. Not the varied scenarios this target needs |
 | K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | Core limit of 25 active infected holds with a larger group nearby. Pilot and FPS NOT RUN |
 | K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | Windows fixed steps, day scaling, sleep interruption, midnight and battery depletion passed. Package 10 seeded weather repeats exactly over 40 game days. Package 13 ran 12 full game days with bounded tracks and no negative resource |
-| K13 | Fictional damage/destruction persistence | 100% scripted materials/object states agree with spec after save and restart | M4 | Five materials and five component kinds tested in memory. Package 16 adds six caliber profiles, four armor states and ricochet rules, tested on Linux. Packaged restart NOT RUN |
+| K13 | Fictional damage/destruction persistence | 100% scripted materials/object states agree with spec after save and restart | M4 | Five materials and five component kinds tested in memory. Package 16 adds six caliber profiles, four armor states and ricochet rules, tested on Linux. Package 20 adds wearable armor that keeps its wear across saves. Packaged restart NOT RUN |
 | K14 | Transport/base transactions | 20 load/unload/fuel transfer and restart scenarios; conservation, zero failed invariant; user can drive with controller | M5 | 20/20 Linux in-memory transport scenarios passed. Windows base logistics passed. Controller and process restart NOT RUN. Package 10 scripted truck trip, unload and repair passed on Linux |
 | K15 | Playability | Owner completes 30–60 min loop without game-breaking defects; document 3 major pain points and fixes | M6 | NOT RUN. The headless hour is scripted and does not count |
 | K16 | Private co-op consistency | 2 clients minimum, then 4; 30-min sessions, 100 contested transfers no loss/dup, reconnect restores state | M8 | NOT RUN with real clients. In one process, 100 contested pairs of transfers lost and duplicated nothing |
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN. In-process deltas survived 20% random frame loss. No latency test |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 18 Linux 23/23 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 20 Linux 24/24 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-26 · Package 20 · K08 / K09 / K12 / K13 / K20
+
+Claude Code tested the uncommitted working tree based on `40361e1` on branch `pkg-20-medical-healing-ballistics-wiring-and-context-polish`. Debian x86-64 VM, GCC, Ninja. CPU only.
+
+**NOT RUN:** UE 5.5 compile, Editor, packaging and play. MSVC build of Packages 9, 10, 13, 16, 18 and 20. FPS. Any playtest. No gate closed.
+
+**Release** — clean build, zero compiler warnings. [Commands](../core/survival_core/README.md#reproduce-package-20-on-linux).
+
+```text
+ 1/24 Test  #1: test_inventory_invariants .........   Passed    0.21 sec
+ 2/24 Test  #2: test_simulation_stealth ...........   Passed    0.02 sec
+ 3/24 Test  #3: test_input_abstraction ............   Passed    0.00 sec
+ 4/24 Test  #4: test_combat_medical ...............   Passed    0.00 sec
+ 5/24 Test  #5: test_vehicles_mobility ............   Passed    0.02 sec
+ 6/24 Test  #6: test_shelter_logistics ............   Passed    0.00 sec
+ 7/24 Test  #7: test_physiology_survival ..........   Passed    0.00 sec
+ 8/24 Test  #8: test_bodycam ......................   Passed    0.00 sec
+ 9/24 Test  #9: test_ue_contract ..................   Passed    0.03 sec
+10/24 Test #10: test_weather_cycle ................   Passed    0.04 sec
+11/24 Test #11: test_loot_scavenging ..............   Passed    0.07 sec
+12/24 Test #12: test_crafting_repair ..............   Passed    0.01 sec
+13/24 Test #13: test_ai_director ..................   Passed    0.04 sec
+14/24 Test #14: test_audio_events .................   Passed    0.00 sec
+15/24 Test #15: test_replication_protocol .........   Passed    1.73 sec
+16/24 Test #16: test_ballistics_attachments .......   Passed    1.58 sec
+17/24 Test #17: test_atomic_persistence ...........   Passed    0.20 sec
+18/24 Test #18: test_ai_tactics ...................   Passed    2.79 sec
+19/24 Test #19: test_vertical_slice ...............   Passed    0.08 sec
+20/24 Test #20: test_world_ledger .................   Passed    1.20 sec
+21/24 Test #21: test_headless_slice_60m ...........   Passed    0.65 sec
+22/24 Test #22: test_soak_24h_stability ...........   Passed   10.89 sec
+23/24 Test #23: test_medical_recovery_and_armor ...   Passed   23.86 sec
+24/24 Test #24: survival_headless_slice_cli .......   Passed    0.62 sec
+100% tests passed, 0 tests failed out of 24
+Total Test time (real) =  44.06 sec
+```
+
+**AddressSanitizer and UndefinedBehaviorSanitizer** — clean Debug build, zero compiler warnings, 24/24 passed in 254.20 s with four parallel jobs and no sanitizer report.
+
+**Other suites** — pytest 29 passed and 3 skipped. `node tools/graybox_viewer/tests/logic.js` exited 0. A build with `BUILD_PERSISTENCE=OFF` passed its 16 suites.
+
+| Check | Observed |
+|---|---|
+| Default rules | The 60-minute trace is byte-identical to the `40361e1` build. The final states of the 60-minute and 24-hour runs differ only by five new item definitions |
+| Attrition, 16 torso injury a day | Down on day 7 with healing off. Alive after 14 days when fed, treated and sheltered, with and without reloads. Down by day 8 when starving |
+| Infection | A clean wound in a healthy body never got infected. An untreated claw wound cleared in a healthy body and was fatal in a starving one. Antibiotics cleared an infection above 60% within two game days |
+| Splints | Fracture 2.0 days of full rest with a splint, 8.0 without. Sprain 0.7 and 2.7 |
+| K13 · armor | A vest cut a stopped 9 mm hit to 15% of its injury. A piercing hit cost more than twice the wear of a stopped one. Broken armor did nothing |
+| Coordinator | Spread, drop, ricochet and jams worked through the normal buttons. A run with a reload every seven steps ended byte-identical |
+| K09 · older saves | Saves written by the code of Packages 9, 13, 16 and 18 loaded, one per schema. The schema 4 save wrote back byte-identical |
+| K12 · scenarios | Five one-hour runs and one 24-hour run matched with and without disk reloads. Injury left after 24 hours was 74 with healing at rest and 154 without |
+
+**Caveat** — healing and infection rates are guesses that make the rules testable. No person has played with them. The scenario runs follow a script and prove stability, not balance.
 
 ## 2026-12-26 · Package 18 · K08 / K09 / K12 / K20
 

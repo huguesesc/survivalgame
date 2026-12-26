@@ -78,6 +78,11 @@ if(BUILD_TESTING)
         core_test(test_soak_24h_stability survival_persistence tests)
         target_sources(test_soak_24h_stability PRIVATE tools/soak_24h.cpp tools/headless_slice.cpp)
         target_include_directories(test_soak_24h_stability PRIVATE tools)
+        core_test(test_medical_recovery_and_armor survival_persistence tests)
+        target_sources(test_medical_recovery_and_armor PRIVATE tools/soak_24h.cpp tools/headless_slice.cpp)
+        target_include_directories(test_medical_recovery_and_armor PRIVATE tools)
+        target_compile_definitions(test_medical_recovery_and_armor PRIVATE
+            REPO_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/../..")
         add_test(NAME survival_headless_slice_cli
                  COMMAND survival_headless_slice --trace-out headless_slice_trace.json)
     endif()

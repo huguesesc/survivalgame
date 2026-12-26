@@ -8,12 +8,23 @@
 | M1 | First-person feel + map graybox | 3–6 weekends | M0 | C++ slice and perspective toggle written · Linux logic tested · UE compile and feel pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director and surface sounds tested on Linux · rendered pilot pending |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Weapon handling, attachments and tactics tested on Linux · playable lab pending |
+| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Weapon handling, attachments, tactics, armor and optional healing tested on Linux · playable lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
 | M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · world ledger tested over nine game days · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · in-process protocol tested on Linux |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 20 · 2026-12-26
+
+The core now has optional healing, infection and splint rules, armor that wears out, and spread, drop and ricochet in the coordinator. [Linux evidence](KPI_SCORECARD.md) covers 24/24 CTest entries in Release and sanitizer builds. **UE 5.5 and MSVC are NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 20 adds | What still blocks it |
+|---|---|---|
+| M2 | Armor worn through the one inventory. Old saves from four schemas kept as tests | Widget (Q221), packaged restart |
+| M3 | Food, warmth and rest can decide recovery | Owner choice (Q227, Q234), rendered pilot |
+| M4 | Player armor, aim detail for spread, drop and ricochet | UE traces, armor on hostiles, repair (Q236), melee, feel |
+| M6 | Healing makes long games possible when switched on | Owner choice (Q227), medicine and armor in loot (Q235), a person playing it (K15) |
 
 ## Package 18 · 2026-12-26
 

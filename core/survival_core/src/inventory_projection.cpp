@@ -52,7 +52,9 @@ HealthReadout health_readout(const Session& s, EntityId player) {
         for (const auto& wound : it->second.zones) {
             out.bleeding |= wound.bleeding_per_second > 0;
             out.fractured |= wound.fractured && !wound.splinted;
+            out.sprained |= wound.sprained && !wound.splinted;
         }
+        out.infected = worst_infection(it->second) >= infected_at;
     }
     return out;
 }

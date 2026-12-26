@@ -1,6 +1,5 @@
 #include "headless_slice.hpp"
 
-#include "survival_core/slice.hpp"
 #include "survival_persistence/atomic_save.hpp"
 
 #include <algorithm>
@@ -74,8 +73,9 @@ SliceSeed scenario() {
 
 class Hour {
 public:
-    Hour(const std::filesystem::path& slot, bool reload) : slot_(slot), reload_(reload) {
+    Hour(const std::filesystem::path& slot, bool reload, const Scenario& rules) : slot_(slot), reload_(reload), handling_(rules.handling) {
         auto start = scenario();
+        equip(start, rules);
         for (const auto& p : start.placements) must(router_.add(p), "placement");
         must(build_session(std::move(start), s), "session");
         // The 60-minute test preset (D-019 is still R) fits a full day and night into the run.
@@ -166,7 +166,7 @@ private:
     void store_supplies(ContainerId from);
 
     std::filesystem::path slot_;
-    bool reload_;
+    bool reload_, handling_;
     std::unique_ptr<Session> s;
     InteractionRouter router_;
     PhysicalInventory opening_;
@@ -285,6 +285,12 @@ void Hour::defend() {
     }
     const auto round = target ? find_supply(items(), slice_rig, "ammo") : ItemId{};
     if (!round) return;
+    if (handling_) {
+        if (!pull_trigger(*s, {target->id.value}, distance(target->position, at()), BodyZone::Torso)) return;
+        if (!shots_++) log("first_shot");
+        cooldown_ = per_second * 7 / 10;
+        return;
+    }
     shoot();
     const double range = distance(target->position, at());
     if (aim_.unit() < 0.7 - range / 40)
@@ -616,9 +622,36 @@ const std::vector<Place>& places() {
 
 std::span<const Point> road() { return route; }
 
-Report run(const std::filesystem::path& slot, bool reload) {
+void equip(SliceSeed& seed, const Scenario& scenario) {
+    seed.medical = scenario.medical;
+    auto& items = seed.inventory.items;
+    auto next = items.rbegin()->first.value;
+    if (scenario.handling) items[{++next}] = {"suppressor", *items.at({2}).container_id};
+    if (!scenario.armored) return;
+    for (const char* name : {"soft_vest", "helmet"}) items[{++next}] = {name, slice_rig};
+    for (const char* name : {"antiseptic", "antibiotics"}) items[{++next}] = {name, pack, 5}; // The rig needs its slots for finished work.
+}
+
+bool pull_trigger(Session& s, EntityId target, double range, BodyZone zone) {
+    constexpr ItemId weapon{2};
+    const auto& actor = *s.simulation.actor();
+    Shot shot;
+    if (!s.weapons.fire(weapon, weapon_grime(s.simulation.climate(), s.weather.ground_wetness(), actor.indoors), actor.position, shot)) {
+        // Each is refused while the hands are busy or when it does not apply.
+        const auto jam = s.weapons.state(weapon).jam;
+        if (jam != Jam::None || !s.weapons.reload(weapon, slice_rig))
+            (void)s.weapons.clear(weapon, slice_rig, jam == Jam::DoubleFeed ? ClearAction::StripAndClear : ClearAction::TapRack);
+        return false;
+    }
+    (void)emit(s.simulation, shot.sound);
+    if (hits_on_target(shot, range, 0.12)) // A steady aim at the centre of the zone.
+        (void)s.combat.wound(target, zone, flight(shot.caliber, range, shot.velocity_scale).projectile);
+    return true;
+}
+
+Report run(const std::filesystem::path& slot, bool reload, const Scenario& scenario) {
     try {
-        Hour hour(slot, reload);
+        Hour hour(slot, reload, scenario);
         hour.play();
         return hour.report();
     } catch (const std::exception& e) {

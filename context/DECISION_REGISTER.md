@@ -31,7 +31,8 @@ Owner decisions summarized from the questionnaire on 2026-12-17. The original 22
 | D-025 | C | Initial versions support toggling between the first-person bodycam and a third-person over-shoulder/chase view. Owner, 2026-12-25: "I'd like in the initial versions to be able to toggle 1st and 3rd person." Extends D-001. D-003 and D-008 apply in both views. | M1 |
 
 ## Open / deferred design queue
+- **Raised by agents, all open:** Q221–Q236. See the [list in the index](README.md#open-questions-raised-by-agents). None is a decision.
 - **Now:** Q001–004 AOI exact polygon (pilot area accepted; full-world setting open); Q013–020 device origin and stealth interface; Q221 unified inventory presentation; Q029/031/036/040 menu interaction experiments (layout details deferred); Q062 interaction cancellation; Q097 weight feel; Q166 time cadence; Q215 tuning approach.
-- **Prototype tuning:** Q070 loot/firearm availability (fictional balancing), Q078 shared damage, Q098–103 vehicle prevalence and energy, Q119 physical delivery, Q137 medical depth, Q153–155 population policies, Q167 seasons.
-- **Later:** loot respawn/depletion Q086/Q101/Q174; narrative Q179–190, building destruction Q079; NPC factions/companions Q159–164; full multiplayer decisions Q037–039/Q195/Q197/Q203–207; community maps/editor/SDK Q212–216.
+- **Prototype tuning:** Q070 and Q235 loot, firearm, armor and medicine availability (fictional balancing), Q078 shared damage, Q098–103 vehicle prevalence and energy, Q119 physical delivery, Q137 medical depth with Q227 healing and Q234 infection, Q153–155 population policies, Q167 seasons.
+- **Later:** loot respawn/depletion Q086/Q101/Q174, with Q230 for solo; narrative Q179–190, building destruction Q079; NPC factions/companions Q159–164; full multiplayer decisions Q037–039/Q195/Q197/Q203–207; community maps/editor/SDK Q212–216.
 - All unspecified details remain open even if the broad feature is confirmed. No approved engine version, region polygon, map capacity, day-length, weight tuning, release date or monetization.

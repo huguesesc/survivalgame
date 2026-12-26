@@ -39,6 +39,7 @@ struct HealthReadout {
     ThermalBand temperature{ThermalBand::Normal};
     double blood_volume{}, shock{};
     bool bleeding{}, fractured{};
+    bool sprained{}, infected{}; // Only under the opt-in medical rules.
     bool operator==(const HealthReadout&) const = default;
 };
 HealthReadout health_readout(const Session& session, EntityId player);

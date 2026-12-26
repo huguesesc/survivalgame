@@ -26,6 +26,7 @@ struct SliceSeed {
     std::vector<InfectedAgent> agents;
     Vec2 spawn{};
     std::optional<TacticsSeed> tactics{};
+    MedicalRules medical{}; // Q227 and Q136 are open, so nothing heals or festers by default.
 };
 // Experimental item table and starting gear. Tuning values, not owner decisions.
 SliceSeed starter_seed();
@@ -45,6 +46,21 @@ struct PlayerSample {
     bool crouched{};
     Surface surface{}; // From the host's ground trace.
     std::optional<double> aim_heading{}; // Radians. Lets passing rounds suppress hostiles.
+};
+
+// What the host's aim trace met. The three-argument set_aim fills only the first part.
+struct Graze { // A bare surface met at a shallow angle. No effect above its critical angle.
+    Material material{};
+    double degrees{90};  // From the surface.
+    EntityId beyond{};   // Met by a round that skips off, from a second host trace. Zero for nobody.
+    BodyZone zone{BodyZone::Torso};
+};
+struct AimTrace {
+    EntityId struck{};
+    double distance_m{}; // 0 when nothing was in the way.
+    BodyZone zone{BodyZone::Torso};
+    double radius_m{};   // Half-width of what was struck. 0 leaves out spread and drop.
+    std::optional<Graze> graze{};
 };
 
 struct StepReport {
@@ -76,7 +92,10 @@ public:
     Result observe(PlayerSample sample);
     void set_target(EntityId interactable) { target_ = interactable; }
     // A component, or an infected or hostile by its agent ID. Distance 0 means nothing was in the way.
-    Result set_aim(EntityId struck, double distance_m, BodyZone zone = BodyZone::Torso);
+    Result set_aim(EntityId struck, double distance_m, BodyZone zone = BodyZone::Torso) {
+        return set_aim({struck, distance_m, zone});
+    }
+    Result set_aim(const AimTrace& trace);
     void set_site(EntityId site) { site_ = site; }
     void set_tablet_power(unsigned percent);
 
@@ -128,9 +147,9 @@ private:
     UiFocus focus_{UiFocus::Gameplay};
     CameraMode perspective_{};
     PlayerSample sample_;
-    EntityId target_{}, aim_{}, site_{}, vehicle_{}, opened_{}; // Zero when absent.
-    BodyZone aim_zone_{BodyZone::Torso};
-    double aim_distance_{}, throttle_{}, steer_{}, stride_{};
+    EntityId target_{}, site_{}, vehicle_{}, opened_{}; // Zero when absent.
+    AimTrace aim_;
+    double throttle_{}, steer_{}, stride_{};
     unsigned tablet_power_{100};
     bool crouch_{}, flashlight_{}, tablet_{};
     std::uint64_t pending_ns_{};

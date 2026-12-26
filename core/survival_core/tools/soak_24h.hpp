@@ -1,6 +1,6 @@
 #pragma once
 
-#include "survival_core/json.hpp"
+#include "headless_slice.hpp"
 
 #include <filesystem>
 #include <string>
@@ -20,6 +20,6 @@ struct Report {
 };
 
 // Saves to slot at every checkpoint. With reload, play continues on the session read back from disk.
-Report run(const std::filesystem::path& slot, bool reload);
+Report run(const std::filesystem::path& slot, bool reload, const headless::Scenario& scenario = {});
 
 } // namespace soak

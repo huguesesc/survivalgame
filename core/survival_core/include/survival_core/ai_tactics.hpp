@@ -92,13 +92,13 @@ public:
 private:
     friend struct TacticsSave;
     friend struct Session;
-    void tick(Simulation& simulation, CombatWorld& combat); // Before Simulation::tick.
+    void tick(Simulation& simulation, CombatWorld& combat, InventoryWorld& inventory); // Before Simulation::tick.
     void infected(Simulation& simulation, const CombatWorld& combat);
     void bury(CombatWorld& combat);
     void perceive(const Simulation& simulation);
     void decide(AgentId id, Hostile& h, const MedicalState& body);
-    void act(Hostile& h, MedicalState& body, Simulation& simulation, CombatWorld& combat);
-    void shoot(Hostile& h, Simulation& simulation, CombatWorld& combat);
+    void act(Hostile& h, MedicalState& body, Simulation& simulation, CombatWorld& combat, InventoryWorld& inventory);
+    void shoot(Hostile& h, Simulation& simulation, CombatWorld& combat, InventoryWorld& inventory);
     unsigned rank(AgentId id, const Hostile& h) const;
     std::optional<Vec2> cover_near(AgentId id, Vec2 from, Vec2 threat, double radius, double min_gap = 0) const;
 

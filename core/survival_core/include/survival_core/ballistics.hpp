@@ -35,7 +35,25 @@ struct ArmorResult {
     bool stopped;
     Projectile through; // Residual, or the blunt remainder when stopped. Always valid for wound.
 };
-ArmorResult through_armor(Projectile shot, ArmorTier tier);
+// Worn armor stops less. At condition 0 it stops nothing.
+ArmorResult through_armor(Projectile shot, ArmorTier tier, double condition = 1);
+
+// Wearable armor is an M2 item. Directly in the rig it is worn, in a bag it is only carried.
+struct ArmorModel {
+    std::string_view definition;
+    ArmorTier tier;
+    BodyZone zone;
+    double wear_stopped, wear_through; // Condition lost to one hit. A weak stopped hit costs less.
+};
+std::span<const ArmorModel> armor_models();
+const ArmorModel* armor_model(std::string_view definition);
+// The strongest piece over this zone. Pieces do not add up.
+ItemId worn_armor(const PhysicalInventory& state, ContainerId rig, BodyZone zone);
+// Lowest player rig. shortcut: one simulated actor, link rigs to actors when a second one exists (M8).
+ContainerId actor_rig(const PhysicalInventory& state);
+// The one path for harm to the simulated actor: armor first, then the wound, then armor wear.
+Result wound_actor(CombatWorld& combat, InventoryWorld& inventory, EntityId actor, BodyZone zone,
+                   Projectile incident, WoundSource source);
 
 struct Ricochet {
     double chance{};       // 0 at or above the material's critical angle.
@@ -117,7 +135,11 @@ struct Shot {
     double velocity_scale{1}, recoil_degrees{};
     std::vector<Vec2> offsets_mrad{}; // One per pellet, right and up from the aim line.
     AudioEvent sound{};
+    std::uint64_t seed{}; // For later rolls about this shot, such as ricochets.
 };
+// Rounds of a shot that land on a target of the given radius, after spread and drop. Sights are zeroed at 50 m.
+inline constexpr double sight_zero_m = 50;
+unsigned hits_on_target(const Shot& shot, double distance_m, double radius_m);
 // Everything an owner may see or feel about their own weapon. No outcome of any shot (D-008).
 struct WeaponView {
     ItemId weapon{};

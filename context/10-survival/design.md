@@ -63,7 +63,7 @@ Building types are homes, farms, shops, civic or industrial buildings and ruins.
 | Reinforce barricade | 1 plank, 6 nails, multitool | 30 s |
 | Patch tire | 1 rubber patch, 1 duct tape, multitool | 60 s |
 
-Dirty water cannot be drunk. There is no illness (Q136 stays P), and cooking raw food is still missing.
+Dirty water cannot be drunk. There is no illness by default (Q136 stays P). Package 20 adds optional wound infection. Cooking raw food is still missing.
 
 ### What the 60-minute run showed
 
@@ -71,4 +71,86 @@ The run used a 60-minute day, half of the default test day. The survivor ate twi
 
 ## Package 13 finding · 2026-12-25
 
-- **Q227 (O)** — Should wounds heal, and how fast? Treatment stops bleeding, but injury damage, lost blood and shock never recover by themselves. Saline and painkillers restore the last two. Injury damage has no cure, so about twelve infected hits to the torso are fatal over any length of time. The [24-hour soak](../12-simulation/design.md) exposed this. Options are slow healing during sleep, healing only when fed and treated, or lasting injuries. Raised by the agent. Relates to Q137 and Q146.
+- **Q227 (O)** — Should wounds heal, and how fast? By default, treatment stops bleeding, but injury damage, lost blood and shock never recover by themselves. Saline and painkillers restore the last two. Injury damage has no cure, so about twelve infected hits to the torso are fatal over any length of time. The [24-hour soak](../12-simulation/design.md) exposed this. Options are slow healing during sleep, healing only when fed and treated, or lasting injuries. Raised by the agent. Relates to Q137 and Q146. Package 20 lets Hugues try three answers without choosing one.
+
+## Package 20 · Healing, infection and splints · 2026-12-26
+
+Code: [combat](../../core/survival_core/include/survival_core/combat.hpp) · [tests](../../core/survival_core/tests/test_medical_recovery_and_armor.cpp). All values are R. **Q227 stays O** and Q136 stays P. Both rules are off unless a host sets `SliceSeed::medical` or calls `set_medical_rules`.
+
+### Healing policy (Q227)
+
+| Policy | Injury heals | Needs |
+|---|---|---|
+| `None`, the default | Never | — |
+| `RestWhenFedAndTreated` | 30 per game day asleep, 15 awake in a shelter, 0 elsewhere | Hunger and thirst below critical, body at 36 °C or more |
+| `SlowPassive` | 5 per game day, anywhere | Nothing |
+
+Under both active policies:
+
+- A wound heals only once it has stopped bleeding and is free of infection.
+- Lost blood returns at 15 per game day when fed and hydrated. A saline unit gives 20 at once.
+- Shock fades by 40 per game day.
+- Neither returns while any wound bleeds or, for shock, during sepsis.
+- Someone who is down does not get up by waiting. Q146 is unchanged.
+
+In a two-week test with two claw wounds a day, the survivor went down on day 7 under `None`. A fed, treated and sheltered survivor under `RestWhenFedAndTreated` lasted all 14 days. The same person without food did not.
+
+### Fractures and sprains
+
+A limb hit of 35 or more breaks the bone, as before. Under an active policy, a hit of 15 to 35 sprains it. A splint fits both.
+
+| Injury | With splint | Without | Walking on it |
+|---|---:|---:|---|
+| Fracture | 2 days of full rest | 8 | 60% speed, 85% with a splint |
+| Sprain | 0.7 | 2.7 | 85%, full speed with a splint |
+
+Resting awake takes twice as long, and `SlowPassive` six times as long. Until the bone mends, the limb keeps at least 35 injury, or 15 for a sprain. A new break starts over and needs a new splint.
+
+### Infection (Q136)
+
+This switch is separate, so either rule can be tried alone.
+
+| Wound | Dirt at the start |
+|---|---:|
+| Claws | 0.8 |
+| Round, cut or anything else that breaks the skin | 0.3 |
+| Blow stopped by armor | 0 |
+
+Dirt feeds the infection, twice as fast in an open wound. A fed, hydrated and warm body fights it and slowly cleans a dressed wound.
+
+| Dressed wound without medicine | Infected from | Outcome |
+|---|---:|---|
+| Claws, healthy body | day 1.1 | Peaks at 44%, clears, healed after 6.7 days in bed |
+| Claws, starving | day 0.5 | Septic at day 1.3, down at day 2.7 |
+| Bullet graze, healthy body | Never | Heals normally |
+| Bullet graze, starving | day 1.4 | Septic at day 3.3, down at day 5.0 |
+
+- The table counts a wound as infected from 25%. Any infection at all stops that wound from healing. From 60% it raises shock, which is what kills.
+- **Antiseptic** removes the dirt from one wound. **Antibiotics** run for two game days, fight infection everywhere and work even when starving. A second dose during a course is refused.
+- Quick heal now picks in this order: bleeding, splint, antiseptic, antibiotics, saline, painkiller.
+- Nothing here is random. The same care always gives the same result. This is fictional game tuning, not medical advice.
+
+### Saving
+
+Snapshot schema 4 is unchanged. The combat document gains fields only when they are in use, so a save under the default rules has exactly the older format. Saves written by the code of Packages 9, 13, 16 and 18 are kept as test files, one for each schema. All four load with healing off and can then turn it on. Builds from before this package refuse a save that uses the new rules. Their disk loader then falls back to the backup copy.
+
+### What the full runs showed
+
+| Run | Default rules | `RestWhenFedAndTreated` with infection |
+|---|---|---|
+| 60 minutes | 8 injury left | 0 with antiseptic, 8 without |
+| 24 hours, armored, real weapon handling | 154 left | 74 left |
+
+The 24-hour survivor ran out of antiseptic after five uses and out of food at times, and both stopped healing. The two 24-hour runs follow the same script, but their fights differ slightly (45 and 39 infected down). The armored survivor also got into more fights than the unarmored one. The extra load may be the cause, but that was not tested.
+
+### Gaps
+
+- Only the simulated actor heals. Infected, hostiles and co-op guests do not (M8).
+- Neither medicine can be found or made yet (Q235).
+- Infection has no fever, smell or effect on aim. The core health readout reports sprains and infection. The UE view does not show them yet.
+- Falling sick from dirty water or raw food is not modelled.
+
+### Open questions
+
+- **Q234 (O)** — Should wounds get infected at all, and how harshly? The trial spares a well-fed survivor and kills a starving one in under three days. Raised by the agent. Relates to Q136 and Q137.
+- **Q235 (O)** — Where are armor, antiseptic and antibiotics found, and how rare are they? No loot table or recipe has them. If infection is on and medicine cannot be found, food and warmth are the only defence. Relates to Q070 and Q071.

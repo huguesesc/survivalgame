@@ -44,18 +44,29 @@ Air temperature runs from about 8 °C at 06:00 to 24 °C at 15:00 on a clear day
 ### Order inside one 50 ms step
 
 1. Shelter power, food age and generator sound
-2. Director listens to queued sounds, muffled indoors
-3. Needs and body temperature
-4. Search and crafting jobs
-5. Bleeding
-6. Clock, infected senses and movement, tracks
-7. Director movement, hand-over and attacks
-8. Weather for the next step
-9. World ledger, since Package 18
+2. Tactics: infected minds, hostile decisions and fire, since Package 16
+3. Director listens to queued sounds, muffled indoors
+4. Needs and body temperature
+5. Search and crafting jobs
+6. Weapon handling, since Package 16
+7. Bleeding, then healing and infection of the player if switched on, since Package 20
+8. Clock, infected senses and movement, tracks
+9. Director movement, hand-over and attacks
+10. Weather for the next step
+11. World ledger, since Package 18
+
+Hits in steps 2 and 9 go through worn armor before they wound.
 
 ### Save format
 
-Since Package 18, schema 4 also saves the world ledger, and schemas 1 to 3 still load with it idle. Since Package 16, schema 3 also saves weapon handling and tactics, and schemas 1 and 2 still load. Snapshot schema 2 adds weather, loot, crafting and director. A schema 1 save still loads, with those four idle. This was checked with a save written by the Package 9 code. Older builds cannot read schema 2.
+| Schema | Since | Adds |
+|---|---|---|
+| 1 | Package 8 | Inventory, simulation, combat, vehicles, shelters, physiology |
+| 2 | Package 10 | Weather, loot, crafting, infected director |
+| 3 | Package 16 | Weapon handling, tactics |
+| 4 | Package 18 | World ledger |
+
+Every older schema still loads, with the missing parts idle. Older builds cannot read a newer schema. Package 20 stays on schema 4 and writes its [medical fields](../10-survival/design.md) only when they are in use.
 
 ### The 60-minute run
 
@@ -127,7 +138,7 @@ Throughput measures the rules alone. It says nothing about frame rate in UE.
 
 ### What the soak taught us
 
-- **Wounds never heal (Q227, O).** Injury damage only adds up. About twelve hits to the torso end any survivor, however well treated. See [survival](../10-survival/design.md).
+- **Wounds never heal by default (Q227, O).** Injury damage only adds up. About twelve hits to the torso end any survivor, however well treated. Package 20 adds optional healing. See [survival](../10-survival/design.md).
 - **Loud guns snowball.** With unsuppressed shots the scripted survivor died on the first day. The final script uses the suppressed level and careful aim, and was tuned until the survivor lived. It shows that the systems stay stable, not that twelve days are balanced.
 - **Bleeding kills quickly.** Four infected hits drained all blood in minutes once bandages ran out.
 - **A blackout pauses the bench with no time limit.** The script gives up after twice the normal time. A player interface needs a visible pause and a cancel.
@@ -184,3 +195,21 @@ Every recorded building gains 0.002% wear per game hour, or 0.02% in a storm. An
 ### Open question
 
 - **Q230 (O)** — Should looted places ever refill in solo? Options: never, slowly as in this experiment, or only through events such as a supply drop. This would settle Q086 and Q174 for solo.
+
+## Package 20 · Scenario options for the long runs · 2026-12-26
+
+Code: [options](../../core/survival_core/tools/headless_slice.hpp) · [test](../../core/survival_core/tests/test_medical_recovery_and_armor.cpp). The 60-minute and 24-hour runs accept a `Scenario`:
+
+| Option | Default | Effect |
+|---|---|---|
+| `medical` | No healing, no infection | Any [medical rules](../10-survival/design.md) |
+| `armored` | Off | Vest and helmet worn, five antiseptics and five courses of antibiotics in the pack |
+| `handling` | Off | Shots use the real weapon rules with a suppressor, including spread, drop, jams and reloads |
+
+With the defaults, the 60-minute trace is byte-identical to Package 18. So is the final state of both runs, apart from five new entries in the item table.
+
+The test plays five one-hour scenarios and one 24-hour scenario twice each, with and without disk reloads. All six pairs ended identical. A seventh run repeats the 24 hours with the default medical rules for comparison.
+
+**Slots matter.** The first armored run failed because vest, helmet and medicines filled the rig, so a craft had nowhere to put boiled water. The script now carries the medicines in the pack. A player will meet the same limit (Q236).
+
+The options are set in code. The command line tools always play the default.

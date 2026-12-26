@@ -80,6 +80,7 @@ Result build_session(SliceSeed seed, std::unique_ptr<Session>& destination) {
     if (auto r = InventoryWorld::create(std::move(seed.inventory), s->inventory); !r) return r;
     if (auto r = s->simulation.set_actor({slice_player, seed.spawn}); !r) return r;
     if (auto r = s->combat.add_patient(slice_player); !r) return r;
+    if (auto r = s->combat.set_medical_rules(seed.medical); !r) return r;
     for (const auto& [id, p] : all) {
         Result r;
         if (p.kind == InteractableKind::ShelterPower) {
@@ -129,8 +130,9 @@ void SliceCoordinator::adopt_session() {
     crouch_ = sample_.crouched;
     flashlight_ = a.flashlight;
     tablet_ = a.tablet_glow;
-    target_ = aim_ = site_ = vehicle_ = {};
-    aim_distance_ = stride_ = 0;
+    target_ = site_ = vehicle_ = {};
+    aim_ = {};
+    stride_ = 0;
     pending_ns_ = 0;
     router_.close_doors();
     set_focus(UiFocus::Gameplay);
@@ -164,11 +166,13 @@ Result SliceCoordinator::observe(PlayerSample sample) {
     return {};
 }
 
-Result SliceCoordinator::set_aim(EntityId struck, double distance, BodyZone zone) {
-    if (!(distance >= 0 && distance <= 1000) || zone < BodyZone::Head || zone > BodyZone::RightLeg) return {InvalidArgument};
-    aim_ = struck;
-    aim_zone_ = zone;
-    aim_distance_ = distance;
+Result SliceCoordinator::set_aim(const AimTrace& t) {
+    const auto valid = [](BodyZone zone) { return zone >= BodyZone::Head && zone <= BodyZone::RightLeg; };
+    if (!(t.distance_m >= 0 && t.distance_m <= 1000) || !(t.radius_m >= 0 && t.radius_m <= 1000) || !valid(t.zone))
+        return {InvalidArgument};
+    if (t.graze && (t.graze->material < Material::Wood || t.graze->material > Material::Glass ||
+                    !(t.graze->degrees >= 0 && t.graze->degrees <= 90) || !valid(t.graze->zone))) return {InvalidArgument};
+    aim_ = t;
     return {};
 }
 
@@ -276,17 +280,32 @@ Result SliceCoordinator::fire() {
     (void)emit(s.simulation, shot.sound); // Room was checked above.
     // Success means a round was spent. Whether anything was struck is never reported (D-008).
     if (sample_.aim_heading)
-        s.tactics.overflight(from.position, *sample_.aim_heading, aim_distance_ > 0 ? aim_distance_ : open_reach_m,
+        s.tactics.overflight(from.position, *sample_.aim_heading, aim_.distance_m > 0 ? aim_.distance_m : open_reach_m,
                              shot.caliber, shot.velocity_scale);
-    auto arriving = flight(shot.caliber, aim_distance_, shot.velocity_scale).projectile;
-    const auto pellets = pellets_on_target(shot.caliber, aim_distance_);
-    if (s.combat.components().contains(aim_)) {
-        Impact impact;
-        for (unsigned i = 0; i < pellets; ++i) (void)s.combat.strike(aim_, arriving, 0, impact);
-    } else if (aim_ != slice_player && s.combat.patients().contains(aim_)) {
-        arriving.damage *= pellets;
-        (void)s.combat.wound(aim_, aim_zone_, arriving);
+    const auto land = [&](EntityId target, BodyZone zone, Projectile round, unsigned count) {
+        if (s.combat.components().contains(target)) {
+            Impact impact;
+            for (unsigned i = 0; i < count; ++i) (void)s.combat.strike(target, round, 0, impact);
+        } else if (count && target != slice_player && s.combat.patients().contains(target)) {
+            round.damage *= count;
+            (void)s.combat.wound(target, zone, round);
+        }
+    };
+    const auto arriving = flight(shot.caliber, aim_.distance_m, shot.velocity_scale).projectile;
+    const auto hits = aim_.radius_m > 0 ? hits_on_target(shot, aim_.distance_m, aim_.radius_m)
+                                        : pellets_on_target(shot.caliber, aim_.distance_m);
+    unsigned skipped = 0;
+    if (const auto& g = aim_.graze) {
+        SplitMix64 rolls(shot.seed);
+        Projectile residual{}; // The same for every pellet. It depends on the angle, not on the roll.
+        for (unsigned i = 0; i < hits; ++i)
+            if (const auto skip = ricochet(arriving, g->material, g->degrees, rolls.unit()); skip.deflected) {
+                residual = skip.residual;
+                ++skipped;
+            }
+        land(g->beyond, g->zone, residual, skipped);
     }
+    land(aim_.struck, aim_.zone, arriving, hits - skipped);
     return {};
 }
 

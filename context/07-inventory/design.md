@@ -48,7 +48,7 @@ Package 5 left proximity and ownership to the host. The coordinator now enforces
 | Door | OpenDoor / CloseDoor | Not boarded, not breached | Sound, then pose change |
 | Barricade | Fortify | One carried plank | 30 s build or 10 s repair |
 | Shelter power | RefuelGenerator | One carried fuel, generator idle | 120 s of power and noise |
-| Workbench | UseWorkbench | Full bench power | Permission only. Recipes do not exist |
+| Workbench | UseWorkbench | Full bench power | Permission only. The core has [recipes](../10-survival/design.md) since Package 10, but the coordinator has no craft command |
 | Vehicle | OpenCargo | Reach | Trunk panel. EnterExitVehicle takes the seat |
 | Water station | Drink | Thirst and stock | Uses one station unit |
 | Medical station | TreatWounds | A useful treatment in stock | Uses one station unit |
@@ -57,7 +57,8 @@ The offer drives the prompt, and `interact` recomputes the same offer before act
 
 ### Items in use
 
-- A quick slot eats, drinks or treats. QuickHeal picks a tourniquet for a heavy limb bleed, then bandage, splint, saline at 80 blood or less, and painkiller at 15 shock or more.
+- A quick slot eats, drinks or treats. QuickHeal picks a tourniquet for a heavy limb bleed, then bandage, splint, antiseptic, antibiotics, saline at 80 blood or less, and painkiller at 15 shock or more. The two medicines apply only when the [infection rule](../10-survival/design.md) is on.
+- Armor directly in the rig is worn. In a bag it is only carried. See [combat](../06-combat/design.md).
 - The sidearm owns a small pouch as its magazine. Reload moves `ammo` with ordinary M2 commands and firing consumes one unit. Loaded rounds are conserved and saved with no new save field. This is fictional tuning.
 - Reloading part of a stack needs one free slot beside it. Otherwise it is refused and nothing is lost.
 - Starting gear and the item table come from `starter_seed`. They are test content.

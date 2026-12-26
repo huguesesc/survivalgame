@@ -1,5 +1,7 @@
 # Next three work packages
 
+**2026-12-26 · Package 20** — Optional healing and infection, wearable armor and aim detail pass on [Linux](KPI_SCORECARD.md). The next task is unchanged: the Windows build, now covering Packages 9, 10, 13, 16, 18 and 20. After it works, let Hugues play the same session with healing off, at rest and slow, then answer Q227. Fill in `AimTrace` from UE traces before judging hostile fights. Do not put medicine or armor in the loot tables before Q235 is answered.
+
 **2026-12-26 · Package 18** — The world ledger, radio leads, contracts and clues pass on [Linux](KPI_SCORECARD.md). The next task is unchanged: the Windows build, now covering Packages 9, 10, 13, 16 and 18. After it works, add tune, read, accept and complete to `SliceCoordinator`, then place one note, one station and one cache in the pilot and let Hugues judge whether finding them is interesting. Write no story before that.
 
 **2026-12-25 · Package 16** — Ballistics, attachments, jams and tactical AI pass on [Linux](KPI_SCORECARD.md). The next task is still the Windows build, now covering Packages 9, 10, 13 and 16. When it works, give one infected and one hostile a pawn driven by `USurvivalCombatComponent`, place cover in a small test level, and let Hugues judge reload times, jams and hostile accuracy before tuning anything further. Merge the open package branches before starting new systems.
@@ -22,7 +24,7 @@
 
 ### Active priorities
 
-1. **M0 / DEV-01** — Next build both core libraries with MSVC, run the 23 CTest entries there, and compile the Package 9, 10 and 16 module using the [Windows steps and first checks](../unreal/README.md). Expect some compile fixes. The existing Win64 library predates Package 9 and must be rebuilt. Toggle the view near walls and in the truck, since collision has only been tested in the core. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
+1. **M0 / DEV-01** — Next build both core libraries with MSVC, run the 24 CTest entries there, and compile the Package 9, 10 and 16 module using the [Windows steps and first checks](../unreal/README.md). Expect some compile fixes. The existing Win64 library predates Package 9 and must be rebuilt. Toggle the view near walls and in the truck, since collision has only been tested in the core. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
 2. **M0 / GEO-01** — Use Landmark jump and the core boundary layer to review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Import one terrain into UE5 on Windows, check orientation and scale, then measure urban/rural streaming and package cost. Keep expansion gated.
 3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Exercise the six-world snapshot through a packaged restart, including backup recovery after truncation. Build one inventory and prompt widget on `USurvivalInventoryViewModel` before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot once the engine build is ready.
 
@@ -34,7 +36,10 @@
 - [Q228](../context/06-combat/design.md): one button that always readies the weapon, or a separate action to clear a jam?
 - [Q229](../context/11-population/design.md): should infected and human hostiles fight each other?
 - Q070: which weapons and attachments can be found, and how rarely? None beyond the sidearm are in the loot tables yet.
-- [Q227](../context/10-survival/design.md): should wounds heal, and how fast? Today they never do, which limits any long game.
+- [Q227](../context/10-survival/design.md): should wounds heal, and how fast? They never do by default, which limits any long game. Three settings are ready to compare.
+- [Q234](../context/10-survival/design.md): should wounds get infected, and how harshly?
+- [Q235](../context/10-survival/design.md): where are armor, antiseptic and antibiotics found, and how rare are they?
+- [Q236](../context/06-combat/design.md): should putting on armor take time, use fixed slots, or allow repair? Not urgent.
 - [Q222](../context/02-interface/design.md): what drains and charges the tablet?
 - [Q223](../context/05-movement/design.md): should injury and fatigue affect aim as well as the view?
 - [Q224](../context/07-inventory/design.md): where do items dropped on open ground live?

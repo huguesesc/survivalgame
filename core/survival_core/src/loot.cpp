@@ -66,12 +66,14 @@ std::map<std::string, ItemDefinition> world_items() {
         {"duct_tape", {150, 250, true, 5}}, {"dirty_water", {500, 500, true, 6}},
         {"purification_tablet", {2, 2, true, 50}}, {"rubber_patch", {60, 80, true, 10}},
         {"multitool", {450, 300}}, {"cleaning_kit", {300, 500}},
-        // Test content. No loot table hands these out while Q070 is open.
+        // Test content. No loot table hands these out while Q070 and Q235 are open.
         {"carbine", {3000, 5000}}, {"battle_rifle", {3600, 5500}}, {"shotgun", {3300, 5500}},
         {"hunting_rifle", {3500, 6000}}, {"ammo_556x45", {12, 6, true, 60}}, {"ammo_762x39", {16, 8, true, 60}},
         {"ammo_12ga_buck", {45, 25, true, 25}}, {"ammo_12ga_slug", {45, 25, true, 25}}, {"ammo_308", {25, 12, true, 40}},
         {"red_dot", {120, 150}}, {"scope_4x", {450, 500}}, {"suppressor", {400, 300}}, {"compensator", {100, 80}},
-        {"extended_magazine", {150, 200}}, {"foregrip", {100, 120}}, {"weapon_light", {130, 120}}};
+        {"extended_magazine", {150, 200}}, {"foregrip", {100, 120}}, {"weapon_light", {130, 120}},
+        {"antiseptic", {150, 150, true, 5}}, {"antibiotics", {30, 50, true, 10}},
+        {"soft_vest", {2500, 6000}}, {"plate_carrier", {8000, 9000}}, {"helmet", {1400, 3500}}};
 }
 
 std::optional<Archetype> archetype_for_template(std::string_view id) {

@@ -132,3 +132,18 @@ Template for each subsequent decision update:
 - [Linux evidence](../roadmap/KPI_SCORECARD.md): 23/23 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
 - **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10, 13, 16 and 18, any playtest. No Q or D status changed and the decision register is untouched.
 - This branch starts from Package 16. Packages 11, 12, 14, 15, 17 and 19 are on other branches and were not merged or tested here.
+
+## 2026-12-26 — Package 20 · Optional healing and infection, wearable armor, context audit
+
+- Owner requested configurable healing, infection and splint rules, armor and ballistics in the playable slice, and a review of the context files. The request asked to address Q227 without closing it.
+- Previous position (R, Package 13): wounds never heal. New position (R): the same by default. A host can choose healing at rest when fed and treated, or slow healing anywhere, and can switch infection on separately. **Q227 stays O and Q136 stays P.** See [survival](10-survival/design.md).
+- Added [a soft vest, a plate carrier and a helmet](06-combat/design.md) that wear out, and optional spread, drop and ricochet in the coordinator.
+- Snapshot schema stays at 4. New medical fields are written only when in use. Real saves from Packages 9, 13, 16 and 18 are now test files, one for each schema.
+- The 60-minute and 24-hour runs accept [scenario options](12-simulation/design.md). The default 60-minute trace is byte-identical to Package 18.
+- Fixed one rule from Package 16. A round that only just pierced armor hurt less than a round the armor stopped.
+- Context audit. Corrected statements that later packages had made wrong: no armor items, weapon condition without effect, infected that cannot be shot, no human hostiles, no recipes, an old step order, and scattered save schema notes. Added a [list of open questions and a table of which file owns which rule](README.md). All relative links and heading links resolve.
+- The [decision register](DECISION_REGISTER.md) gained pointers to open questions. **No Q or D status changed.** D-017, D-019 and D-020 remain R.
+- New open questions raised by the agent, all O: Q234 whether wounds get infected, Q235 where armor and medicine are found, Q236 how wearing armor works.
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 24/24 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10, 13, 16, 18 and 20, any playtest of balance.
+- This branch starts from Package 18. Packages 11, 12, 14, 15, 17 and 19 are on other branches and were not merged or tested here.
