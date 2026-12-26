@@ -7,6 +7,7 @@ namespace survival_core {
 namespace {
 using enum ErrorCode;
 constexpr std::array resistance{18., 75., 100., 42., 5.};
+constexpr double fracture_trauma = 35, sprain_trauma = 15; // In one hit. CombatSave checks the same limits.
 constexpr std::array fragility{1., 1.25, 4., 2., 3., 0.5};
 
 bool valid(Projectile p) {
@@ -93,18 +94,25 @@ Result CombatWorld::repair(EntityId id, double amount) {
     return {};
 }
 
-Result CombatWorld::wound(EntityId id, BodyZone zone, Projectile incident) {
-    if (!valid(zone) || !valid(incident)) return {InvalidArgument};
+Result CombatWorld::wound(EntityId id, BodyZone zone, Projectile incident, WoundSource source) {
+    if (!valid(zone) || !valid(incident) || source < WoundSource::Round || source > WoundSource::Blunt) return {InvalidArgument};
     auto it = patients_.find(id);
     if (it == patients_.end()) return {NotFound};
     auto& patient = it->second;
     auto& w = patient.zones[static_cast<unsigned>(zone)];
     const double trauma = incident.damage * (zone == BodyZone::Head ? 2 : 1);
     w.trauma = std::min(100., w.trauma + trauma);
-    w.bleeding_per_second = std::min(10., w.bleeding_per_second + trauma / 100);
-    if (trauma >= 35) {
-        w.fractured = true;
+    if (source != WoundSource::Blunt) {
+        w.bleeding_per_second = std::min(10., w.bleeding_per_second + trauma / 100);
+        if (rules_.infection) w.dirt = std::max(w.dirt, source == WoundSource::Claw ? 0.8 : 0.3);
+    }
+    const bool sprain = rules_.recovery != RecoveryPolicy::None && zone >= BodyZone::LeftArm &&
+                        trauma >= sprain_trauma && !w.fractured;
+    if (trauma >= fracture_trauma || sprain) {
+        w.fractured = trauma >= fracture_trauma;
+        w.sprained = !w.fractured;
         w.splinted = false;
+        w.knit = 0;
     }
     patient.shock = std::min(100., patient.shock + trauma / 4);
     return {};
@@ -118,6 +126,61 @@ Result CombatWorld::tick_seconds(double seconds) {
         const double lost = std::min(patient.blood_volume, rate * seconds);
         patient.blood_volume -= lost;
         patient.shock = std::min(100., patient.shock + lost);
+    }
+    return {};
+}
+
+double worst_infection(const MedicalState& state) {
+    return std::ranges::max(state.zones, {}, &Wound::infection).infection;
+}
+
+Result CombatWorld::set_medical_rules(MedicalRules rules) {
+    if (rules.recovery < RecoveryPolicy::None || rules.recovery > RecoveryPolicy::SlowPassive) return {InvalidArgument};
+    rules_ = rules;
+    return {};
+}
+
+// Rates are per game day and are experiments (R).
+Result CombatWorld::recover(EntityId id, const Convalescence& step) {
+    if (!(step.game_days >= 0 && step.game_days <= 1 && step.rest >= 0 && step.rest <= 1)) return {InvalidArgument};
+    const auto it = patients_.find(id);
+    if (it == patients_.end()) return {NotFound};
+    auto& p = it->second;
+    if (rules_ == MedicalRules{} || downed(p)) return {}; // Nobody gets up by waiting.
+    const double days = step.game_days;
+    const bool sound = step.nourished && step.warm;
+
+    if (rules_.infection) {
+        const double defence = (sound ? 0.2 : 0) + (p.antibiotic_days > 0 ? 1 : 0);
+        for (auto& w : p.zones) {
+            const bool open = w.bleeding_per_second > 0;
+            w.infection = std::clamp(w.infection + days * (w.dirt * (open ? 1.2 : 0.6) - defence), 0., 1.);
+            if (!open && sound) w.dirt = std::max(0., w.dirt - 0.15 * days);
+        }
+        p.antibiotic_days = std::max(0., p.antibiotic_days - days);
+    }
+    const double infection = rules_.infection ? worst_infection(p) : 0;
+    if (infection >= septic_at) p.shock = std::min(100., p.shock + 80 * infection * days);
+    if (rules_.recovery == RecoveryPolicy::None) return {};
+
+    if (std::ranges::all_of(p.zones, [](const Wound& w) { return w.bleeding_per_second == 0; })) {
+        if (step.nourished) p.blood_volume = std::min(100., p.blood_volume + 15 * days);
+        if (infection < septic_at) p.shock = std::max(0., p.shock - 40 * days);
+    }
+    const double pace = days * (rules_.recovery == RecoveryPolicy::SlowPassive ? 1. / 6 : sound ? step.rest : 0);
+    for (auto& w : p.zones) {
+        if (w.trauma == 0 || w.bleeding_per_second > 0 || w.infection > 0) continue; // Treat it first.
+        if (w.fractured || w.sprained) {
+            w.knit += pace * (w.splinted ? 0.5 : 0.125) * (w.sprained ? 3 : 1);
+            if (w.knit >= 1) {
+                w.fractured = w.sprained = w.splinted = false;
+                w.knit = 0;
+            }
+        }
+        // A bone that has not mended keeps the zone hurt.
+        const double least = w.fractured ? fracture_trauma : w.sprained ? sprain_trauma : 0;
+        w.trauma = std::max(least, w.trauma - 30 * pace);
+        if (w.trauma == 0) w = {};
     }
     return {};
 }
@@ -142,7 +205,7 @@ Result CombatWorld::treat(Treat c, InventoryWorld& inventory) {
         w.bleeding_per_second = 0;
         break;
     case Treatment::Splint:
-        if (c.zone < BodyZone::LeftArm || !w.fractured || w.splinted) return {Conflict};
+        if (c.zone < BodyZone::LeftArm || !(w.fractured || w.sprained) || w.splinted) return {Conflict};
         required = "splint";
         w.splinted = true;
         break;
@@ -155,6 +218,16 @@ Result CombatWorld::treat(Treat c, InventoryWorld& inventory) {
         if (candidate.shock == 0) return {Conflict};
         required = "painkiller";
         candidate.shock = std::max(0., candidate.shock - 15);
+        break;
+    case Treatment::Antiseptic:
+        if (w.dirt == 0) return {Conflict};
+        required = "antiseptic";
+        w.dirt = 0;
+        break;
+    case Treatment::Antibiotics:
+        if (candidate.antibiotic_days > 0 || worst_infection(candidate) == 0) return {Conflict};
+        required = "antibiotics";
+        candidate.antibiotic_days = 2;
         break;
     default: return {InvalidArgument};
     }

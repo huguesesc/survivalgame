@@ -60,7 +60,7 @@ Infected forgot a sound within about seven seconds. Groups also lost their goal 
 
 - One infected type only. Q147 needs several.
 - No walls or pathfinding. Infected walk in straight lines.
-- A group that merges stays merged. Wildlife and human NPCs are not started.
+- A group that merges stays merged. Wildlife is not started. Human hostiles exist in the core since Package 16. Friendly people do not.
 - UE has no infected actor and the UE seed does not start the director.
 
 ## Package 16 · Tactical infected and human hostiles · 2026-12-25
@@ -151,13 +151,13 @@ Snapshot schema 3 stores every timer, memory, role, cover point and the random s
 - Movement is a straight line. The host must supply navigation once hostiles have bodies in UE.
 - Infected still see through walls, and hostiles and infected ignore each other.
 - A staggering infected within reach can still claw.
-- Hostile weapons never jam, and hostiles drop nothing when they fall.
+- Hostile weapons never jam. Hostiles wear no armor and drop nothing when they fall.
 - No UE pawn exists. `USurvivalCombatComponent::Threats` gives position, heading and state for one.
 - Friendly people, factions, traders and companions (Q158–Q164) are not started. Public multiplayer keeps its rule of no human NPCs (D-012).
 
 ### Open question
 
-- **Q229 (O)** — Should infected and human hostiles fight each other? It would let a player lure one into the other, which suits stealth. It also makes encounters harder to balance.
+- **Q229 (O)** — Should infected and human hostiles fight each other? It would let a player lure one into the other, which suits stealth. It also makes encounters harder to balance. Today they ignore each other.
 
 ## Package 18 · Contacts and standing · 2026-12-26
 
@@ -190,3 +190,11 @@ A contact is one survivor or one faction. The player learns of it by radio. Solo
 ### Open question
 
 - **Q232 (O)** — Should running out of time on accepted work cost standing? The system supports it and the default is no cost. A cost makes promises matter. It also adds pressure to a sandbox.
+
+## Package 20 · Hits on the player · 2026-12-26
+
+No behaviour of infected or hostiles changed. What their hits do did:
+
+- Claws and hostile rounds now meet the [armor](../06-combat/design.md) the player wears before they wound.
+- Claws make the dirtiest wounds when the optional [infection rule](../10-survival/design.md) is on.
+- Healing applies to the player only. An infected with a broken leg still crawls for good, and hostiles still rely on their bandages.

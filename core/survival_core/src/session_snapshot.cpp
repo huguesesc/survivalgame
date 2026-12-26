@@ -27,15 +27,21 @@ Result Session::advance(EntityId site, bool sleeping) {
         actor.indoors = walled;
         (void)simulation.set_actor(actor);
     }
-    tactics.tick(simulation, combat); // Its shots must reach the director in the same step.
+    tactics.tick(simulation, combat, inventory); // Its shots must reach the director in the same step.
     director.listen(simulation, shelters);
     physiology.tick(simulation, shelter, sleeping);
     loot.tick(simulation, physiology);
     crafting.tick(workshop());
     weapons.tick();
     (void)combat.tick_seconds(Simulation::step_sec);
+    if (simulation.actor()) { // Hosts may run without a patient for the actor.
+        const auto needs = physiology.status();
+        (void)combat.recover(simulation.actor()->id, {Simulation::step_sec / (60 * simulation.clock().day_minutes()),
+            needs.hunger != NeedBand::Critical && needs.thirst != NeedBand::Critical,
+            needs.temperature != ThermalBand::Cold, sleeping ? 1 : shelter ? 0.5 : 0});
+    }
     (void)simulation.tick(Simulation::step_sec);
-    director.tick(simulation, combat, physiology, walled);
+    director.tick(simulation, combat, physiology, inventory, walled);
     weather.tick(simulation); // Publishes conditions for the next step.
     world_ledger.tick(surroundings()); // Last, so it records the finished step.
     return {};

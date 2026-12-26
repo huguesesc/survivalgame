@@ -62,12 +62,12 @@ private:
     static Cell cell(Vec2 position);
     Vec2 inside(Vec2 position) const;
     void listen(Simulation& simulation, const ShelterWorld& shelters); // Before Simulation::tick.
-    void tick(Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology, bool walled);
+    void tick(Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology, InventoryWorld& inventory, bool walled);
     void second(const Simulation& simulation, const CombatWorld& combat);
     void roam(Cluster& cluster);
     void hand_over(Simulation& simulation, CombatWorld& combat);
     void settle(Simulation& simulation, CombatWorld& combat);
-    void attack(const Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology);
+    void attack(const Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology, InventoryWorld& inventory);
 
     bool active_{};
     double extent_{};

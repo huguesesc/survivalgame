@@ -69,7 +69,7 @@ The coordinator receives save and load functions from its host. A load is checke
 
 ### Known gaps and open questions
 
-- **Q225 (O)** — What should the next snapshot schema add? Package 10 used schema 2 for weather, loot, crafting and the infected director. It still omits door pose, height above ground, tablet charge and the occupied vehicle. A save made upstairs restores at ground level. Doors restore closed. Package 16 used schema 3 and Package 18 used [schema 4](../12-simulation/design.md) for the world ledger. The omissions above remain.
+- **Q225 (O)** — What should the next snapshot schema add? Package 10 used schema 2 for weather, loot, crafting and the infected director. It still omits door pose, height above ground, tablet charge and the occupied vehicle. A save made upstairs restores at ground level. Doors restore closed. Package 16 used schema 3 and Package 18 used [schema 4](../12-simulation/design.md) for the world ledger. Package 20 needed no new schema. The omissions above remain.
 - UE has no infected actor and does not start weather, loot or the director. The coordinator has no search, crafting or shoot-an-infected command. The core `Session` supports all of these since Package 10.
 - Core vehicles and infected ignore walls. Vehicles have no reverse.
 - Only actors loaded at begin play join the session. World Partition streaming needs late registration.
@@ -136,8 +136,8 @@ Release build, 24 simulated hours with 48 disk reloads and all checks: 5.26–5.
 
 - Compile it. UE 5.5 and MSVC have not seen Package 16.
 - Pawns driven by `Threats()`, montages driven by `Weapon().StepProgress`, a low-pass filter and vignette from `Suppression()`.
-- Extra traces for spread, drop and ricochet. A way to place cover points, walls and hostiles in a level and pass them as `SliceSeed::tactics`.
-- Tell the coordinator which body zone was struck. It assumes the torso until then.
+- Extra traces for spread, drop and ricochet, passed as an `AimTrace` since Package 20. A way to place cover points, walls and hostiles in a level and pass them as `SliceSeed::tactics`.
+- Tell the coordinator which body zone was struck. `set_aim` accepts it, but UE sends none, so the torso is assumed.
 
 ## Package 18 architecture · 2026-12-26
 
@@ -147,3 +147,13 @@ Release build, 24 simulated hours with 48 disk reloads and all checks: 5.26–5.
 - **`ComponentKind::VehicleEngine`** is new, so engine damage uses the same combat component as tires and doors.
 - **Co-op views stay closed.** The full replica carries the ledger. Filtered client views do not.
 - **UE left to do:** compile it, start the ledger from the seed, add actions for tuning, reading and contracts.
+
+## Package 20 architecture · 2026-12-26
+
+- **Medical state stays in `CombatWorld`.** Healing and infection extend the existing wound record. `Session` supplies food, warmth and rest once per step, so combat does not depend on physiology.
+- **One path for harm to the player.** `wound_actor` applies armor, wounds, then wears the armor through an ordinary inventory command. The director and tactics both use it.
+- **Armor is an item.** Its place decides whether it is worn, and `condition` holds its wear. No new save field was needed.
+- **Optional fields instead of schema 5.** They follow the existing pattern for item condition and reopened loot places. Default saves keep their exact bytes.
+- **Ricochet rolls are derived from the shot.** They do not advance the saved random sequence, so a host that describes surfaces gets the same jams as one that does not.
+- **One actor.** `actor_rig` picks the lowest player rig. Co-op needs a real link between actor and rig (M8).
+- **UE left to do:** compile it, set `SliceSeed::medical`, fill in `AimTrace`, show infection and sprains.

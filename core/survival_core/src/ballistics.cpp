@@ -21,6 +21,10 @@ constexpr std::array caliber_table{
 
 constexpr std::array armor_cost{0., 130., 280., 500.};
 constexpr double blunt_share = 0.15;
+constexpr std::array armor_table{
+    ArmorModel{"soft_vest", ArmorTier::Soft, BodyZone::Torso, 0.06, 0.25},
+    ArmorModel{"plate_carrier", ArmorTier::Plate, BodyZone::Torso, 0.04, 0.15},
+    ArmorModel{"helmet", ArmorTier::Soft, BodyZone::Head, 0.1, 0.4}};
 
 struct Skip { double critical_degrees, share; }; // In Material order.
 constexpr std::array skips{Skip{8, 0.4}, Skip{25, 0.8}, Skip{22, 0.75}, Skip{28, 0.9}, Skip{10, 0.2}};
@@ -99,10 +103,63 @@ unsigned pellets_on_target(Caliber caliber, double distance, double radius) {
     return std::max(1u, static_cast<unsigned>(c.pellets * std::pow(radius / spread, 2)));
 }
 
-ArmorResult through_armor(Projectile shot, ArmorTier tier) {
-    const double cost = armor_cost.at(static_cast<std::size_t>(tier)), energy = shot.energy();
-    if (energy > cost) return {false, scaled(shot, (energy - cost) / energy)};
+ArmorResult through_armor(Projectile shot, ArmorTier tier, double condition) {
+    const double cost = armor_cost.at(static_cast<std::size_t>(tier)) * std::clamp(condition, 0., 1.), energy = shot.energy();
+    if (energy > cost) {
+        auto through = scaled(shot, (energy - cost) / energy);
+        through.damage = std::max(through.damage, shot.damage * blunt_share); // Piercing never hurts less than a bruise.
+        return {false, through};
+    }
     return {true, {shot.velocity, shot.damage * blunt_share}};
+}
+
+std::span<const ArmorModel> armor_models() { return armor_table; }
+const ArmorModel* armor_model(std::string_view name) {
+    const auto it = std::ranges::find(armor_table, name, &ArmorModel::definition);
+    return it == armor_table.end() ? nullptr : &*it;
+}
+
+ItemId worn_armor(const PhysicalInventory& state, ContainerId rig, BodyZone zone) {
+    ItemId best{};
+    double strongest = 0;
+    for (const auto& [id, item] : state.items) {
+        const auto* armor = item.location == rig ? armor_model(item.definition) : nullptr;
+        if (!armor || armor->zone != zone) continue;
+        const double cost = armor_cost.at(static_cast<std::size_t>(armor->tier)) * item.condition;
+        if (cost > strongest) {
+            strongest = cost;
+            best = id;
+        }
+    }
+    return best;
+}
+
+ContainerId actor_rig(const PhysicalInventory& state) {
+    for (const auto& [id, box] : state.containers) if (box.kind == ContainerKind::PlayerRig) return id;
+    return {};
+}
+
+Result wound_actor(CombatWorld& combat, InventoryWorld& inventory, EntityId actor, BodyZone zone,
+                   Projectile incident, WoundSource source) {
+    const auto rig = actor_rig(inventory.physical());
+    const auto id = worn_armor(inventory.physical(), rig, zone);
+    if (!id) return combat.wound(actor, zone, incident, source);
+    const auto& item = *inventory.find_item(id);
+    const auto& armor = *armor_model(item.definition);
+    const auto hit = through_armor(incident, armor.tier, item.condition);
+    if (auto r = combat.wound(actor, zone, hit.through, hit.stopped ? WoundSource::Blunt : source); !r) return r;
+    const double effort = std::min(1., incident.energy() / armor_cost.at(static_cast<std::size_t>(armor.tier)));
+    Exchange wear{rig, {}, {{id, -(hit.stopped ? armor.wear_stopped * effort : armor.wear_through)}}};
+    (void)inventory.submit(std::move(wear), inventory.revision()); // The hit has landed whether or not this is recorded.
+    return {};
+}
+
+unsigned hits_on_target(const Shot& shot, double distance, double radius) {
+    const auto drop = [&](double metres) { return flight(shot.caliber, metres, shot.velocity_scale).drop_m; };
+    const double height = drop(sight_zero_m) * distance / sight_zero_m - drop(distance);
+    return static_cast<unsigned>(std::ranges::count_if(shot.offsets_mrad, [&](Vec2 o) {
+        return std::hypot(o.x * distance / 1000, o.y * distance / 1000 + height) <= radius;
+    }));
 }
 
 Ricochet ricochet(Projectile shot, Material material, double grazing, double roll) {
@@ -273,6 +330,7 @@ Result WeaponWorld::fire(ItemId id, double grime, Vec2 origin, Shot& out) {
 
     // Two draws whatever happens, so later shots do not depend on this one.
     const double roll = random_.unit(), kind = random_.unit();
+    out.seed = random_.state() ^ 0x5C1BULL; // Derived, so using it leaves the saved sequence alone.
     now.chambered = loaded > 1 && m->cycle_s == 0;
     now.fouling = std::min(1., now.fouling + 0.004 * fit.fouling_scale * (1 + grime));
     if (roll < chance) {

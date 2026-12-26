@@ -1,8 +1,6 @@
 #include "soak_24h.hpp"
 
-#include "headless_slice.hpp"
 #include "survival_core/replication.hpp"
-#include "survival_core/slice.hpp"
 #include "survival_persistence/atomic_save.hpp"
 
 #include <algorithm>
@@ -39,9 +37,11 @@ EntityId cache_of(unsigned day, unsigned n) { return {first_cache.value + day * 
 
 class Soak {
 public:
-    Soak(const std::filesystem::path& slot, bool reload) : slot_(slot), reload_(reload) {
+    Soak(const std::filesystem::path& slot, bool reload, const headless::Scenario& rules)
+        : slot_(slot), reload_(reload), handling_(rules.handling) {
         using enum InteractableKind;
         auto start = starter_seed();
+        headless::equip(start, rules);
         start.spawn = places()[0].at;
         start.inventory.items.at({2}).condition = 0.5;
         Placement power{.id = home, .kind = ShelterPower, .position = start.spawn};
@@ -139,7 +139,7 @@ private:
     void day(unsigned d);
 
     std::filesystem::path slot_;
-    bool reload_;
+    bool reload_, handling_;
     std::unique_ptr<Session> s;
     InteractionRouter router_;
     InventoryWorld books_; // Independent replay of every accepted inventory command.
@@ -303,6 +303,13 @@ void Soak::defend() {
     }
     const auto round = target ? carried("ammo") : ItemId{};
     if (!round) return;
+    if (handling_) {
+        const double range = distance(target->position, at());
+        if (!headless::pull_trigger(*s, {target->id.value}, range, range < 10 ? BodyZone::Head : BodyZone::Torso)) return;
+        did("shot");
+        cooldown_ = 14;
+        return;
+    }
     must(s->inventory.consume_one(round, "ammo", s->inventory.revision()), "round");
     must(emit(s->simulation, audio_event(AudioEventKind::ShotSuppressed, at())), "gunshot");
     did("shot");
@@ -376,7 +383,8 @@ void Soak::interact(EntityId target, const char* label) {
 }
 
 void Soak::unpack() {
-    const std::set<std::string_view> keep{"backpack", "sidearm", "ammo", "bandage", "water", "cooked_food", "tourniquet", "painkiller"};
+    const std::set<std::string_view> keep{"backpack", "sidearm", "ammo", "bandage", "water", "cooked_food", "tourniquet", "painkiller",
+        "suppressor", "soft_vest", "helmet", "antiseptic", "antibiotics"};
     std::vector<ItemId> moving;
     for (const auto& [id, item] : items().items)
         if (!keep.contains(item.definition) && contains(items(), slice_rig, item.location)) moving.push_back(id);
@@ -535,9 +543,9 @@ Report Soak::report() {
 }
 } // namespace
 
-Report run(const std::filesystem::path& slot, bool reload) {
+Report run(const std::filesystem::path& slot, bool reload, const headless::Scenario& scenario) {
     try {
-        Soak soak(slot, reload);
+        Soak soak(slot, reload, scenario);
         soak.play();
         return soak.report();
     } catch (const std::exception& e) {

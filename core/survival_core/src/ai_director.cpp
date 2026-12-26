@@ -1,4 +1,5 @@
 #include "survival_core/ai_director.hpp"
+#include "survival_core/ballistics.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -271,7 +272,7 @@ void DirectorWorld::settle(Simulation& simulation, CombatWorld& combat) {
     }
 }
 
-void DirectorWorld::attack(const Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology) {
+void DirectorWorld::attack(const Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology, InventoryWorld& inventory) {
     const auto& actor = simulation.actor();
     for (auto& [id, cooldown] : agents_) {
         if (cooldown) --cooldown;
@@ -280,13 +281,13 @@ void DirectorWorld::attack(const Simulation& simulation, CombatWorld& combat, Ph
             distance(a.position, actor->position) > attack_reach_m) continue;
         cooldown = attack_steps;
         const auto zone = static_cast<BodyZone>(1 + random_.next() % 5); // Torso and limbs.
-        if (!combat.wound(actor->id, zone, claw)) continue;
+        if (!wound_actor(combat, inventory, actor->id, zone, claw, WoundSource::Claw)) continue;
         (void)physiology.damage_clothing(0.02);
         events_.push_back({DirectorEventKind::Attack, actor->position, 1});
     }
 }
 
-void DirectorWorld::tick(Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology, bool walled) {
+void DirectorWorld::tick(Simulation& simulation, CombatWorld& combat, PhysiologyWorld& physiology, InventoryWorld& inventory, bool walled) {
     if (!active_) return;
     if (++substep_ == steps_per_second) {
         substep_ = 0;
@@ -294,7 +295,7 @@ void DirectorWorld::tick(Simulation& simulation, CombatWorld& combat, Physiology
     }
     settle(simulation, combat);
     hand_over(simulation, combat);
-    if (!walled) attack(simulation, combat, physiology); // Q152: no door or window interaction.
+    if (!walled) attack(simulation, combat, physiology, inventory); // Q152: no door or window interaction.
 }
 
 } // namespace survival_core

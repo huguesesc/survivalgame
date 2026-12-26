@@ -57,20 +57,24 @@ std::optional<Treat> choose_treatment(const Session& s, EntityId patient, Contai
     if (auto t = pick(Treatment::Tourniquet, "tourniquet", [&](unsigned z, const Wound& w) {
             return limb(z) && w.bleeding_per_second > 0; })) return t;
     if (auto t = pick(Treatment::Splint, "splint", [&](unsigned z, const Wound& w) {
-            return limb(z) && w.fractured && !w.splinted; })) return t;
+            return limb(z) && (w.fractured || w.sprained) && !w.splinted; })) return t;
+    if (auto t = pick(Treatment::Antiseptic, "antiseptic", [](unsigned, const Wound& w) { return w.dirt > 0.1; })) return t;
+    if (auto t = pick(Treatment::Antibiotics, "antibiotics", [&](unsigned, const Wound&) {
+            return state.antibiotic_days == 0 && worst_infection(state) >= infected_at; })) return t;
     if (auto t = pick(Treatment::Saline, "saline", [&](unsigned, const Wound&) {
             return state.blood_volume <= 80; })) return t;
     return pick(Treatment::Painkiller, "painkiller", [&](unsigned, const Wound&) { return state.shock >= 15; });
 }
 
 double foot_speed_mps(const Session& s, EntityId player, ContainerId rig, bool crouched, bool sprinting) {
-    constexpr double leg_splinted = 0.85, leg_fractured = 0.6;
+    constexpr double leg_splinted = 0.85, leg_fractured = 0.6, leg_sprained = 0.85;
     double speed = crouched ? 0.9 : sprinting ? 4.5 : 1.8;
     if (const auto load = s.inventory.load(rig)) speed *= load->movement_multiplier(10000);
     if (const auto it = s.combat.patients().find(player); it != s.combat.patients().end())
         for (auto leg : {BodyZone::LeftLeg, BodyZone::RightLeg}) {
             const auto& wound = it->second.zones[static_cast<unsigned>(leg)];
             if (wound.fractured) speed *= wound.splinted ? leg_splinted : leg_fractured;
+            else if (wound.sprained && !wound.splinted) speed *= leg_sprained;
         }
     return speed;
 }

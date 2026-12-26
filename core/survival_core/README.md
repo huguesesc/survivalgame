@@ -1,6 +1,21 @@
-# Standalone C++20 core · Packages 3, 5, 8, 9, 10, 13, 16 and 18
+# Standalone C++20 core · Packages 3, 5, 8, 9, 10, 13, 16, 18 and 20
 
 This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalSimulationSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) is the uncompiled UE host. D-017 stays R.
+
+## Reproduce Package 20 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/pkg20-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/pkg20-rel
+ctest --test-dir /tmp/pkg20-rel --output-on-failure
+
+cmake -S core/survival_core -B /tmp/pkg20-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+cmake --build /tmp/pkg20-asan
+ctest --test-dir /tmp/pkg20-asan --output-on-failure -j4
+```
+
+`test_medical_recovery_and_armor` prints one line per scenario. The files in `tests/legacy_saves` were written by the code of commits `1c7b143`, `e5dbea7`, `3fd8c89` and `40361e1`. Do not regenerate them with newer code.
 
 ## Reproduce Package 18 on Linux
 
@@ -196,11 +211,21 @@ After `fire`, emit `shot.sound`, call `tactics.overflight` along the aim, and pa
 
 `Session::tick` keeps the records current. Read them, but change buildings, vehicles and items through their own worlds. Call `link_parts` once per vehicle to track its tire and engine components.
 
+### Package 20 · Healing and armor
+
+| Header | Start with | Design |
+|---|---|---|
+| [combat.hpp](include/survival_core/combat.hpp) | `session.combat.set_medical_rules({RecoveryPolicy::RestWhenFedAndTreated, true})`, or `SliceSeed::medical` | [Survival](../../context/10-survival/design.md) |
+| [ballistics.hpp](include/survival_core/ballistics.hpp) | Put `soft_vest`, `plate_carrier` or `helmet` directly in the rig. Send harm to the player through `wound_actor` | [Combat](../../context/06-combat/design.md) |
+| [slice.hpp](include/survival_core/slice.hpp) | `set_aim(AimTrace)` for spread, drop and ricochet | [Combat](../../context/06-combat/design.md) |
+
+`Session::tick` and `sleep` advance healing for the simulated actor. `CombatWorld::tick_seconds` alone only bleeds. New treatment keys are `antiseptic` and `antibiotics`.
+
 ### Persistence
 
 `InventorySave` and `SimulationSave` encode separate schema 1 documents. Each load validates a candidate before replacing its destination. Inventory v0 consists of `schema_version`, `definitions`, `containers` and `items` in the same record format. Migration starts with empty shortcuts and history and derives the next ID from the maximum. Schema 1 persists allocator state and the ledger. Revision is the count of accepted commands. Simulation retains clock phase, day count, step remainder, weather, actor, queued sounds, tracks, agents, routes, memory and footprint anchors. Enum ordinals are part of schema 1.
 
-`CombatSave` and `VehicleSave` also use schema 1. Zone order follows `BodyZone`. Component state derives from saved health. Vehicle records store pose, energy and M2 references. The fleet loader checks complete coverage, owner IDs, kinds and capacities without creating items or containers. M2 still reads legacy unassigned trunks. Older binaries cannot read the new cargo and consumption command types.
+`CombatSave` and `VehicleSave` also use schema 1. Zone order follows `BodyZone`. Component state derives from saved health. Since Package 20 a combat document may also hold `medical_rules`, `antibiotic_days`, `dirt`, `infection`, `knit` and `sprained`. Each is left out when unused. Vehicle records store pose, energy and M2 references. The fleet loader checks complete coverage, owner IDs, kinds and capacities without creating items or containers. M2 still reads legacy unassigned trunks. Older binaries cannot read the new cargo and consumption command types.
 
 Capture all documents between commands. Pass the session's inventory to `CombatSave::save`. Restore inventory first in a fresh session, then pass it to `CombatSave::load` and bind the fleet to it. Both loaders reject a missing or mismatched `inventory_revision` before replacing live state. Equal revisions cannot distinguish unrelated saves. Only publish the session after every load succeeds.
 

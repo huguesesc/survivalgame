@@ -132,7 +132,7 @@ void TacticsWorld::overflight(Vec2 from, double heading, double reach, Caliber c
     }
 }
 
-void TacticsWorld::tick(Simulation& simulation, CombatWorld& combat) {
+void TacticsWorld::tick(Simulation& simulation, CombatWorld& combat, InventoryWorld& inventory) {
     if (!active_) return;
     player_suppression_ = std::max(0., player_suppression_ - 0.35 * dt);
     substep_ = (substep_ + 1) % steps(1);
@@ -145,7 +145,7 @@ void TacticsWorld::tick(Simulation& simulation, CombatWorld& combat) {
         h.shaken = std::max(0., h.shaken - dt / 60);
         auto& body = combat.patients_.at({id.value});
         decide(id, h, body);
-        act(h, body, simulation, combat);
+        act(h, body, simulation, combat, inventory);
     }
 }
 
@@ -378,7 +378,7 @@ void TacticsWorld::decide(AgentId id, Hostile& h, const MedicalState& body) {
     change(h, left ? FlankLeft : FlankRight, along(*h.last_known, side, radius));
 }
 
-void TacticsWorld::act(Hostile& h, MedicalState& body, Simulation& simulation, CombatWorld& combat) {
+void TacticsWorld::act(Hostile& h, MedicalState& body, Simulation& simulation, CombatWorld& combat, InventoryWorld& inventory) {
     using enum HumanTactic;
     const double pace = lame(body) ? 0.5 : 1;
     // shortcut: straight-line movement, replace with host navigation when hostiles get bodies in UE
@@ -400,7 +400,7 @@ void TacticsWorld::act(Hostile& h, MedicalState& body, Simulation& simulation, C
     case FlankRight: run(3.2); break;
     case SuppressiveFire:
         h.heading = bearing(h.position, *h.last_known);
-        shoot(h, simulation, combat);
+        shoot(h, simulation, combat, inventory);
         break;
     case ReloadInCover:
         if (h.goal) run(3.2);
@@ -423,7 +423,7 @@ void TacticsWorld::act(Hostile& h, MedicalState& body, Simulation& simulation, C
     }
 }
 
-void TacticsWorld::shoot(Hostile& h, Simulation& simulation, CombatWorld& combat) {
+void TacticsWorld::shoot(Hostile& h, Simulation& simulation, CombatWorld& combat, InventoryWorld& inventory) {
     if (h.shot_delay) {
         --h.shot_delay;
         return;
@@ -452,7 +452,7 @@ void TacticsWorld::shoot(Hostile& h, Simulation& simulation, CombatWorld& combat
         const auto zone = roll < 0.05 ? BodyZone::Head : static_cast<BodyZone>(1 + static_cast<int>((roll - 0.05) / 0.95 * 5));
         auto wound = arriving.projectile;
         wound.damage *= pellets_on_target(h.caliber, d, width);
-        (void)combat.wound(actor->id, zone, wound); // Hosts may run without a patient for the player.
+        (void)wound_actor(combat, inventory, actor->id, zone, wound, WoundSource::Round); // Hosts may run without a patient for the player.
     }
     // Rounds striking the wall in front still make the player duck.
     player_suppression_ = std::min(1., player_suppression_ + near_miss(h.caliber, arriving, miss).impulse * (open ? 1 : 0.5));

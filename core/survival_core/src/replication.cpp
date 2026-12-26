@@ -202,7 +202,7 @@ Result decode_command(std::string_view bytes, CommandEnvelope& envelope) {
         }
         case TreatOp:
             e.payload = Treat{{r.uint()}, static_cast<BodyZone>(r.upto(code(BodyZone::RightLeg))),
-                              static_cast<Treatment>(r.upto(code(Treatment::Painkiller))), {r.uint()}, r.uint()};
+                              static_cast<Treatment>(r.upto(code(Treatment::Antibiotics))), {r.uint()}, r.uint()};
             break;
         case TransferOp: item(Transfer{{r.uint()}, {r.uint()}, {r.uint()}}); break;
         case SplitOp: item(Split{{r.uint()}, r.uint()}); break;
