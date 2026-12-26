@@ -67,6 +67,7 @@ public:
 private:
     friend struct CombatSave;
     friend class DirectorWorld;
+    friend class TacticsWorld;
     Result remove_patient(EntityId id);
     std::map<EntityId, MedicalState> patients_;
     std::map<EntityId, Destructible> components_;

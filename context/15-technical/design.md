@@ -113,3 +113,28 @@ Release build, 24 simulated hours with 48 disk reloads and all checks: 5.26–5.
 - Report the physical surface in `PlayerSample` and play `AudioCue` data. Neither exists in the UE module.
 - Rebuild both Win64 libraries. MSVC has not compiled Packages 9, 10 or 13.
 - Q225 gains two candidates: a position for doors and other components, needed to replicate them, and more than one actor.
+
+## Package 16 architecture · 2026-12-25
+
+| Layer | Owns | Must not |
+|---|---|---|
+| [`ballistics`](../../core/survival_core/include/survival_core/ballistics.hpp) | Flight, penetration, ricochet and near-miss rules. `WeaponWorld`: chamber, dirt, jam, current handling step | Own rounds or attachments. Those stay in M2 |
+| [`ai_tactics`](../../core/survival_core/include/survival_core/ai_tactics.hpp) | `TacticsWorld`: infected minds, human hostiles, cover, walls, player suppression | Replace the director or the senses in `Simulation` |
+| `SliceCoordinator` | Weapon in hand, one ready button, threat cues | Report what a shot did |
+| [`USurvivalCombatComponent`](../../unreal/Source/SurvivalGame/Public/SurvivalCombatComponent.h) | Read-only Blueprint view | Hold state or read wounds |
+
+### Choices
+
+- **Attachments are items, not a new structure.** Inventory, saves, weight and co-op transfers needed no new format.
+- **Penetration has one table.** `flight` returns the existing `Projectile`, so doors, tires and bodies keep the rules from Package 5.
+- **Every shot draws the same number of random values,** whether or not it jams. Hostile shots do the same.
+- **Snapshot schema 3** adds `weapons` and `tactics`. A schema 2 save written by the previous build was loaded, fired and reloaded. A weapon without a record counts as clean, and chambered if it holds rounds. Older builds cannot read schema 3. This answers part of Q225, which stays open.
+- **Step order:** crafting, weapon handling, combat timers and simulation as before. Tactics run just before the director listens.
+- **Co-op views stay closed.** The allow-list in `replication` does not name the new worlds, so clients see neither. Hostiles would need a record kind before co-op could show them.
+
+### UE integration left to do
+
+- Compile it. UE 5.5 and MSVC have not seen Package 16.
+- Pawns driven by `Threats()`, montages driven by `Weapon().StepProgress`, a low-pass filter and vignette from `Suppression()`.
+- Extra traces for spread, drop and ricochet. A way to place cover points, walls and hostiles in a level and pass them as `SliceSeed::tactics`.
+- Tell the coordinator which body zone was struck. It assumes the torso until then.

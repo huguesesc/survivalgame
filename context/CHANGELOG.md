@@ -104,3 +104,18 @@ Template for each subsequent decision update:
 - [Linux evidence](../roadmap/KPI_SCORECARD.md): 20/20 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
 - **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10 and 13, any network or second machine. No Q or D status changed. D-017/D-019/D-020 remain R and Q166 and Q221 remain open.
 - This branch starts from Package 10. Packages 11, 12, 14 and 15 are on other branches and were not merged or tested here.
+
+## 2026-12-25 — Package 16 · Ballistics, attachments and tactical AI
+
+- Owner requested named caliber profiles, attachments, weapon malfunctions and separate tactical behaviour for infected and human hostiles.
+- Previous position (R, combat note and M4 scope): fictional interaction types, no ballistic tables. New position (R): familiar caliber names with fictional tuning values. They are not reference data. D-008 and Q071 are unchanged.
+- Added [rounds, penetration, ricochet, five weapons, seven attachments, jams and staged reloads](06-combat/design.md). Reloading in the playable slice now takes time. It used to be instant.
+- Added [tactics for infected and human hostiles](11-population/design.md). They are off until a host starts them. The 60-minute scripted run produced the same trace as before.
+- Snapshot schema 3 saves both. Schemas 1 and 2 still load. Older builds cannot read schema 3.
+- Added an uncompiled [UE combat component](../unreal/README.md) with weapon, threat and suppression views.
+- The request named `04-combat`, `06-enemies` and `05-inventory`. Those folders do not exist. The same topics are `06-combat`, `11-population` and `07-inventory`, which were updated instead.
+- Tests found two behaviour faults, now fixed. Flankers turned back whenever their squadmate reloaded. Hostiles stopped bandaging while still bleeding slowly.
+- New open questions raised by the agent: Q228, how much weapon handling the player does, and Q229, whether infected and humans fight each other (both O).
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 22/22 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10, 13 and 16, any playtest of feel or balance. No Q or D status changed. D-017/D-019/D-020 remain R, and Q070, Q166 and Q221 remain open.
+- This branch starts from Package 13. Work on Packages 11, 12, 14, 15, 17 and 19 is on other branches and was not merged or tested here.

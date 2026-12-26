@@ -129,6 +129,7 @@ public:
 private:
     friend struct SimulationSave;
     friend class DirectorWorld;
+    friend class TacticsWorld;
     Result remove_agent(AgentId id); // Only for agents the director handed over.
     void step();
     void footprint(Vec2 position, std::optional<Vec2>& previous);

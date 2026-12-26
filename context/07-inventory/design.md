@@ -70,3 +70,7 @@ Placed actors use a permanent `StableId` of 1000 or more. Their containers are `
 
 - **Q224 (O)** — Where do items dropped on open ground live? Drop works only into an opened container. The core cannot create a ground pile at a position, which Q083 and Q088 will need.
 - Partial liquid transfers (Q093), labels (Q094), explicit sort (Q095) and hand carrying (Q088) remain unimplemented. Q097 weight feel still needs play.
+
+## Package 16 · Weapons as containers · 2026-12-25
+
+A weapon's container now holds its rounds and up to four attachments. `weapon_permits` is one extra check inside `player_may`, so solo and co-op share it: attachments may go in when their slot is free, rounds may only come out. The older limit of twelve rounds by weight is replaced by the weapon's own capacity. Reloading moves rounds in one command and no longer needs a free slot. Details are in [combat](../06-combat/design.md).

@@ -8,12 +8,23 @@
 | M1 | First-person feel + map graybox | 3–6 weekends | M0 | C++ slice and perspective toggle written · Linux logic tested · UE compile and feel pending |
 | M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director and surface sounds tested on Linux · rendered pilot pending |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested, infected fight back · playable lab pending |
+| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Weapon handling, attachments and tactics tested on Linux · playable lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
 | M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · in-process protocol tested on Linux |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 16 · 2026-12-25
+
+The core now has caliber profiles, attachments, jams, staged reloads and tactical behaviour for infected and human hostiles. [Linux evidence](KPI_SCORECARD.md) covers 22/22 CTest entries in Release and sanitizer builds. **UE 5.5 and MSVC are NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 16 adds | What still blocks it |
+|---|---|---|
+| M2 | Attachments inside the one inventory, schema 3 saves | Widget (Q221), packaged restart |
+| M3 | Infected memory, pack calls, lunges, stagger and crawl | UE infected pawn, navigation, rendered pilot |
+| M4 | Weapon handling, armor and ricochet rules, shooting infected and hostiles through the coordinator | UE traces for spread and drop, recoil, melee, owner's view on feel |
+| M6 | Human hostile behaviour for the planned NPC encounter | Bodies, level data, a person playing it (K15) |
 
 ## Package 13 · 2026-12-25
 
@@ -94,7 +105,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 
 ## M4 — Combat / materials lab
 - [ ] Original responsive first-person game combat and melee; functional equipment; abstract material classifications and damage state, selected windows/doors, simple persistent barricade.
-- [ ] No explicit real-world ballistic engineering; audio/visual feedback via fictional design, no hit/kill HUD.
+- [ ] No explicit real-world ballistic engineering. Caliber names are familiar, values are fictional tuning (Package 16); audio/visual feedback via fictional design, no hit/kill HUD.
 - **Exit:** consistent scripted game-material behavior; damaged state persists after restart; user judges feel and readability. K09/K13. Full building destruction deferred.
 
 ## M5 — Vehicle / base logistics

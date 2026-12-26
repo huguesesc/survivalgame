@@ -1,6 +1,6 @@
 #pragma once
 
-#include "ai_director.hpp"
+#include "ai_tactics.hpp"
 #include "crafting.hpp"
 #include "loot.hpp"
 #include "vehicles.hpp"
@@ -23,9 +23,12 @@ struct Session {
     LootWorld loot{inventory};
     CraftingWorld crafting{inventory};
     DirectorWorld director;
+    // Schema 1 and 2 saves restore weapons clean and tactics idle.
+    WeaponWorld weapons{inventory};
+    TacticsWorld tactics;
     std::uint64_t generation{};
 
-    CraftContext workshop() { return {simulation, shelters, combat, physiology}; }
+    CraftContext workshop() { return {simulation, shelters, combat, physiology, weapons}; }
 
     Result tick(EntityId site = {});
     Result sleep(EntityId site, unsigned game_hours);
@@ -34,7 +37,8 @@ private:
     Result advance(EntityId site, bool sleeping);
 };
 
-// Writes schema 2. Reads schema 1, which predates weather, loot, crafting and the director.
+// Writes schema 3. Reads schema 2, which predates weapons and tactics, and schema 1, which also
+// predates weather, loot, crafting and the director.
 struct SessionSnapshot {
     static std::string save(const Session& session, std::uint64_t generation);
     static std::string save(const Session& session) { return save(session, session.generation); }

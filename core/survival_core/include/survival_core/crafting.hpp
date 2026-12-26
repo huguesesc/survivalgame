@@ -1,7 +1,6 @@
 #pragma once
 
-#include "combat.hpp"
-#include "physiology.hpp"
+#include "ballistics.hpp"
 
 #include <array>
 
@@ -33,7 +32,7 @@ struct CraftRequest {
     RecipeId recipe;
     ContainerId rig;    // Supplies come from here, then from the site storage. Output goes here.
     EntityId site{};    // Shelter the player stands in. Zero outdoors.
-    ItemId item{};      // CleanWeapon: the sidearm.
+    ItemId item{};      // CleanWeapon: any weapon.
     EntityId target{};  // ReinforceBarricade: the opening. PatchTire: the combat component.
 };
 
@@ -42,6 +41,7 @@ struct CraftContext {
     ShelterWorld& shelters;
     CombatWorld& combat;
     PhysiologyWorld& physiology;
+    WeaponWorld& weapons;
 };
 
 // One timed job at a time. Supplies are spent on completion in one M2 command, so an

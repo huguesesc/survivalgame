@@ -14,7 +14,8 @@ enum class Gait { Crouch, Walk, Sprint };
 enum class AudioEventKind {
     Footstep, GearRustle, ShotUnsuppressed, ShotSuppressed, Reload, BoltCycle,
     DoorWood, DoorMetal, BarricadeWood, BarricadeMetal, VehicleEngine, VehicleTire, GeneratorHum,
-    MedicalUse, Eat, Drink
+    MedicalUse, Eat, Drink,
+    BulletCrack, BulletWhiz // A round passing by, never where it landed.
 };
 // Fictional game levels at 1 m, not measurements. The host maps each cue name to its own asset.
 // No cue confirms a hit or a kill (D-008).

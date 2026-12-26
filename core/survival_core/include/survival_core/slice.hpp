@@ -13,11 +13,19 @@ namespace survival_core {
 inline constexpr EntityId slice_player{1};
 inline constexpr ContainerId slice_rig{1};
 
+// Level data for the tactical layer. Without it the infected keep their plain behaviour.
+struct TacticsSeed {
+    std::uint64_t seed{};
+    std::vector<CoverPoint> covers{};
+    std::vector<Wall> walls{};
+    std::vector<Hostile> hostiles{};
+};
 struct SliceSeed {
     PhysicalInventory inventory; // Must contain slice_rig. IDs below first_placement_id.
     std::vector<Placement> placements;
     std::vector<InfectedAgent> agents;
     Vec2 spawn{};
+    std::optional<TacticsSeed> tactics{};
 };
 // Experimental item table and starting gear. Tuning values, not owner decisions.
 SliceSeed starter_seed();
@@ -36,6 +44,7 @@ struct PlayerSample {
     double speed_mps{};
     bool crouched{};
     Surface surface{}; // From the host's ground trace.
+    std::optional<double> aim_heading{}; // Radians. Lets passing rounds suppress hostiles.
 };
 
 struct StepReport {
@@ -66,7 +75,8 @@ public:
     // Host observations from traces, movement and interior volumes.
     Result observe(PlayerSample sample);
     void set_target(EntityId interactable) { target_ = interactable; }
-    Result set_aim(EntityId component, double distance_m);
+    // A component, or an infected or hostile by its agent ID. Distance 0 means nothing was in the way.
+    Result set_aim(EntityId struck, double distance_m, BodyZone zone = BodyZone::Torso);
     void set_site(EntityId site) { site_ = site; }
     void set_tablet_power(unsigned percent);
 
@@ -83,6 +93,9 @@ public:
 
     SliceHud hud() const;
     BodycamStrain strain() const;
+    WeaponView weapon() const; // The weapon in hand. Empty ID when there is none.
+    std::vector<ThreatCue> threats(double radius_m = 150) const;
+    SuppressionFeel suppression() const { return suppression_feel(session_->tactics.player_suppression()); }
     // View preference. Never saved and never read by the simulation (D-025).
     CameraMode perspective() const { return perspective_; }
     double move_speed_mps() const;
@@ -102,7 +115,7 @@ private:
     void set_focus(UiFocus focus);
     void adopt_session();
     ContainerId opened() const;
-    ContainerId magazine() const;
+    ItemId in_hand() const;
     Actor actor() const { return *session_->simulation.actor(); }
     bool accessible(ContainerId id) const;
     bool sound_room() const;
@@ -116,6 +129,7 @@ private:
     CameraMode perspective_{};
     PlayerSample sample_;
     EntityId target_{}, aim_{}, site_{}, vehicle_{}, opened_{}; // Zero when absent.
+    BodyZone aim_zone_{BodyZone::Torso};
     double aim_distance_{}, throttle_{}, steer_{}, stride_{};
     unsigned tablet_power_{100};
     bool crouch_{}, flashlight_{}, tablet_{};

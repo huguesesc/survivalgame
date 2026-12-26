@@ -59,3 +59,146 @@ Seven shots opened a door at the abbey, and the noise drew in nearby groups. In 
 
 - `SliceCoordinator::fire` strikes registered components only. Shooting an infected in UE needs an infected target passed through the coordinator.
 - Infected do not damage barricades (Q152). Melee (Q080) is not started.
+
+## Package 16 · Ballistics, attachments and weapon handling · 2026-12-25
+
+Code: [ballistics](../../core/survival_core/include/survival_core/ballistics.hpp) · [tests](../../core/survival_core/tests/test_ballistics_attachments.cpp) · [UE view](../../unreal/Source/SurvivalGame/Public/SurvivalCombatComponent.h). All numbers are R. No question or decision status changed.
+
+**What changed from the earlier recommendation.** The note under the question table advised fictional interaction types instead of ballistic tables. Hugues's Package 16 brief asks for named calibers with speed, drop and energy. The names are now familiar, but the values are game tuning chosen to feel different from each other. They are not measurements and must not be used as reference data. D-008 and Q071 still apply.
+
+### Rounds
+
+Speed falls by `exp(−drag × metres)`. Drop is solved exactly for a nearly level shot. Damage and penetration follow energy, so both fall with speed squared.
+
+| Round | Muzzle m/s | Energy J at 0 / 100 / 300 m | Drop cm at 100 / 300 m | Damage at 0 / 100 m | Penetration at 0 / 100 m |
+|---|---:|---:|---:|---:|---:|
+| 9x19mm | 360 | 518 / 285 / 86 | 47 / 683 | 40 / 22 | 100 / 55 |
+| 5.56x45mm | 900 | 1,620 / 1,313 / 863 | 7 / 68 | 55 / 45 | 260 / 211 |
+| 7.62x39mm | 715 | 2,045 / 1,577 / 937 | 11 / 114 | 62 / 48 | 300 / 231 |
+| 12-gauge buckshot, per pellet of 9 | 400 | 280 / 84 / 8 | 48 / 1,362 | 16 / 5 | 45 / 14 |
+| 12-gauge slug | 480 | 3,226 / 1,842 / 601 | 26 / 365 | 90 / 51 | 220 / 126 |
+| .308 Win | 830 | 3,272 / 2,845 / 2,150 | 8 / 74 | 85 / 74 | 480 / 417 |
+
+The 9 mm sidearm keeps the damage and penetration it had before. All nine pellets land on a person up to 12 m, two at 25 m and one beyond that.
+
+### Penetration (Q075)
+
+Penetration uses the existing material rule: thickness × resistance is subtracted from the round's penetration value. Resistance per unit is glass 5, wood 18, sheet metal 42, stone 75, concrete 100. What is left carries on with less damage.
+
+| Barrier | Cost | Stops at close range | Lets through |
+|---|---:|---|---|
+| Interior door, wood 2 | 36 | Nothing | Everything, weakened |
+| Sheet metal 5 | 210 | 9 mm, buckshot | Rifles, and a slug only just |
+| Concrete 2 | 200 | 9 mm, buckshot | Rifles, and a slug only just. Not 5.56 at 300 m |
+| Soft armor | 130 | 9 mm, buckshot | Slug, rifles |
+| Plate | 280 | Also slug and 5.56 | 7.62x39 up to about 25 m, .308 |
+| Heavy plate | 500 | All six | None |
+
+Armor that stops a round still passes on 15% of its damage as a bruise (Q069). No armor item exists yet, so this rule is tested but nobody wears any.
+
+### Ricochet
+
+Chance = material share × (1 − angle ÷ critical angle). The angle is measured from the surface. A steeper hit never skips.
+
+| Material | Critical angle | Highest chance |
+|---|---:|---:|
+| Sheet metal | 28° | 90% |
+| Stone | 25° | 80% |
+| Concrete | 22° | 75% |
+| Glass | 10° | 20% |
+| Wood | 8° | 40% |
+
+The round leaves flatter than it arrived, with 35–75% of its energy. One seeded roll decides both whether it skips and how, so the same shot always gives the same result. The host supplies the angle because the core has no surfaces.
+
+### Weapons and attachments (Q073)
+
+| Weapon | Round | Capacity | Spread mrad | Recoil ° | Reload, round chambered / empty |
+|---|---|---:|---:|---:|---:|
+| Sidearm | 9x19mm | 12 | 6 | 2.2 | 1.8 / 2.4 s |
+| Carbine | 5.56x45mm | 30 | 2 | 1.4 | 2.4 / 3.2 s |
+| Battle rifle | 7.62x39mm | 30 | 3 | 2.2 | 2.6 / 3.4 s |
+| Shotgun, pump | 12-gauge | 6 | 4 plus pellets | 5 | 0.7 s per shell, plus 0.6 s if empty |
+| Hunting rifle, bolt | .308 Win | 5 | 1 | 4.5 | 2.8 / 3.8 s |
+
+| Slot | Attachment | Gain | Price |
+|---|---|---|---|
+| Optic | Red dot | Spread −15% | 120 g |
+| Optic | 4x scope | Spread −40%, 4x view | Recoil +10%, 450 g |
+| Muzzle | Suppressor | −32 dB, recoil −10%, spread −5% | Fouls 60% faster, 2% slower round, 400 g |
+| Muzzle | Compensator | Recoil −30% | +3 dB |
+| Magazine | Extended magazine | +50% rounds | Reload 25% slower, recoil +5% |
+| Underbarrel | Foregrip | Recoil −20%, spread −5% | Uses the slot |
+| Underbarrel | Weapon light | Light on the weapon | Uses the slot. No grip |
+
+Attachments are ordinary items stored inside the weapon, next to its rounds. Their weight, saving and transfer therefore use the inventory that already exists, and they appear in the one inventory view (D-021). There is no second attachment screen. Rules for players:
+
+- One attachment per slot. A pump shotgun takes no magazine.
+- Rounds go in by reloading only. They can be taken out by hand.
+- An extended magazine holding more than the weapon's normal load must be emptied before it comes off.
+
+A worn weapon spreads up to twice as wide and a filthy one half as wide again.
+
+**Not in the loot tables.** Only the sidearm and 9 mm rounds can be found. Q070 is still open, so the other weapons and all attachments exist for tests and level seeds only.
+
+### Sound
+
+The shot level feeds the existing sound path, so one number decides what the player, infected and hostiles hear. Distances are for a distant group in still air.
+
+| Round | Level | Loud | Suppressed |
+|---|---:|---:|---:|
+| 9x19mm | 130 dB | 1,320 m | 522 m |
+| 5.56x45mm, 7.62x39mm | 134 dB | 1,430 m | 610 m |
+| 12-gauge | 135 dB | 1,458 m | 633 m |
+| .308 Win | 137 dB | 1,513 m | 679 m |
+
+A suppressor makes a shot local. It does not make it silent.
+
+### Condition, dirt and jams (Q072)
+
+- Each shot costs 0.04% condition and adds 0.4% dirt. Full rain doubles the dirt. Indoors, weather adds none.
+- Above 90% condition and below 20% dirt a weapon **never** jams. That is about 250 shots of wear, and 50 shots of dirt in dry weather or 25 in full rain.
+- Beyond that, `chance = (0.3 × worn² + 0.15 × dirty²) × (1 + weather)`, capped at 35%. Pump and bolt weapons jam less. A sidearm at half condition and half dirt jams on about 6% of shots, or 12% in a storm.
+- The clean-weapon job now removes all dirt as well as restoring 35% condition, and works on any weapon.
+
+| Jam | Share | Cure | Time, sidearm |
+|---|---:|---|---:|
+| Failure to feed | 40% | Tap and rack | 1.0 s |
+| Stovepipe | 40%, and always on the last round | Tap and rack | 1.0 s |
+| Double feed | 20% | Strip and clear. Tapping wastes the time and does not help | 3.6 s |
+
+Clearing never loses a round. In a test, a ruined sidearm fired 1,200 shots with 389 jams. A sound one cleaned every 30 shots in wet weather fired 200 without any.
+
+### Reload stages
+
+`remove magazine → insert magazine → work the bolt (only if the chamber was empty)`
+
+- Reloading with a round chambered is quicker, because the last stage is skipped.
+- Rounds move in one inventory command when the magazine goes in. Stopping before that costs nothing. Stopping after it leaves a loaded weapon that must be racked.
+- Shotgun shells go in one at a time. Firing breaks off the reload if a shell is chambered.
+- Pump and bolt weapons need 0.6 and 1.1 s between shots.
+- Entering a vehicle, or moving the weapon out of the player's gear, stops the work.
+- Capacity counts the chambered round. There is no "plus one".
+- One button does it all: Reload reloads, racks or clears, whichever the weapon needs. Final layout stays deferred (D-024).
+
+### Feedback without markers (D-008)
+
+- Firing reports only that a round was spent. Hitting, missing, wounding or downing gives the same answer.
+- The UE weapon view shows the player's own weapon: rounds, jam, stage, condition. It has no field for a target.
+- Rounds passing **the player** add tremor, muffled hearing and a vignette, fading within about three seconds. This only tells them they are under fire.
+- The two new cues, `bullet.crack` and `bullet.whiz`, describe a round going past. A crack means faster than sound.
+- A jam should be seen and heard on the weapon itself. No text prompt is planned.
+
+`test_ue_contract` now rejects marker names in the ballistics, tactics and audio headers, and checks that the UE combat component never touches wounds, blood or shock.
+
+### Gaps
+
+- The coordinator shoots along the host's single aim trace. It does not yet apply spread, drop or ricochet, because those need extra traces in UE. The core supplies the numbers.
+- Recoil and magnification are reported but nothing in UE uses them.
+- `near_miss_sound` is not played yet, and reload and clearing sounds still do not reach enemies.
+- A sidearm from an older save has a one-slot container, so it works but takes no attachments.
+- The 60-minute and 24-hour scripts still shoot through the older direct path. They do not test these weapons.
+- Melee (Q080) is not started.
+
+### Open question
+
+- **Q228 (O)** — How much weapon handling should the player do? The trial uses one button that always picks the right action. The alternative is a separate clear action, which is tenser but needs another binding and more teaching.

@@ -13,7 +13,7 @@ constexpr double infected_db = 25;
 
 void test_catalog() {
     const auto all = audio_catalog();
-    CHECK(all.size() == static_cast<std::size_t>(AudioEventKind::Drink) + 1);
+    CHECK(all.size() == static_cast<std::size_t>(AudioEventKind::BulletWhiz) + 1);
     std::set<std::string_view> cues;
     for (std::size_t i = 0; i < all.size(); ++i) {
         CHECK(static_cast<std::size_t>(all[i].kind) == i && &audio_profile(all[i].kind) == &all[i]);

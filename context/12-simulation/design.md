@@ -54,7 +54,7 @@ Air temperature runs from about 8 °C at 06:00 to 24 °C at 15:00 on a clear day
 
 ### Save format
 
-Snapshot schema 2 adds weather, loot, crafting and director. A schema 1 save still loads, with those four idle. This was checked with a save written by the Package 9 code. Older builds cannot read schema 2.
+Since Package 16, schema 3 also saves weapon handling and tactics, and schemas 1 and 2 still load. Snapshot schema 2 adds weather, loot, crafting and director. A schema 1 save still loads, with those four idle. This was checked with a save written by the Package 9 code. Older builds cannot read schema 2.
 
 ### The 60-minute run
 

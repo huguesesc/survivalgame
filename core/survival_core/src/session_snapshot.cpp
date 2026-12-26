@@ -22,15 +22,17 @@ Result Session::advance(EntityId site, bool sleeping) {
     if (auto r = shelters.tick(simulation); !r) return r;
     // Nothing below can reject the step, so a refused step leaves every world untouched.
     const bool walled = shelter && shelter->kind == ShelterKind::OccupiedBuilding;
-    if (director.active() && simulation.actor()) {
+    if ((director.active() || tactics.active()) && simulation.actor()) {
         auto actor = *simulation.actor();
         actor.indoors = walled;
         (void)simulation.set_actor(actor);
     }
+    tactics.tick(simulation, combat); // Its shots must reach the director in the same step.
     director.listen(simulation, shelters);
     physiology.tick(simulation, shelter, sleeping);
     loot.tick(simulation, physiology);
     crafting.tick(workshop());
+    weapons.tick();
     (void)combat.tick_seconds(Simulation::step_sec);
     (void)simulation.tick(Simulation::step_sec);
     director.tick(simulation, combat, physiology, walled);
@@ -48,7 +50,7 @@ Result Session::sleep(EntityId site, unsigned game_hours) {
         const auto& agents = simulation.agents();
         if (std::any_of(agents.begin(), agents.end(), [](const auto& entry) {
                 return entry.second.state >= InfectedState::Alert;
-            })) return {ErrorCode::Conflict}; // Wake with elapsed steps intact.
+            }) || tactics.threatened()) return {ErrorCode::Conflict}; // Wake with elapsed steps intact.
         if (auto r = advance(site, true); !r) return r;
     }
     return {};
@@ -65,18 +67,20 @@ std::string SessionSnapshot::save(const Session& s, std::uint64_t generation) {
         {"weather",json::parse(WeatherSave::save(s.weather))},
         {"loot",json::parse(LootSave::save(s.loot))},
         {"crafting",json::parse(CraftingSave::save(s.crafting))},
-        {"director",json::parse(DirectorSave::save(s.director))}};
+        {"director",json::parse(DirectorSave::save(s.director))},
+        {"weapons",json::parse(WeaponSave::save(s.weapons))},
+        {"tactics",json::parse(TacticsSave::save(s.tactics, s.simulation))}};
     const auto sum = fnv1a(json::serialize(payload));
-    return json::serialize(Object{{"schema_version",2}, {"checksum",sum}, {"payload",std::move(payload)}});
+    return json::serialize(Object{{"schema_version",3}, {"checksum",sum}, {"payload",std::move(payload)}});
 }
 
 Result SessionSnapshot::load(std::string_view bytes, std::unique_ptr<Session>& destination) {
     try {
         const auto root = json::parse(bytes);
         const auto version = root.at("schema_version").uint();
-        if (version != 1 && version != 2) return {ErrorCode::UnsupportedVersion};
+        if (version < 1 || version > 3) return {ErrorCode::UnsupportedVersion};
         const auto& p = root.at("payload");
-        check(root.as<Object>().size() == 3 && p.as<Object>().size() == (version == 1 ? 8u : 12u));
+        check(root.as<Object>().size() == 3 && p.as<Object>().size() == (version == 1 ? 8u : version == 2 ? 12u : 14u));
         check(root.at("checksum").uint() == fnv1a(json::serialize(p)));
         auto s = std::make_unique<Session>();
         s->generation = p.at("generation").uint();
@@ -88,11 +92,15 @@ Result SessionSnapshot::load(std::string_view bytes, std::unique_ptr<Session>& d
         check(bool(VehicleSave::load(document("vehicles"), s->vehicles)));
         check(bool(ShelterSave::load(document("shelters"), s->shelters)));
         check(bool(PhysiologySave::load(document("physiology"), s->physiology)));
-        if (version == 2) {
+        if (version >= 2) {
             check(bool(WeatherSave::load(document("weather"), s->weather, s->simulation)));
             check(bool(LootSave::load(document("loot"), s->loot)));
             check(bool(CraftingSave::load(document("crafting"), s->crafting)));
             check(bool(DirectorSave::load(document("director"), s->director, s->simulation, s->combat)));
+        }
+        if (version == 3) {
+            check(bool(WeaponSave::load(document("weapons"), s->weapons)));
+            check(bool(TacticsSave::load(document("tactics"), s->tactics, s->simulation, s->combat)));
         }
         destination = std::move(s);
         return {};

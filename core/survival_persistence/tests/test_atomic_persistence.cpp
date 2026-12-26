@@ -40,6 +40,9 @@ void test_world_systems(const fs::path& slot) {
     CHECK(s.loot.add_zone({1}, {9, 9, 9, 9, 9, 9}) && s.loot.add_cache({1}, {{1}, Archetype::RuralAgricultural, {3}, {1, 0}, 20}));
     CHECK(s.director.start(8, 1000) && s.director.add_cluster({50, 0}, 6) && s.director.add_cluster({400, 0}, 9));
     CHECK(s.loot.search({1}, s.simulation));
+    CHECK(s.tactics.start(8) && s.tactics.add_cover({{30, 5}, 3.14}) && s.tactics.add_wall({{10, 10}, {20, 10}}));
+    AgentId guard;
+    CHECK(s.tactics.add_hostile({.position = {60, 20}, .route = {{60, 20}, {60, -20}}}, s.combat, guard));
     CHECK(s.crafting.start({RecipeId::ReinforceBarricade, {2}, {1}, {}, {1}}, s.workshop()));
     std::unique_ptr<Session> copy;
     for (int i = 0; i < 20; ++i) {
@@ -55,7 +58,7 @@ void test_world_systems(const fs::path& slot) {
 
     // One damaged world rejects the whole snapshot, even under a valid checksum.
     const auto good = SessionSnapshot::save(s);
-    for (const char* world : {"weather", "loot", "crafting", "director"}) {
+    for (const char* world : {"weather", "loot", "crafting", "director", "weapons", "tactics"}) {
         auto root = json::parse(good).as<json::Object>();
         auto& payload = std::get<json::Object>(root.at("payload").data);
         payload[world] = json::Object{{"schema_version", 1}};
@@ -67,23 +70,29 @@ void test_world_systems(const fs::path& slot) {
     }
 }
 
-// Schema 1 has no weather, loot, crafting or director. It loads with those worlds idle.
-void test_schema_1() {
+// Schema 2 has no weapons or tactics. Schema 1 also lacks weather, loot, crafting and the director.
+// Both load with the missing worlds idle.
+void test_older_schemas() {
     Session s;
     populate(s);
     steps(s, 30, {1});
     auto root = json::parse(SessionSnapshot::save(s)).as<json::Object>();
     auto& payload = std::get<json::Object>(root.at("payload").data);
+    std::unique_ptr<Session> previous, old;
+    for (const char* world : {"weapons", "tactics"}) CHECK(payload.erase(world) == 1);
+    root["schema_version"] = 2;
+    root["checksum"] = checksum(payload);
+    CHECK(SessionSnapshot::load(json::serialize(root), previous) && !previous->tactics.active());
+    CHECK(SessionSnapshot::save(*previous) == SessionSnapshot::save(s));
     for (const char* world : {"weather", "loot", "crafting", "director"}) CHECK(payload.erase(world) == 1);
     root["schema_version"] = 1;
     root["checksum"] = checksum(payload);
-    std::unique_ptr<Session> old;
     CHECK(SessionSnapshot::load(json::serialize(root), old));
     CHECK(!old->weather.active() && !old->director.active() && old->loot.caches().empty() && !old->crafting.job());
     steps(s, 30, {1});
     steps(*old, 30, {1});
     CHECK(SessionSnapshot::save(*old) == SessionSnapshot::save(s));
-    root["schema_version"] = 3;
+    root["schema_version"] = 4;
     CHECK(SessionSnapshot::load(json::serialize(root), old).error == ErrorCode::UnsupportedVersion);
 }
 
@@ -95,7 +104,7 @@ int main() {
     const auto tmp = dir / "shelter.json.tmp";
     test_world_systems(dir / "world.json");
     CHECK(fs::remove(dir / "world.json") && fs::remove(dir / "world.json.bak"));
-    test_schema_1();
+    test_older_schemas();
 
     Session s;
     populate(s);

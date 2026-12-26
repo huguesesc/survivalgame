@@ -7,8 +7,7 @@ namespace survival_core {
 namespace {
 using enum ErrorCode;
 
-// Fictional tuning for one semi-automatic sidearm.
-constexpr Projectile sidearm_shot{100, 40};
+constexpr double open_reach_m = 300; // How far a shot matters when the host's trace met nothing.
 constexpr double cruise_mps = 8, steer_rate = 1.2;
 
 bool stores_stock(InteractableKind kind) {
@@ -52,7 +51,7 @@ SliceSeed starter_seed() {
     inv.definitions = world_items();
     inv.containers = {{slice_rig, {ContainerKind::PlayerRig, 45000, 60000, 14}},
                       {{2}, {ContainerKind::Backpack, 25000, 35000, 24}},
-                      {{3}, {ContainerKind::Pouch, 144, 60, 1}}}; // Twelve-round magazine.
+                      {{3}, weapon_container}};
     inv.items = {{{1}, {"backpack", slice_rig, 1, ContainerId{2}}},
                  {{2}, {"sidearm", slice_rig, 1, ContainerId{3}}},
                  {{3}, {"ammo", {2}, 24}}, {{4}, {"bandage", slice_rig, 2}},
@@ -101,6 +100,14 @@ Result build_session(SliceSeed seed, std::unique_ptr<Session>& destination) {
         if (!r) return r;
     }
     for (auto& agent : seed.agents) if (auto r = s->simulation.add_agent(std::move(agent)); !r) return r;
+    if (seed.tactics) {
+        auto& t = *seed.tactics;
+        if (auto r = s->tactics.start(t.seed); !r) return r;
+        for (auto c : t.covers) if (auto r = s->tactics.add_cover(c); !r) return r;
+        for (auto w : t.walls) if (auto r = s->tactics.add_wall(w); !r) return r;
+        AgentId unused;
+        for (auto& h : t.hostiles) if (auto r = s->tactics.add_hostile(std::move(h), s->combat, unused); !r) return r;
+    }
     destination = std::move(s);
     return {};
 }
@@ -147,7 +154,8 @@ void SliceCoordinator::set_tablet_power(unsigned percent) {
 
 Result SliceCoordinator::observe(PlayerSample sample) {
     if (vehicle_) return {Conflict}; // The fleet owns the pose while driving.
-    if (!(sample.speed_mps >= 0 && sample.speed_mps <= 100)) return {InvalidArgument};
+    if (!(sample.speed_mps >= 0 && sample.speed_mps <= 100) ||
+        !std::isfinite(sample.aim_heading.value_or(0))) return {InvalidArgument};
     auto a = actor();
     a.position = sample.position;
     a.stance = sample.crouched ? Stance::Crouching : Stance::Standing;
@@ -156,9 +164,10 @@ Result SliceCoordinator::observe(PlayerSample sample) {
     return {};
 }
 
-Result SliceCoordinator::set_aim(EntityId component, double distance) {
-    if (!(distance >= 0 && distance <= 1000)) return {InvalidArgument};
-    aim_ = component;
+Result SliceCoordinator::set_aim(EntityId struck, double distance, BodyZone zone) {
+    if (!(distance >= 0 && distance <= 1000) || zone < BodyZone::Head || zone > BodyZone::RightLeg) return {InvalidArgument};
+    aim_ = struck;
+    aim_zone_ = zone;
     aim_distance_ = distance;
     return {};
 }
@@ -237,16 +246,16 @@ Result SliceCoordinator::use_item(ItemId id, std::uint64_t revision) {
     return treatment ? session_->combat.treat(*treatment, session_->inventory) : Result{Conflict};
 }
 
-// The lowest quick slot holding a sidearm is the weapon in hand. Its pouch is the magazine,
-// so M2 conserves and saves loaded rounds.
-ContainerId SliceCoordinator::magazine() const {
+// The lowest quick slot holding a weapon is the one in hand.
+ItemId SliceCoordinator::in_hand() const {
     for (const auto& [slot, id] : session_->inventory.physical().quick_slots) {
         const auto* item = session_->inventory.find_item(id);
-        if (slot.first == slice_rig && item->definition == "sidearm" && item->container_id)
-            return *item->container_id;
+        if (slot.first == slice_rig && item->container_id && weapon_model(item->definition)) return id;
     }
     return {};
 }
+
+WeaponView SliceCoordinator::weapon() const { return session_->weapons.inspect(in_hand()); }
 
 bool SliceCoordinator::sound_room() const {
     // Leave one queue entry per generator so a noisy player cannot stall the session tick.
@@ -255,47 +264,43 @@ bool SliceCoordinator::sound_room() const {
 
 Result SliceCoordinator::fire() {
     if (vehicle_) return {Conflict};
-    const auto mag = magazine();
-    if (!mag) return {NotFound};
-    const auto round = find_supply(session_->inventory.physical(), mag, "ammo");
-    if (!round) return {Exhausted};
+    auto& s = *session_;
+    const auto held = in_hand();
+    if (!held) return {NotFound};
+    if (!s.weapons.rounds(held)) return {Exhausted};
     if (!sound_room()) return {Capacity};
-    if (auto r = session_->inventory.consume_one(round, "ammo", session_->inventory.revision()); !r) return r;
-    if (auto r = emit(session_->simulation, audio_event(AudioEventKind::ShotUnsuppressed, actor().position)); !r) return r;
+    const auto from = actor();
+    Shot shot;
+    if (auto r = s.weapons.fire(held, weapon_grime(s.simulation.climate(), s.weather.ground_wetness(), from.indoors),
+                                from.position, shot); !r) return r;
+    (void)emit(s.simulation, shot.sound); // Room was checked above.
     // Success means a round was spent. Whether anything was struck is never reported (D-008).
-    if (session_->combat.components().contains(aim_)) {
+    if (sample_.aim_heading)
+        s.tactics.overflight(from.position, *sample_.aim_heading, aim_distance_ > 0 ? aim_distance_ : open_reach_m,
+                             shot.caliber, shot.velocity_scale);
+    auto arriving = flight(shot.caliber, aim_distance_, shot.velocity_scale).projectile;
+    const auto pellets = pellets_on_target(shot.caliber, aim_distance_);
+    if (s.combat.components().contains(aim_)) {
         Impact impact;
-        return session_->combat.strike(aim_, sidearm_shot, aim_distance_, impact);
+        for (unsigned i = 0; i < pellets; ++i) (void)s.combat.strike(aim_, arriving, 0, impact);
+    } else if (aim_ != slice_player && s.combat.patients().contains(aim_)) {
+        arriving.damage *= pellets;
+        (void)s.combat.wound(aim_, aim_zone_, arriving);
     }
     return {};
 }
 
+// One button for every way to get the weapon ready again (D-003, D-024).
 Result SliceCoordinator::reload() {
-    const auto mag = magazine();
-    if (!mag) return {NotFound};
-    auto& inventory = session_->inventory;
-    const auto& state = inventory.physical();
-    const auto loaded = find_supply(state, mag, "ammo");
-    ItemId source{};
-    for (const auto& [id, item] : state.items)
-        if (!source && item.definition == "ammo" && item.location != mag &&
-            contains(state, slice_rig, item.location)) source = id;
-    if (!source) return {NotFound};
-    const auto& def = state.definitions.at("ammo");
-    const auto limits = state.containers.at(mag);
-    const auto used = *inventory.load(mag);
-    auto room = def.max_stack - (loaded ? inventory.find_item(loaded)->count : 0);
-    if (def.weight_grams) room = std::min(room, (limits.max_weight_grams - used.weight_grams) / def.weight_grams);
-    if (def.volume_ml) room = std::min(room, (limits.max_volume_ml - used.volume_ml) / def.volume_ml);
-    if (!room) return {Capacity};
-    const auto from = inventory.find_item(source)->location;
-    if (inventory.find_item(source)->count > room) {
-        // shortcut: needs one free slot beside the source stack, use an atomic partial move if that annoys players
-        const auto portion = inventory.next_item_id();
-        if (auto r = inventory.split_stack(source, room); !r) return r;
-        source = portion;
-    }
-    return loaded ? inventory.merge_stack(source, loaded) : inventory.transfer_item(source, from, mag);
+    auto& weapons = session_->weapons;
+    const auto held = in_hand();
+    if (!held) return {NotFound};
+    if (const auto jam = weapons.state(held).jam; jam != Jam::None)
+        return weapons.clear(held, slice_rig, jam == Jam::DoubleFeed ? ClearAction::StripAndClear : ClearAction::TapRack);
+    const auto r = weapons.reload(held, slice_rig);
+    if (!r && !weapons.handling() && !weapons.state(held).chambered && weapons.rounds(held))
+        return weapons.clear(held, slice_rig, ClearAction::TapRack);
+    return r;
 }
 
 Result SliceCoordinator::toggle_vehicle() {
@@ -314,6 +319,7 @@ Result SliceCoordinator::toggle_vehicle() {
     if (!router_.in_reach(*session_, target_)) return {Conflict};
     vehicle_ = target_;
     site_ = {};
+    session_->weapons.cancel();
     return {};
 }
 
@@ -420,8 +426,23 @@ SliceHud SliceCoordinator::hud() const {
 
 BodycamStrain SliceCoordinator::strain() const {
     const auto it = session_->combat.patients().find(slice_player);
-    return bodycam_strain(session_->physiology.inspect(),
-                          it == session_->combat.patients().end() ? nullptr : &it->second);
+    auto out = bodycam_strain(session_->physiology.inspect(),
+                              it == session_->combat.patients().end() ? nullptr : &it->second);
+    out.tremor = std::min(1., out.tremor + suppression().tremor);
+    return out;
+}
+
+std::vector<ThreatCue> SliceCoordinator::threats(double radius) const {
+    std::vector<ThreatCue> out;
+    const auto self = actor().position;
+    const auto within = [&](Vec2 p) { return std::hypot(p.x - self.x, p.y - self.y) <= radius; };
+    const auto& minds = session_->tactics.minds();
+    for (const auto& [id, a] : session_->simulation.agents())
+        if (within(a.position))
+            out.push_back({id, false, a.position, a.heading, minds.contains(id) ? minds.at(id).tactic : InfectedTactic{}, {}});
+    for (const auto& [id, h] : session_->tactics.hostiles())
+        if (within(h.position)) out.push_back({id, true, h.position, h.heading, {}, h.tactic});
+    return out;
 }
 
 bool SliceCoordinator::sprinting() const {
