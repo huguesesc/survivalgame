@@ -10,10 +10,21 @@
 | M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director and surface sounds tested on Linux · rendered pilot pending |
 | M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Weapon handling, attachments and tactics tested on Linux · playable lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
-| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · playable slice pending |
+| M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · world ledger tested over nine game days · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · in-process protocol tested on Linux |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Package 18 · 2026-12-26
+
+The core now remembers looted places, buildings, parked vehicles, contacts, contracts and clues across sessions. [Linux evidence](KPI_SCORECARD.md) covers 23/23 CTest entries in Release and sanitizer builds. **UE 5.5 and MSVC are NOT RUN.** No gate closed and no checkbox below changed.
+
+| Gate | What Package 18 adds | What still blocks it |
+|---|---|---|
+| M2 | Schema 4 saves, journal entries without duplicates | Widget (Q221), journal screen, packaged restart |
+| M5 | Parked vehicles keep place, energy and damage. Buildings keep boards, owner and power | Damage that changes driving, playable loop |
+| M6 | Radio leads, opt-in work, notes and hidden caches as rules | Content, coordinator actions, receiver choice (Q231), a person playing it (K15) |
+| M7 | Optional slow loot return, building wear | Owner choices (Q230, Q233) |
 
 ## Package 16 · 2026-12-25
 

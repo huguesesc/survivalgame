@@ -37,6 +37,7 @@ Result Session::advance(EntityId site, bool sleeping) {
     (void)simulation.tick(Simulation::step_sec);
     director.tick(simulation, combat, physiology, walled);
     weather.tick(simulation); // Publishes conditions for the next step.
+    world_ledger.tick(surroundings()); // Last, so it records the finished step.
     return {};
 }
 
@@ -69,18 +70,19 @@ std::string SessionSnapshot::save(const Session& s, std::uint64_t generation) {
         {"crafting",json::parse(CraftingSave::save(s.crafting))},
         {"director",json::parse(DirectorSave::save(s.director))},
         {"weapons",json::parse(WeaponSave::save(s.weapons))},
-        {"tactics",json::parse(TacticsSave::save(s.tactics, s.simulation))}};
+        {"tactics",json::parse(TacticsSave::save(s.tactics, s.simulation))},
+        {"world_ledger",json::parse(LedgerSave::save(s.world_ledger))}};
     const auto sum = fnv1a(json::serialize(payload));
-    return json::serialize(Object{{"schema_version",3}, {"checksum",sum}, {"payload",std::move(payload)}});
+    return json::serialize(Object{{"schema_version",4}, {"checksum",sum}, {"payload",std::move(payload)}});
 }
 
 Result SessionSnapshot::load(std::string_view bytes, std::unique_ptr<Session>& destination) {
     try {
         const auto root = json::parse(bytes);
         const auto version = root.at("schema_version").uint();
-        if (version < 1 || version > 3) return {ErrorCode::UnsupportedVersion};
+        if (version < 1 || version > 4) return {ErrorCode::UnsupportedVersion};
         const auto& p = root.at("payload");
-        check(root.as<Object>().size() == 3 && p.as<Object>().size() == (version == 1 ? 8u : version == 2 ? 12u : 14u));
+        check(root.as<Object>().size() == 3 && p.as<Object>().size() == (version == 1 ? 8u : version == 2 ? 12u : version == 3 ? 14u : 15u));
         check(root.at("checksum").uint() == fnv1a(json::serialize(p)));
         auto s = std::make_unique<Session>();
         s->generation = p.at("generation").uint();
@@ -98,10 +100,11 @@ Result SessionSnapshot::load(std::string_view bytes, std::unique_ptr<Session>& d
             check(bool(CraftingSave::load(document("crafting"), s->crafting)));
             check(bool(DirectorSave::load(document("director"), s->director, s->simulation, s->combat)));
         }
-        if (version == 3) {
+        if (version >= 3) {
             check(bool(WeaponSave::load(document("weapons"), s->weapons)));
             check(bool(TacticsSave::load(document("tactics"), s->tactics, s->simulation, s->combat)));
         }
+        if (version == 4) check(bool(LedgerSave::load(document("world_ledger"), s->world_ledger, s->surroundings())));
         destination = std::move(s);
         return {};
     } catch (const json::Error&) {

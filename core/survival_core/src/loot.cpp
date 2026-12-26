@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <span>
 
 namespace survival_core {
@@ -120,6 +121,21 @@ Result LootWorld::search(EntityId id, const Simulation& simulation) {
     return {};
 }
 
+Result LootWorld::restock(EntityId id, unsigned percent) {
+    if (!percent || percent > 100) return {InvalidArgument};
+    const auto it = caches_.find(id);
+    if (it == caches_.end()) return {NotFound};
+    auto& cache = it->second;
+    if (!cache.searched || inventory_.load(cache.storage)->slots) return {Conflict};
+    if (cache.restocks == std::numeric_limits<unsigned>::max()) return {Exhausted};
+    auto& zone = zones_.at(cache.zone);
+    for (std::size_t i = 0; i < loot_categories; ++i)
+        zone.remaining[i] = std::min(zone.initial[i], zone.remaining[i] + (zone.initial[i] * percent + 99) / 100);
+    cache.searched = false;
+    ++cache.restocks;
+    return {};
+}
+
 double LootWorld::search_seconds(const LootCache& cache, const Simulation& simulation, const Vitals& vitals) {
     const auto& actor = simulation.actor();
     const double lamp = !actor ? 0 : actor->flashlight ? 0.8 : actor->tablet_glow ? 0.3 : 0;
@@ -132,7 +148,7 @@ Result LootWorld::finish(EntityId id) {
     auto& zone = zones_.at(cache.zone);
     auto remaining = zone.remaining;
     // Seeded per cache, so search order matters only through what the region has left.
-    SplitMix64 random(seed_ ^ (id.value * 0x9e3779b97f4a7c15ULL));
+    SplitMix64 random(seed_ ^ (id.value * 0x9e3779b97f4a7c15ULL) ^ (cache.restocks * 0xd6e8feb86659fd93ULL));
     Exchange finds{cache.storage};
     for (const auto& e : table(cache.archetype)) {
         const double chance = random.unit(), quality = random.unit();

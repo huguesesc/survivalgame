@@ -51,10 +51,11 @@ Air temperature runs from about 8 °C at 06:00 to 24 °C at 15:00 on a clear day
 6. Clock, infected senses and movement, tracks
 7. Director movement, hand-over and attacks
 8. Weather for the next step
+9. World ledger, since Package 18
 
 ### Save format
 
-Since Package 16, schema 3 also saves weapon handling and tactics, and schemas 1 and 2 still load. Snapshot schema 2 adds weather, loot, crafting and director. A schema 1 save still loads, with those four idle. This was checked with a save written by the Package 9 code. Older builds cannot read schema 2.
+Since Package 18, schema 4 also saves the world ledger, and schemas 1 to 3 still load with it idle. Since Package 16, schema 3 also saves weapon handling and tactics, and schemas 1 and 2 still load. Snapshot schema 2 adds weather, loot, crafting and director. A schema 1 save still loads, with those four idle. This was checked with a save written by the Package 9 code. Older builds cannot read schema 2.
 
 ### The 60-minute run
 
@@ -132,3 +133,54 @@ Throughput measures the rules alone. It says nothing about frame rate in UE.
 - **A blackout pauses the bench with no time limit.** The script gives up after twice the normal time. A player interface needs a visible pause and a cancel.
 - **The command ledger never shrinks.** It grew by about 46 entries per hour here. That is harmless for a day. It needs a pruning rule before saves that last for months.
 - The survivor is scripted and the exact result was compared on one Linux toolchain only. MSVC may round differently and change a fight.
+
+## Package 18 · World ledger · 2026-12-26
+
+Code: [ledger](../../core/survival_core/include/survival_core/world_ledger.hpp) · [tests](../../core/survival_core/tests/test_world_ledger.cpp). Values are R. Q086, Q101 and Q174 stay D. Q166 stays O.
+
+### Who owns what
+
+The inventory, loot, shelter, vehicle and combat worlds stay the authority. The ledger runs last in each step and copies what they hold. It owns only what no other world knows: timestamps, building status and owner, wear, contacts, contracts, clues and the journal. If a copy and a live world ever differ, the next step corrects the copy.
+
+Time is counted in whole game minutes since the first midnight. The ledger uses no wall clock and no random numbers. The world changes only while the game runs (Q165).
+
+### Refilling looted places
+
+This is an experiment for the deferred questions, not an answer. It is a DayZ-inspired idea of slow, scarce return with original values. Without a started ledger, nothing refills, as before.
+
+| Rule | Default |
+|---|---:|
+| Full game days without anyone taking something | 7 |
+| Distance the player must keep | 200 m |
+| Stock returned to the region, per category | 10% of its opening stock, rounded up |
+| Region limit | Never above its opening stock |
+
+- Only an **emptied** place can refill. One leftover item, or something the player stores there, prevents it for good.
+- Taking anything restarts the wait. Adding something does not.
+- A refilled place must be searched again. It gives different finds, fixed by the seed.
+- A poorer region gives less, because finds still depend on its remaining stock.
+- `refill = false` turns it off. The other three values are settings too.
+
+At the 120-minute test day, seven game days are 14 hours of play.
+
+### Wear
+
+Every recorded building gains 0.002% wear per game hour, or 0.02% in a storm. An owner halves it. A quiet year without storms adds about 18%, or 9% with an owner. Wear has no effect yet (Q233).
+
+### Saving
+
+- Schema 4 adds one document, `world_ledger`. Schemas 1, 2 and 3 load with the ledger idle. A schema 3 save written by the Package 16 code was loaded, started and saved again. Older builds cannot read schema 4.
+- A refilled place stores how often it reopened. Places that never did keep their old format.
+- The loader refuses unknown references, dates in the future, shared vehicle parts, values out of range, and a journal that does not match the discoveries.
+- In the test, nine game days with 18 disk reloads ended byte-identical to an uninterrupted run. The 60-minute and 24-hour runs do not start the ledger, and the 60-minute trace is unchanged.
+
+### Gaps
+
+- Search places are not tied to buildings, so a place inside the player's own claimed house can refill.
+- Fuel stations are not modelled (Q101). Regions do not affect each other (Q177).
+- Starter batteries are not modelled. Parked vehicles lose no charge or fuel. Tire and engine damage are recorded but do not change driving.
+- Nothing is ever forgotten. The ledger grows with the places the host adds.
+
+### Open question
+
+- **Q230 (O)** — Should looted places ever refill in solo? Options: never, slowly as in this experiment, or only through events such as a supply drop. This would settle Q086 and Q174 for solo.

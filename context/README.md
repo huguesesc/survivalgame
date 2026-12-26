@@ -13,7 +13,7 @@ Do not collapse these into one status; a question may include a confirmed part a
 | Topic | Question range | File |
 |---|---|---|
 | Vision | Cross-cutting | [Vision](00-foundation/vision.md) |
-| Geography and atmosphere | Q001–012 | [World](01-world/design.md) |
+| Geography and atmosphere | Q001–012, Q233 | [World](01-world/design.md) |
 | Geography R&D | R&D | [Geodata](01-world/geodata-feasibility.md) |
 | Tablet / menus | Q013–028, Q221–222 | [Interface](02-interface/design.md) |
 | Controller | Q029–040 | [Controls](03-controls/design.md) |
@@ -24,9 +24,9 @@ Do not collapse these into one status; a question may include a confirmed part a
 | Vehicles | Q098–115 | [Vehicles](08-vehicles/design.md) |
 | Construction | Q116–130 | [Bases](09-construction/design.md) |
 | Health / progression | Q131–146, Q227 | [Survival](10-survival/design.md) |
-| NPCs / ecology | Q147–164, Q229 | [Population](11-population/design.md) |
-| World simulation | Q165–178 | [Weather](12-simulation/design.md) |
-| Solo progression | Q179–191 | [Single-player](13-singleplayer/design.md) |
+| NPCs / ecology | Q147–164, Q229, Q232 | [Population](11-population/design.md) |
+| World simulation | Q165–178, Q230 | [Weather](12-simulation/design.md) |
+| Solo progression | Q179–191, Q231 | [Single-player](13-singleplayer/design.md) |
 | Multiplayer | Q192–207 | [Multiplayer](14-multiplayer/design.md) |
 | Technical ambition | Q208–220, Q225 | [Technical](15-technical/design.md) |
 | Research | R&D | [Repository leads](15-technical/research.md), [animation, characters and geodata](15-technical/animation-and-geodata.md) |

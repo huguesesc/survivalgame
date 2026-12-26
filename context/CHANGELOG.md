@@ -119,3 +119,16 @@ Template for each subsequent decision update:
 - [Linux evidence](../roadmap/KPI_SCORECARD.md): 22/22 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
 - **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10, 13 and 16, any playtest of feel or balance. No Q or D status changed. D-017/D-019/D-020 remain R, and Q070, Q166 and Q221 remain open.
 - This branch starts from Package 13. Work on Packages 11, 12, 14, 15, 17 and 19 is on other branches and was not merged or tested here.
+
+## 2026-12-26 — Package 18 · World ledger, radio leads and clues
+
+- Owner requested a persistent world ledger, radio beacons, opt-in contracts, and notes that lead to hidden caches, with scarce and delayed loot return as the default.
+- Previous position (R, Package 10): nothing refills a region. New position (R): nothing refills unless the host starts the ledger. Then an emptied place can reopen after seven quiet game days with a tenth of the region's stock. Q086, Q101 and Q174 stay D.
+- Added [what the world remembers and candidate Gémenos anchors](01-world/design.md), [contacts and standing](11-population/design.md), [time, refilling and saving](12-simulation/design.md), and [radio, contracts and the paper journal](13-singleplayer/design.md).
+- Snapshot schema 4 saves the ledger. Schemas 1, 2 and 3 still load. Older builds cannot read schema 4.
+- Added a vehicle engine as a damageable component.
+- No faction, character or story was written. The tests use placeholder names.
+- New open questions raised by the agent, all O: Q230 loot return, Q231 what receives radio, Q232 cost of missed work, Q233 effect of wear.
+- [Linux evidence](../roadmap/KPI_SCORECARD.md): 23/23 CTest entries in Release and under ASan and UBSan, zero compiler warnings, pytest 29 passed and 3 raw-data skips, viewer logic passed.
+- **NOT RUN:** UE 5.5 compile, Editor, package or play, MSVC for Packages 9, 10, 13, 16 and 18, any playtest. No Q or D status changed and the decision register is untouched.
+- This branch starts from Package 16. Packages 11, 12, 14, 15, 17 and 19 are on other branches and were not merged or tested here.

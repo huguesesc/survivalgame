@@ -158,3 +158,35 @@ Snapshot schema 3 stores every timer, memory, role, cover point and the random s
 ### Open question
 
 - **Q229 (O)** — Should infected and human hostiles fight each other? It would let a player lure one into the other, which suits stealth. It also makes encounters harder to balance.
+
+## Package 18 · Contacts and standing · 2026-12-26
+
+Code: [ledger](../../core/survival_core/include/survival_core/world_ledger.hpp). All values are R. Q160 and Q163 stay P. This is the bookkeeping for contacts. No faction, name or story has been written, and no friendly person exists in the world yet.
+
+A contact is one survivor or one faction. The player learns of it by radio. Solo and possibly co-op only, since public multiplayer has no human NPCs (D-012).
+
+| Standing | Band | Effect today |
+|---|---|---|
+| -100 to -60 | Hostile | Cannot accept its offers |
+| -59 to -20 | Wary | None |
+| -19 to 19 | Neutral | None |
+| 20 to 59 | Friendly | None |
+| 60 to 100 | Trusted | None |
+
+- Finishing work raises standing. Letting accepted work run out may lower it, by an amount set per contract. The default is zero.
+- Ignoring or declining an offer changes nothing, even after accepting.
+- The host can change standing for other reasons, such as trade or violence, through `adjust_standing`.
+- Standing does not fade with time, and contacts do not influence each other.
+
+### How it could connect later
+
+| Topic | Hook already there | Missing |
+|---|---|---|
+| Hostile squads (Package 16) | Standing band | A link between a squad and a faction |
+| Traders (Q164) | Contact, standing | People, routes, prices |
+| Companions (Q161) | Contact | Everything else |
+| Infested buildings | Building status | The director does not set or read it |
+
+### Open question
+
+- **Q232 (O)** — Should running out of time on accepted work cost standing? The system supports it and the default is no cost. A cost makes promises matter. It also adds pressure to a sandbox.

@@ -95,7 +95,7 @@ const std::vector<Collection>& collections() {
 }
 // World record IDs. Zero holds the save envelope.
 constexpr const char* worlds[]{"inventory", "simulation", "combat", "vehicles", "shelters", "physiology",
-                               "weather", "loot", "crafting", "director", "weapons", "tactics"};
+                               "weather", "loot", "crafting", "director", "weapons", "tactics", "world_ledger"};
 constexpr std::uint64_t world_id(std::string_view name) {
     std::uint64_t id = 1;
     for (const std::string_view world : worlds) {

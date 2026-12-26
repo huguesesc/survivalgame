@@ -7,7 +7,7 @@ namespace survival_core {
 namespace {
 using enum ErrorCode;
 constexpr std::array resistance{18., 75., 100., 42., 5.};
-constexpr std::array fragility{1., 1.25, 4., 2., 3.};
+constexpr std::array fragility{1., 1.25, 4., 2., 3., 0.5};
 
 bool valid(Projectile p) {
     return p.velocity > 0 && p.velocity <= 10000 && p.damage > 0 && p.damage <= 10000
@@ -48,7 +48,7 @@ ComponentState Destructible::state() const {
 }
 
 Result CombatWorld::add_component(EntityId id, ComponentKind kind, Material material, double thickness) {
-    if (!id || kind < ComponentKind::Door || kind > ComponentKind::VehicleGlass ||
+    if (!id || kind < ComponentKind::Door || kind > ComponentKind::VehicleEngine ||
         !valid(material, thickness)) return {InvalidArgument};
     if (!components_.emplace(id, Destructible{kind, material, thickness}).second) return {Conflict};
     return {};

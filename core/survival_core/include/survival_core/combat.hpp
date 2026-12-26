@@ -40,7 +40,7 @@ struct Treat {
     std::uint64_t inventory_revision;
 };
 
-enum class ComponentKind { Door, Shutter, Window, VehicleTire, VehicleGlass };
+enum class ComponentKind { Door, Shutter, Window, VehicleTire, VehicleGlass, VehicleEngine };
 enum class ComponentState { Intact, Damaged, Breached };
 struct Destructible {
     ComponentKind kind;

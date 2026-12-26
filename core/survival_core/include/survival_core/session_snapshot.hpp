@@ -5,6 +5,7 @@
 #include "loot.hpp"
 #include "vehicles.hpp"
 #include "weather.hpp"
+#include "world_ledger.hpp"
 
 #include <memory>
 
@@ -26,9 +27,12 @@ struct Session {
     // Schema 1 and 2 saves restore weapons clean and tactics idle.
     WeaponWorld weapons{inventory};
     TacticsWorld tactics;
+    // Saves before schema 4 restore the ledger idle.
+    WorldLedger world_ledger;
     std::uint64_t generation{};
 
     CraftContext workshop() { return {simulation, shelters, combat, physiology, weapons}; }
+    LedgerContext surroundings() { return {simulation, inventory, loot, shelters, vehicles, combat}; }
 
     Result tick(EntityId site = {});
     Result sleep(EntityId site, unsigned game_hours);
@@ -37,8 +41,8 @@ private:
     Result advance(EntityId site, bool sleeping);
 };
 
-// Writes schema 3. Reads schema 2, which predates weapons and tactics, and schema 1, which also
-// predates weather, loot, crafting and the director.
+// Writes schema 4. Reads schema 3, which predates the world ledger, schema 2, which also predates
+// weapons and tactics, and schema 1, which also predates weather, loot, crafting and the director.
 struct SessionSnapshot {
     static std::string save(const Session& session, std::uint64_t generation);
     static std::string save(const Session& session) { return save(session, session.generation); }

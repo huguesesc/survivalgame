@@ -18,7 +18,8 @@ enum class LootCategory { Food, Medical, Material, Fuel, Ammunition, Tool };
 inline constexpr std::size_t loot_categories = 6;
 using LootStock = std::array<Quantity, loot_categories>;
 
-// A region holds a finite stock. Nothing refills it (Q086, Q101 and Q174 stay deferred).
+// A region holds a finite stock. Only restock() adds to it, and nothing calls that unless the host
+// starts the world ledger (Q086, Q101 and Q174 stay deferred).
 struct LootZone {
     LootStock initial{}, remaining{};
     double abundance(LootCategory category) const; // 1 untouched, 0 stripped.
@@ -31,6 +32,7 @@ struct LootCache {
     Vec2 position{};
     double base_seconds{12};
     bool searched{};
+    unsigned restocks{}; // Gives each reopening its own finds.
 };
 
 struct LootSearch {
@@ -50,6 +52,8 @@ public:
     Result add_cache(EntityId id, LootCache cache);
     Result search(EntityId cache, const Simulation& simulation);
     void cancel() { active_.reset(); }
+    // Reopens a searched, empty cache and returns part of the region's opening stock, never above it.
+    Result restock(EntityId cache, unsigned percent);
 
     // Dark rooms and tired hands slow the search.
     static double search_seconds(const LootCache& cache, const Simulation& simulation, const Vitals& vitals);

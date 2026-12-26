@@ -1,6 +1,19 @@
-# Standalone C++20 core · Packages 3, 5, 8, 9, 10, 13 and 16
+# Standalone C++20 core · Packages 3, 5, 8, 9, 10, 13, 16 and 18
 
 This standalone library implements the D-002 boundary for single-player experiments across M1–M6. It has no engine, network, filesystem or third-party dependency. [USurvivalSimulationSubsystem](../../unreal/Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) is the uncompiled UE host. D-017 stays R.
+
+## Reproduce Package 18 on Linux
+
+```sh
+cmake -S core/survival_core -B /tmp/pkg18-rel -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build /tmp/pkg18-rel
+ctest --test-dir /tmp/pkg18-rel --output-on-failure
+
+cmake -S core/survival_core -B /tmp/pkg18-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug \
+  -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer"
+cmake --build /tmp/pkg18-asan
+ctest --test-dir /tmp/pkg18-asan --output-on-failure -j4
+```
 
 ## Reproduce Package 16 on Linux
 
@@ -155,7 +168,7 @@ All four stay idle until the host starts or fills them. `Session::tick` advances
 
 [bodycam.hpp](include/survival_core/bodycam.hpp) also solves the third-person chase view (D-025). Call `step`, sweep to the solved camera position, then call `collide` with the free fraction. [tools/headless_slice.cpp](tools/headless_slice.cpp) is a worked example of all systems together.
 
-Snapshots use schema 3 since Package 16. Schemas 1 and 2 still load. Public headers must not use Unreal macro names such as `check` or `verify` for functions.
+Snapshots use schema 4 since Package 18. Schemas 1 to 3 still load. Public headers must not use Unreal macro names such as `check` or `verify` for functions.
 
 ### Package 13 · Sound and co-op protocol
 
@@ -175,6 +188,14 @@ Call `authority.tick(session)` instead of `session.tick()`, not both. The host m
 
 After `fire`, emit `shot.sound`, call `tactics.overflight` along the aim, and pass `flight(...).projectile` to `strike` or `wound` with distance 0, because range is already applied. `SliceCoordinator` does all of this. Attach parts with ordinary transfers, and check `weapon_permits` first if you bypass `player_may`.
 
+### Package 18 · World ledger
+
+| Header | Start with | Design |
+|---|---|---|
+| [world_ledger.hpp](include/survival_core/world_ledger.hpp) | `world_ledger.start(session.surroundings())`, then add caches, notes, contacts, contracts and signals in that order | [Simulation](../../context/12-simulation/design.md), [single-player](../../context/13-singleplayer/design.md) |
+
+`Session::tick` keeps the records current. Read them, but change buildings, vehicles and items through their own worlds. Call `link_parts` once per vehicle to track its tire and engine components.
+
 ### Persistence
 
 `InventorySave` and `SimulationSave` encode separate schema 1 documents. Each load validates a candidate before replacing its destination. Inventory v0 consists of `schema_version`, `definitions`, `containers` and `items` in the same record format. Migration starts with empty shortcuts and history and derives the next ID from the maximum. Schema 1 persists allocator state and the ledger. Revision is the count of accepted commands. Simulation retains clock phase, day count, step remainder, weather, actor, queued sounds, tracks, agents, routes, memory and footprint anchors. Enum ordinals are part of schema 1.
@@ -187,7 +208,7 @@ The [JSON codec](include/survival_core/json.hpp) uses sorted UTF-8 byte keys, co
 
 ### Session snapshots and disk slots
 
-`SessionSnapshot::save` returns schema 3 JSON with all twelve documents, inventory revision and save generation. A 64-bit FNV-1a checksum covers the canonical payload. `SessionSnapshot::load` checks integrity, loads M2 first, then validates dependent revisions and storage links before replacing a `std::unique_ptr<Session>`. Refresh borrowed references after successful replacement. Treat input as trusted local data. The checksum detects accidental changes and offers no protection against deliberate rewriting.
+`SessionSnapshot::save` returns schema 4 JSON with all thirteen documents, inventory revision and save generation. A 64-bit FNV-1a checksum covers the canonical payload. `SessionSnapshot::load` checks integrity, loads M2 first, then validates dependent revisions and storage links before replacing a `std::unique_ptr<Session>`. Refresh borrowed references after successful replacement. Treat input as trusted local data. The checksum detects accidental changes and offers no protection against deliberate rewriting.
 
 Use [survival_persistence::save and load](../survival_persistence/include/survival_persistence/atomic_save.hpp) on a local filesystem in an existing directory. Reserve the slot and its `.bak`, `.tmp`, `.bak.tmp` and `.lock` siblings. A writer lock covers rereading, generation comparison and publication. Saving requires the current generation and a nondecreasing M2 revision. Success increments generation even when only time passed. The adapter flushes file contents before same-directory replacement, rotating only a validated primary into the backup. The first save has no previous generation to recover.
 

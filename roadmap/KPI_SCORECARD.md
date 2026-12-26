@@ -4,7 +4,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
-| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9, 10, 13 and 16 MSVC, UE compile, package and launch NOT RUN |
+| K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | MSVC x64 static libraries built for Package 8. Package 9, 10, 13, 16 and 18 MSVC, UE compile, package and launch NOT RUN |
 | K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | NOT RUN |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
@@ -12,7 +12,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K06 | Inventory access/close; button count and time | Default/explicit open and instant close ≤1 deliberate input; transfer ≤2 inputs in common cases; ≥90% task completion in 10 scripted tasks on each input | M2 | NOT RUN |
 | K07 | Battery fallback UI | 100% essential carry/equip/transfer actions available at 0% tablet; no hidden dependency | M2 | Linux core projections and Chrome mockup markup equal at 0% and 100%. Package 9 core tasks passed at 0%. UE gameplay tasks NOT RUN |
 | K08 | Item consistency under transfers, nested storage | 0 duplicates/loss/cycles in 100 randomized transfers + conflicting attempts | M2+ | Linux core passed 1,000 randomized moves and 726 rejections. Cargo added 1,000 moves and 292 rejections. Stale revision checks passed. Package 10 replayed all accepted commands of a 60-minute run and matched. Package 13 did so every 300 s over 24 simulated hours. Package 16 fired 1,200 rounds through jams, reloads and clearing with none lost |
-| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed. Linux 20/20 slice saves restored by a second host. Package 10 Linux 20/20 disk reloads during a 60-minute run matched an uninterrupted run. Package 13 Linux 48/48 over 24 simulated hours. Package 16 Linux 12/12 disk and 120/120 in-memory reloads during a scripted fight matched |
+| K09 | Save/load state comparison | 20 save/reload runs, 100% expected persistent state restored; test interrupted save, keep last valid snapshot | M2+ | 25/25 Linux inventory round-trips byte-identical. Combat and vehicle in-memory restores passed. Truncated input rejected. Windows 20/20 six-world disk round trips, truncation and checksum fallback passed. Linux 20/20 slice saves restored by a second host. Package 10 Linux 20/20 disk reloads during a 60-minute run matched an uninterrupted run. Package 13 Linux 48/48 over 24 simulated hours. Package 16 Linux 12/12 disk and 120/120 in-memory reloads during a scripted fight matched. Package 18 Linux 18/18 over nine game days matched |
 | K10 | Stealth/perception controlled scenarios | Intended dark/quiet vs illuminated/noisy ordering in ≥90% of repeatable scripted scenarios; avoid AI omniscience | M3 | Core hearing comparison passed at 10 m. Rendered pilot NOT RUN. One scripted night approach went unnoticed at 19.7 m. Package 13 repeated it on 12 of 12 days. Not the varied scenarios this target needs |
 | K11 | Infected workload | 25 active infected in pilot with K02 target (scale only after measured); count active/distant | M3+ | Core limit of 25 active infected holds with a larger group nearby. Pilot and FPS NOT RUN |
 | K12 | Simulation clock and resource invariants | Deterministic clock/sleep and correct elapsed-time update; track objects expire within budget; no negative resources | M3 | Windows fixed steps, day scaling, sleep interruption, midnight and battery depletion passed. Package 10 seeded weather repeats exactly over 40 game days. Package 13 ran 12 full game days with bounded tracks and no negative resource |
@@ -23,9 +23,62 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN. In-process deltas survived 20% random frame loss. No latency test |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 16 Linux 22/22 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 18 Linux 23/23 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2026-12-26 · Package 18 · K08 / K09 / K12 / K20
+
+Claude Code tested the uncommitted working tree based on `3fd8c89` on branch `pkg-18-world-persistence-factions-and-missions`. Debian x86-64 VM, Intel Xeon, GCC 14.2.0, Ninja. CPU only. The baseline before changes was 22/22 CTest entries.
+
+**NOT RUN:** UE 5.5 compile, Editor, packaging and play. MSVC build of Packages 9, 10, 13, 16 and 18. FPS. Any playtest. No gate closed.
+
+**Release** — clean build, zero compiler warnings. [Commands](../core/survival_core/README.md#reproduce-package-18-on-linux).
+
+```text
+1/23 Test  #1: test_inventory_invariants ........   Passed    0.24 sec
+ 2/23 Test  #2: test_simulation_stealth ..........   Passed    0.03 sec
+ 3/23 Test  #3: test_input_abstraction ...........   Passed    0.00 sec
+ 4/23 Test  #4: test_combat_medical ..............   Passed    0.00 sec
+ 5/23 Test  #5: test_vehicles_mobility ...........   Passed    0.02 sec
+ 6/23 Test  #6: test_shelter_logistics ...........   Passed    0.00 sec
+ 7/23 Test  #7: test_physiology_survival .........   Passed    0.00 sec
+ 8/23 Test  #8: test_bodycam .....................   Passed    0.00 sec
+ 9/23 Test  #9: test_ue_contract .................   Passed    0.03 sec
+10/23 Test #10: test_weather_cycle ...............   Passed    0.04 sec
+11/23 Test #11: test_loot_scavenging .............   Passed    0.06 sec
+12/23 Test #12: test_crafting_repair .............   Passed    0.01 sec
+13/23 Test #13: test_ai_director .................   Passed    0.04 sec
+14/23 Test #14: test_audio_events ................   Passed    0.00 sec
+15/23 Test #15: test_replication_protocol ........   Passed    1.68 sec
+16/23 Test #16: test_ballistics_attachments ......   Passed    1.55 sec
+17/23 Test #17: test_atomic_persistence ..........   Passed    0.20 sec
+18/23 Test #18: test_ai_tactics ..................   Passed    2.81 sec
+19/23 Test #19: test_vertical_slice ..............   Passed    0.08 sec
+20/23 Test #20: test_world_ledger ................   Passed    1.21 sec
+21/23 Test #21: test_headless_slice_60m ..........   Passed    0.68 sec
+22/23 Test #22: test_soak_24h_stability ..........   Passed   10.99 sec
+23/23 Test #23: survival_headless_slice_cli ......   Passed    0.59 sec
+100% tests passed, 0 tests failed out of 23
+Total Test time (real) =  20.27 sec
+```
+
+**AddressSanitizer and UndefinedBehaviorSanitizer** — clean Debug build, zero compiler warnings, 23/23 passed in 101.60 s with four parallel jobs and no sanitizer report.
+
+**Other suites** — pytest 29 passed and 3 skipped. `node tools/graybox_viewer/tests/logic.js` exited 0. A build with `BUILD_PERSISTENCE=OFF` passed its 16 suites.
+
+| Check | Observed |
+|---|---|
+| K09 · nine game days | 18 of 18 disk reloads matched. Final bytes equal an uninterrupted run. Boards, owner, truck place, fuel and damage held at every checkpoint |
+| K12 · loot return | An emptied place stayed empty until three full days had passed under a test rule of three days, then returned 3 of 30 units per category, never above the opening stock. A partly looted place never refilled |
+| K08 · delivery | Eight bandages left through one command across two stacks. A short delivery took nothing |
+| Clues | Repeated tuning and reading added no journal entry. A coded station was understood once its note was read |
+| Contracts | Completed, failed, lapsed, declined and never discovered paths tested. Standing changed once per outcome |
+| Damaged saves | More than 50 altered ledger documents refused, with the live ledger unchanged |
+| Older saves | Schemas 1, 2 and 3 load with the ledger idle. A schema 3 save written by the `3fd8c89` code loaded, started the ledger and saved again |
+| No side effects | The 60-minute scripted run wrote the same trace as the `3fd8c89` build |
+
+**Caveat** — these are rules with placeholder content. They do not show that radio, notes or contracts are interesting. The 60-minute and 24-hour scripts do not start the ledger.
 
 ## 2026-12-25 · Package 16 · K08 / K09 / K10 / K13 / K20
 

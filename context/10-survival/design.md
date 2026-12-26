@@ -47,7 +47,7 @@ Clothing adds up to 14 °C, less when worn or wet. `thermal()` reports felt temp
 | Finds | Fixed by seed, building type and what the region has left |
 | Region stock | Finite. Food, medical, material, fuel, ammunition, tools |
 
-Building types are homes, farms, shops, civic or industrial buildings and ruins. The six D-022 templates select homes, farms, civic buildings or ruins. Shops have no template, so level data must set them. Nothing refills a region. Q086, Q101 and Q174 stay deferred, so this is only the simplest starting rule.
+Building types are homes, farms, shops, civic or industrial buildings and ruins. The six D-022 templates select homes, farms, civic buildings or ruins. Shops have no template, so level data must set them. Nothing refills a region unless a host starts the [Package 18 ledger](../12-simulation/design.md). Q086, Q101 and Q174 stay deferred, so this is only the simplest starting rule.
 
 ### Recipes (Q141, Q071)
 

@@ -1,5 +1,7 @@
 # Next three work packages
 
+**2026-12-26 · Package 18** — The world ledger, radio leads, contracts and clues pass on [Linux](KPI_SCORECARD.md). The next task is unchanged: the Windows build, now covering Packages 9, 10, 13, 16 and 18. After it works, add tune, read, accept and complete to `SliceCoordinator`, then place one note, one station and one cache in the pilot and let Hugues judge whether finding them is interesting. Write no story before that.
+
 **2026-12-25 · Package 16** — Ballistics, attachments, jams and tactical AI pass on [Linux](KPI_SCORECARD.md). The next task is still the Windows build, now covering Packages 9, 10, 13 and 16. When it works, give one infected and one hostile a pawn driven by `USurvivalCombatComponent`, place cover in a small test level, and let Hugues judge reload times, jams and hostile accuracy before tuning anything further. Merge the open package branches before starting new systems.
 
 **2026-12-25 · Package 13** — Sound catalogue, co-op protocol preparation and the 24-hour soak pass on [Linux](KPI_SCORECARD.md). The next task is unchanged: the Windows build, now covering Packages 9, 10 and 13. When it works, have UE report the ground surface and play the cue data. Co-op stays at M8. Its first task is to let the core simulate more than one actor. Choose one surface table when merging the Package 14 and 15 branches.
@@ -20,11 +22,15 @@
 
 ### Active priorities
 
-1. **M0 / DEV-01** — Next build both core libraries with MSVC, run the 22 CTest entries there, and compile the Package 9, 10 and 16 module using the [Windows steps and first checks](../unreal/README.md). Expect some compile fixes. The existing Win64 library predates Package 9 and must be rebuilt. Toggle the view near walls and in the truck, since collision has only been tested in the core. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
+1. **M0 / DEV-01** — Next build both core libraries with MSVC, run the 23 CTest entries there, and compile the Package 9, 10 and 16 module using the [Windows steps and first checks](../unreal/README.md). Expect some compile fixes. The existing Win64 library predates Package 9 and must be rebuilt. Toggle the view near walls and in the truck, since collision has only been tested in the core. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
 2. **M0 / GEO-01** — Use Landmark jump and the core boundary layer to review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Import one terrain into UE5 on Windows, check orientation and scale, then measure urban/rural streaming and package cost. Keep expansion gated.
 3. **M1–M3 / UX-01** — Review the mockup with Hugues at 0% and 100% power. Q221 remains open. Exercise the six-world snapshot through a packaged restart, including backup recovery after truncation. Build one inventory and prompt widget on `USurvivalInventoryViewModel` before timing 10 tasks on each physical input. Keep bindings open. Compare clock presets and verify the 32-agent workload in a rendered pilot once the engine build is ready.
 
 ## Questions worth discussing next
+- [Q230](../context/12-simulation/design.md): should looted places ever refill in solo?
+- [Q231](../context/13-singleplayer/design.md): what receives radio, and does it need power?
+- [Q232](../context/11-population/design.md): should missing a deadline you accepted cost standing?
+- [Q233](../context/01-world/design.md): what should building wear do? Not urgent.
 - [Q228](../context/06-combat/design.md): one button that always readies the weapon, or a separate action to clear a jam?
 - [Q229](../context/11-population/design.md): should infected and human hostiles fight each other?
 - Q070: which weapons and attachments can be found, and how rarely? None beyond the sidearm are in the loot tables yet.

@@ -20,7 +20,8 @@ add_library(survival_core STATIC
     src/session_snapshot.cpp src/bodycam.cpp src/inventory_projection.cpp
     src/interaction.cpp src/slice.cpp
     src/audio_events.cpp src/replication.cpp
-    src/ballistics.cpp src/ballistics_save.cpp src/ai_tactics.cpp src/ai_tactics_save.cpp)
+    src/ballistics.cpp src/ballistics_save.cpp src/ai_tactics.cpp src/ai_tactics_save.cpp
+    src/world_ledger.cpp src/world_ledger_save.cpp)
 target_include_directories(survival_core PUBLIC include)
 target_compile_features(survival_core PUBLIC cxx_std_20)
 core_settings(survival_core)
@@ -68,6 +69,7 @@ if(BUILD_TESTING)
         core_test(test_atomic_persistence survival_persistence ../survival_persistence/tests)
         core_test(test_ai_tactics survival_persistence tests)
         core_test(test_vertical_slice survival_persistence tests)
+        core_test(test_world_ledger survival_persistence tests)
         core_test(test_headless_slice_60m survival_persistence tests)
         target_sources(test_headless_slice_60m PRIVATE tools/headless_slice.cpp)
         target_include_directories(test_headless_slice_60m PRIVATE tools)
