@@ -67,7 +67,7 @@ Result CombatSave::load(std::string_view bytes, CombatWorld& destination, const 
         for (const auto& v : root.at("components").as<Array>()) {
             check(v.as<Object>().size() == 5);
             EntityId id{v.at("id").uint()};
-            check(bool(candidate.add_component(id, enumeration(v.at("kind"), ComponentKind::VehicleGlass),
+            check(bool(candidate.add_component(id, enumeration(v.at("kind"), ComponentKind::VehicleEngine),
                 enumeration(v.at("material"), Material::Glass), v.at("thickness").number())));
             candidate.components_.at(id).health = bounded(v.at("health"));
         }

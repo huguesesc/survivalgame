@@ -69,7 +69,7 @@ The coordinator receives save and load functions from its host. A load is checke
 
 ### Known gaps and open questions
 
-- **Q225 (O)** — What should the next snapshot schema add? Package 10 used schema 2 for weather, loot, crafting and the infected director. It still omits door pose, height above ground, tablet charge and the occupied vehicle. A save made upstairs restores at ground level. Doors restore closed.
+- **Q225 (O)** — What should the next snapshot schema add? Package 10 used schema 2 for weather, loot, crafting and the infected director. It still omits door pose, height above ground, tablet charge and the occupied vehicle. A save made upstairs restores at ground level. Doors restore closed. Package 16 used schema 3 and Package 18 used [schema 4](../12-simulation/design.md) for the world ledger. The omissions above remain.
 - UE has no infected actor and does not start weather, loot or the director. The coordinator has no search, crafting or shoot-an-infected command. The core `Session` supports all of these since Package 10.
 - Core vehicles and infected ignore walls. Vehicles have no reverse.
 - Only actors loaded at begin play join the session. World Partition streaming needs late registration.
@@ -138,3 +138,12 @@ Release build, 24 simulated hours with 48 disk reloads and all checks: 5.26–5.
 - Pawns driven by `Threats()`, montages driven by `Weapon().StepProgress`, a low-pass filter and vignette from `Suppression()`.
 - Extra traces for spread, drop and ricochet. A way to place cover points, walls and hostiles in a level and pass them as `SliceSeed::tactics`.
 - Tell the coordinator which body zone was struck. It assumes the torso until then.
+
+## Package 18 architecture · 2026-12-26
+
+[`WorldLedger`](../../core/survival_core/include/survival_core/world_ledger.hpp) is a member of `Session`, idle by default. Rules are in [simulation](../12-simulation/design.md).
+
+- **Copies, not a second authority.** It reads the live worlds through `LedgerContext`. It writes only through `LootWorld::restock` and one inventory command per delivery.
+- **`ComponentKind::VehicleEngine`** is new, so engine damage uses the same combat component as tires and doors.
+- **Co-op views stay closed.** The full replica carries the ledger. Filtered client views do not.
+- **UE left to do:** compile it, start the ledger from the seed, add actions for tuning, reading and contracts.

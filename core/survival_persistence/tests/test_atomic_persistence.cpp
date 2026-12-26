@@ -44,8 +44,11 @@ void test_world_systems(const fs::path& slot) {
     AgentId guard;
     CHECK(s.tactics.add_hostile({.position = {60, 20}, .route = {{60, 20}, {60, -20}}}, s.combat, guard));
     CHECK(s.crafting.start({RecipeId::ReinforceBarricade, {2}, {1}, {}, {1}}, s.workshop()));
+    CHECK(s.world_ledger.start(s.surroundings()) && s.world_ledger.claim_building({1}, {1}, "home"));
+    CHECK(s.world_ledger.add_note({1}, {"note_test", "", {}}));
     std::unique_ptr<Session> copy;
     for (int i = 0; i < 20; ++i) {
+        if (i == 10) CHECK(s.world_ledger.read_note({1}, s.simulation));
         steps(s, 47, {1});
         CHECK(disk::save(slot, s) && disk::load(slot, copy));
         CHECK(SessionSnapshot::save(*copy) == SessionSnapshot::save(s));
@@ -55,10 +58,12 @@ void test_world_systems(const fs::path& slot) {
     }
     CHECK(s.loot.caches().at({1}).searched && !s.crafting.job());
     CHECK(s.shelters.sites().at({1}).openings.at({1}).reinforcement == ShelterWorld::reinforced);
+    CHECK(copy->world_ledger.buildings().at({1}).openings == s.shelters.sites().at({1}).openings);
+    CHECK(copy->world_ledger.containers().at({1}).state != Depletion::Untouched && copy->world_ledger.journal().size() == 1);
 
     // One damaged world rejects the whole snapshot, even under a valid checksum.
     const auto good = SessionSnapshot::save(s);
-    for (const char* world : {"weather", "loot", "crafting", "director", "weapons", "tactics"}) {
+    for (const char* world : {"weather", "loot", "crafting", "director", "weapons", "tactics", "world_ledger"}) {
         auto root = json::parse(good).as<json::Object>();
         auto& payload = std::get<json::Object>(root.at("payload").data);
         payload[world] = json::Object{{"schema_version", 1}};
@@ -70,8 +75,8 @@ void test_world_systems(const fs::path& slot) {
     }
 }
 
-// Schema 2 has no weapons or tactics. Schema 1 also lacks weather, loot, crafting and the director.
-// Both load with the missing worlds idle.
+// Schema 3 has no world ledger. Schema 2 also lacks weapons and tactics. Schema 1 also lacks weather, loot, crafting and the director.
+// All load with the missing worlds idle.
 void test_older_schemas() {
     Session s;
     populate(s);
@@ -79,6 +84,11 @@ void test_older_schemas() {
     auto root = json::parse(SessionSnapshot::save(s)).as<json::Object>();
     auto& payload = std::get<json::Object>(root.at("payload").data);
     std::unique_ptr<Session> previous, old;
+    CHECK(payload.erase("world_ledger") == 1);
+    root["schema_version"] = 3;
+    root["checksum"] = checksum(payload);
+    CHECK(SessionSnapshot::load(json::serialize(root), previous) && !previous->world_ledger.active());
+    CHECK(SessionSnapshot::save(*previous) == SessionSnapshot::save(s));
     for (const char* world : {"weapons", "tactics"}) CHECK(payload.erase(world) == 1);
     root["schema_version"] = 2;
     root["checksum"] = checksum(payload);
@@ -92,7 +102,7 @@ void test_older_schemas() {
     steps(s, 30, {1});
     steps(*old, 30, {1});
     CHECK(SessionSnapshot::save(*old) == SessionSnapshot::save(s));
-    root["schema_version"] = 4;
+    root["schema_version"] = 5;
     CHECK(SessionSnapshot::load(json::serialize(root), old).error == ErrorCode::UnsupportedVersion);
 }
 

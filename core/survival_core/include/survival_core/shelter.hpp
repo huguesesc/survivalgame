@@ -16,6 +16,7 @@ struct Barricade {
     unsigned reinforcement{}; // Extra layer over a finished barricade. Absorbs damage first.
     bool can_reinforce() const { return durability == 100 && !reinforcement; }
     double remaining_seconds() const { return work_steps * Simulation::step_sec; }
+    bool operator==(const Barricade&) const = default;
 };
 
 struct PowerGrid {
