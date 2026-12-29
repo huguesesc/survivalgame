@@ -57,3 +57,15 @@ The [import map](tools/graybox_viewer/index.html) pins `three@0.170.0` and its a
 ## Package 15 · Derived DataTable CSVs · 2026-12-25
 
 The [four CSVs](data/gemenos_pilot/ue_datatables/) use only the GEO-01 inputs above. Buildings join OSM-derived D-022 assignments to the existing IGN elevation and the outdoor material at the pivot. The other rows project the ecology anchors and their material. The [manifest](data/gemenos_pilot/manifest.json) records direct dependencies, both source IDs, row counts, bytes and hashes. The browser uses the existing Three.js pin. No new library, audio asset, source acquisition or distribution clearance.
+
+## Package 22 · BD TOPO and Overture building attributes · 2026-12-29
+
+[buildings_3d.json](data/gemenos_pilot/buildings_3d.json) derives from the GEO-01 OSM footprints and IGN RGE ALTI heightmap plus two new extracts cached outside Git in `/workspace/data-cache/gemenos_buildings/`:
+
+| Input | SHA-256 | Licence |
+|---|---|---|
+| `bdtopo_batiment_gemenos.geojson` (IGN BD TOPO V3 bâtiment, WFS, 2026-12-29) | `506dd74f6c0a350bcfebe7d3298eb916dd1d964c59915cb9028029c1b9225408` | Licence Ouverte Etalab 2.0 · "Source IGN, BD TOPO®" |
+| `overture_building_gemenos.geojson` (Overture 2026-12-16.0) | `0df6b1aa341b0da433c31cc136883d227715c251d0b19ee37f2b63d547bc28f6` | ODbL 1.0 |
+| `overture_building_part_gemenos.geojson` (Overture 2026-12-16.0, empty) | `f8b514580bfef4a12a62c2802a49ed36de1dc53c4c7b3706fa95f63da7638ce6` | ODbL 1.0 |
+
+The manifest records these input hashes under `buildings_3d_inputs` and adds both credits. Distribution review remains open.

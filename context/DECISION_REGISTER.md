@@ -28,6 +28,9 @@ Owner decisions summarized from the questionnaire on 2026-12-17. The original 22
 | D-022 | C | Reusable footprint-scaled building/interior templates with purposeful variation, acceptable repetition; Q007. | M1/M6/M7 |
 | D-023 | C/P | Practical initial survival-game fidelity, later substantially higher visual polish where feasible; avoid AAA-quality requirement for all world assets. Q209/218. | M1/M6/M7 |
 | D-024 | C | Detailed controller button/layout decisions later; preserve input abstraction and basic viability testing from early milestones. | M1/M2 |
+| D-025 | C | Switch between first and third person in initial versions; confirmed by Hugues and recorded on the UE stack (Packages 10/11). Listed here only to keep register numbering contiguous. | M1 |
+| D-026 | R | Package 22: use IGN BD TOPO® (Licence Ouverte 2.0) as the preferred building height, floor and roof-altitude source for Gémenos, with Overture Maps (ODbL) as secondary; keep OSM footprints as the D-022 join key. | M0/M1 |
+| D-027 | P | Package 22: roof types are inferred by heuristic where no source tags them (2,147 of 2,148 here); owner review of roof style mix for Provence (gabled/hipped clay tile) pending. | M1/M7 |
 
 ## Open / deferred design queue
 - **Now:** Q001–004 AOI exact polygon (pilot area accepted; full-world setting open); Q013–020 device origin and stealth interface; Q221 unified inventory presentation; Q029/031/036/040 menu interaction experiments (layout details deferred); Q062 interaction cancellation; Q097 weight feel; Q166 time cadence; Q215 tuning approach.

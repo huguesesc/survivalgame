@@ -15,6 +15,10 @@
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
 
+## Package 22 · 2026-12-29
+
+M0/M1 graybox buildings gain real heights and roof forms from IGN BD TOPO and Overture through [buildings_3d](../context/01-world/design.md#package-22--accurate-building-shapes-from-bd-topo-and-overture--2026-12-29). Shell extrusion is mock-tested only. UE 5.5 import, visual review and licensing clearance for distribution remain open. No gate closed.
+
 ## Package 19 · 2026-12-25
 
 [Linux CPU evidence](KPI_SCORECARD.md#package-19) adds a reproducible M2–M5 workload to M0 tooling. Across three 10,000-step runs with 32 active agents, integrated p99 was 4.980–8.964 µs. Each run restored 20/20 six-world snapshots in memory. Release and sanitizer builds passed 9/9 CTest each. The [CI workflow](../tools/ci/github-actions-ci.yml) awaits its first hosted run. M0 still needs Windows packaging, M3 needs a rendered scene and M6 needs a playable restart. No gate closed.

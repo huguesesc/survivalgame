@@ -1,5 +1,7 @@
 # Next three work packages
 
+**2026-12-29 · Package 22** — Review [buildings_3d](../data/gemenos_pilot/buildings_3d.json) roof heuristics (D-027, P) and decide whether the 260 buildings without a BD TOPO or Overture height should keep D-022 estimates. Next, run `import_building_shells` in UE 5.5 on the Lenovo beside the unified importer, and check eave placement on slopes. Optionally add a viewer layer colouring buildings by height source.
+
 **2026-12-25 · Package 19** — [Reproduce the CPU profile](../core/survival_core/README.md) and compare [three Linux runs](KPI_SCORECARD.md#package-19). Integrated p95 was 4.472–6.138 µs. Release and ASan + UBSan passed 9/9 CTest each, pytest 184/184, Node 12/12 and context lint passed. Check the first hosted CI run when available.
 
 **2026-12-25 · Package 15** — [Export and verify the tables](../tools/world_compiler/README.md) or [inspect the crossing](../tools/graybox_viewer/README.md) on loopback. [Evidence](KPI_SCORECARD.md) covers 155 pytest, 12 Node and 8 CTest passes, Chrome Walk/Chase and matching SHA-256 on all four CSVs and the manifest. UE 5.5 import, host sound events and packaged testing remain open.

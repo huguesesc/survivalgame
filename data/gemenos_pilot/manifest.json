@@ -55,6 +55,21 @@
       ],
       "sha256": "b4e67e1d807388f7a5dc0a4013194a4e0aefce58ca156e2c530368a6675a7c91"
     },
+    "buildings_3d.json": {
+      "bytes": 1823853,
+      "derived_from": [
+        "buildings.json",
+        "building_templates.json",
+        "surround_height.png"
+      ],
+      "inputs": [
+        "OSM",
+        "IGN-ALT",
+        "IGN-BDTOPO",
+        "OVERTURE"
+      ],
+      "sha256": "38272b784b58442ae7985f2aec310430144e619b62c6bb8d8c8ee5215eaf1254"
+    },
     "core_forest.png": {
       "bytes": 8221,
       "inputs": [
@@ -265,6 +280,58 @@
     },
     "windows": 4342
   },
+  "buildings_3d": {
+    "bdtopo_matched": 1890,
+    "count": 2148,
+    "eave_references": {
+      "bdtopo_low_ground": 1579,
+      "dem_low_ground": 141,
+      "raised_above_uphill_ground": 428
+    },
+    "floor_sources": {
+      "bdtopo_nombre_d_etages": 1014,
+      "d022_estimate": 1134
+    },
+    "height_sources": {
+      "bdtopo_hauteur": 1882,
+      "d022_estimate": 260,
+      "overture_height": 6
+    },
+    "overture_building_parts_in_aoi": 0,
+    "overture_matched": 2143,
+    "roof_rise_sources": {
+      "bdtopo_roof_altitudes": 1149,
+      "flat_roof": 399,
+      "heuristic": 600
+    },
+    "roof_type_sources": {
+      "heuristic": 2147,
+      "overture_roof_shape": 1
+    },
+    "roof_types": {
+      "flat": 399,
+      "gabled": 748,
+      "hipped": 733,
+      "skillion": 268
+    },
+    "schema": 1,
+    "status": "R",
+    "usage_known": 1057
+  },
+  "buildings_3d_inputs": {
+    "bdtopo_batiment_gemenos.geojson": {
+      "bytes": 3052317,
+      "sha256": "506dd74f6c0a350bcfebe7d3298eb916dd1d964c59915cb9028029c1b9225408"
+    },
+    "overture_building_gemenos.geojson": {
+      "bytes": 2766046,
+      "sha256": "0df6b1aa341b0da433c31cc136883d227715c251d0b19ee37f2b63d547bc28f6"
+    },
+    "overture_building_part_gemenos.geojson": {
+      "bytes": 81,
+      "sha256": "f8b514580bfef4a12a62c2802a49ed36de1dc53c4c7b3706fa95f63da7638ce6"
+    }
+  },
   "core_anchor_counts": {
     "buildings": 42,
     "landmarks": 12,
@@ -280,10 +347,20 @@
       "update": "2024 product update cutoff per IGN. Individual WMS tile vintage unknown.",
       "vertical": "metres, NGF-IGN69 expected for mainland France, not encoded in tile CRS"
     },
+    "IGN-BDTOPO": {
+      "attribution": "Source IGN, BD TOPO® (bâtiment), Licence Ouverte Etalab 2.0",
+      "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+      "source": "https://data.geopf.fr/wfs (BDTOPO_V3:batiment)"
+    },
     "OSM": {
       "attribution": "© OpenStreetMap contributors, Open Database License (ODbL) 1.0",
       "license": "https://opendatacommons.org/licenses/odbl/1-0/",
       "source": "https://www.openstreetmap.org/copyright"
+    },
+    "OVERTURE": {
+      "attribution": "Overture Maps Foundation, buildings theme, © OpenStreetMap contributors and Microsoft, ODbL 1.0",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "source": "https://overturemaps.org"
     }
   },
   "ecology_zones": {
