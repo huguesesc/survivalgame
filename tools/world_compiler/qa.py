@@ -49,7 +49,7 @@ def check_glb(path):
 
 
 def qa(out):
-    doc = json.loads((out / "manifest.json").read_text())
+    doc = json.loads((out / "manifest.json").read_text(encoding="utf-8"))
     require(doc["aoi"] == AOI, "Unexpected AOI")
     expected = set(doc["artifacts"]) | {"manifest.json"}
     require({p.name for p in out.iterdir()} == expected, "File set differs from manifest")

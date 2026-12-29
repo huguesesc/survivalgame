@@ -103,14 +103,15 @@ def write(layers, out):
         if name == "landmarks":
             geojson = [dict(type="Feature", properties=f,
                             geometry=dict(type="Point", coordinates=f["lonlat"])) for f in features]
-            (out / "landmarks.geojson").write_text(compact(dict(type="FeatureCollection", features=geojson))+"\n")
+            (out / "landmarks.geojson").write_text(
+                compact(dict(type="FeatureCollection", features=geojson))+"\n", encoding="utf-8", newline="\n")
         else:
-            (out / f"{name}.json").write_text(compact(features)+"\n")
+            (out / f"{name}.json").write_text(compact(features)+"\n", encoding="utf-8", newline="\n")
 
 
 def read(out):
-    layers = {key: json.loads((out / f"{key}.json").read_text())
+    layers = {key: json.loads((out / f"{key}.json").read_text(encoding="utf-8"))
               for key in ("buildings", "roads_trails", "waterways", "landuse")}
-    landmarks = json.loads((out / "landmarks.geojson").read_text())
+    landmarks = json.loads((out / "landmarks.geojson").read_text(encoding="utf-8"))
     layers["landmarks"] = [f["properties"] for f in landmarks["features"]]
     return layers

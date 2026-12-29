@@ -32,6 +32,10 @@ The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of
 
 Offline processing uses the tool versions in the manifest. The map uses Matplotlib's bundled DejaVu Sans for rendered labels. No third-party generator scripts used. License texts cached from [Etalab](https://raw.githubusercontent.com/etalab/licence-ouverte/master/LO.md) and [Open Data Commons](https://opendatacommons.org/licenses/odbl/1-0/) on 2026-12-18. Until the open items and release inventory are reconciled, keep the outputs for project review.
 
+## Package 10 · Headless scenario · 2026-12-25
+
+[headless_slice.cpp](core/survival_core/tools/headless_slice.cpp) embeds 11 feature positions and a 34-point road route derived from the GEO-01 batch above. Positions come from OSM (ODbL 1.0) and heights from IGN RGE ALTI (Etalab 2.0). The trace file repeats both credits. No new downloads.
+
 ## Package 4 · Graybox viewer · 2026-12-18
 
 The [import map](tools/graybox_viewer/index.html) pins `three@0.170.0` and its add-ons. The following SHA-256 values identify the response bodies observed in the Linux Chrome smoke test. Module paths are relative to `https://cdn.jsdelivr.net/npm/three@0.170.0/`. No library files are vendored. The viewer reuses the GEO-01 batch above.

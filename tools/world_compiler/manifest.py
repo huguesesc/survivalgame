@@ -33,7 +33,7 @@ CREDITS = {
 def sources(raw):
     records = {}
     for name, params in [*tiles(), ("osm.json", {"data": query()})]:
-        record = json.loads((raw / (name+".json")).read_text())
+        record = json.loads((raw / (name+".json")).read_text(encoding="utf-8"))
         urls = OVERPASS if name == "osm.json" else [IGN]
         if (record["params"] != params or record["url"].split("?")[0] not in urls
                 or record["bytes"] != (raw / name).stat().st_size
@@ -90,4 +90,4 @@ def write(out, records, layers, elevation):
                                gltf="east,elevation,-north (m)", ue="east,-north,elevation (cm after x100)"),
                **stats(layers))
     (out / "manifest.json").write_text(json.dumps(doc, indent=2, sort_keys=True, allow_nan=False,
-                                                  ensure_ascii=False)+"\n")
+                                                  ensure_ascii=False)+"\n", encoding="utf-8", newline="\n")

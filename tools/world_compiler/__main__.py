@@ -13,7 +13,7 @@ def compile_bundle(raw, out):
     from .qa import qa
 
     records = manifest.sources(raw)
-    osm = json.loads((raw / "osm.json").read_text())
+    osm = json.loads((raw / "osm.json").read_text(encoding="utf-8"))
     records["osm.json"]["timestamp_osm_base"] = osm["osm3s"]["timestamp_osm_base"]
     grid, overlap = terrain.mosaic(raw)
     layers = vectors.build(osm, grid)

@@ -27,13 +27,16 @@ public:
         z = (z ^ (z >> 27)) * 0x94d049bb133111ebULL;
         return z ^ (z >> 31);
     }
+    // Uniform in [0, 1).
+    constexpr double unit() { return static_cast<double>(next() >> 11) * 0x1p-53; }
+    constexpr std::uint64_t state() const { return state_; } // Resume by constructing from it.
 private:
     std::uint64_t state_;
 };
 
 enum class ErrorCode {
     Ok, InvalidArgument, NotFound, Conflict, Cycle, Capacity, InvalidStack,
-    InvalidSlot, Exhausted, InvalidSave, UnsupportedVersion
+    InvalidSlot, Exhausted, InvalidSave, UnsupportedVersion, IoError
 };
 
 struct [[nodiscard]] Result {

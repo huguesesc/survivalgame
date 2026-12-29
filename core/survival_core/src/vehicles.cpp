@@ -23,6 +23,10 @@ const Profile& profile(VehicleKind kind) {
 }
 } // namespace
 
+double vehicle_noise_db(VehicleKind kind, double speed) {
+    return profile(kind).rolling_db + profile(kind).db_per_mps * speed;
+}
+
 bool VehicleWorld::valid(EntityId id, const Vehicle& v) {
     return id && v.trunk && v.cab && v.trunk != v.cab &&
         v.kind >= VehicleKind::Bicycle && v.kind <= VehicleKind::CombustionUtility &&
@@ -95,8 +99,7 @@ Result VehicleWorld::drive_step(EntityId id, double speed, double heading, Simul
     v.position.x += std::cos(heading) * distance;
     v.position.y += std::sin(heading) * distance;
     if (v.position == it->second.position || !valid(id, v)) return {InvalidArgument};
-    const double db = p.rolling_db + p.db_per_mps * speed;
-    if (auto r = simulation.emit_sound({v.position, db, NoiseKind::Vehicle}); !r) return r;
+    if (auto r = simulation.emit_sound({v.position, vehicle_noise_db(v.kind, speed), NoiseKind::Vehicle}); !r) return r;
     it->second = v;
     return {};
 }

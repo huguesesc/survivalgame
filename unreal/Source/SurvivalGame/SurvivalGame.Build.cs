@@ -15,10 +15,13 @@ public class SurvivalGame : ModuleRules
         // See unreal/README.md for the CMake step. Never link the Linux archive.
         if (Target.Platform != UnrealTargetPlatform.Win64 || Target.bDebugBuildsActuallyUseDebugCRT)
         {
-            throw new BuildException("SurvivalGame requires a Win64 release-CRT survival_core build.");
+            throw new BuildException("SurvivalGame requires a Win64 release-CRT build of both core libraries.");
         }
         string Repo = Path.GetFullPath(Path.Combine(ModuleDirectory, "..", "..", ".."));
         PublicIncludePaths.Add(Path.Combine(Repo, "core", "survival_core", "include"));
-        PublicAdditionalLibraries.Add(Path.Combine(Repo, "build", "core-win64", "Release", "survival_core.lib"));
+        PrivateIncludePaths.Add(Path.Combine(Repo, "core", "survival_persistence", "include"));
+        string Libraries = Path.Combine(Repo, "build", "core-win64", "Release");
+        PublicAdditionalLibraries.Add(Path.Combine(Libraries, "survival_persistence.lib"));
+        PublicAdditionalLibraries.Add(Path.Combine(Libraries, "survival_core.lib"));
     }
 }
