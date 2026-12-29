@@ -1,5 +1,15 @@
 # Context change log
 
+## 2026-12-29 · Unified UE 5.5 integration branch (`integration/ue55-unified`)
+
+- Merged the two open PR stacks onto `integration/ue55-unified` without merging any open PRs into `main`:
+  - Opus simulation/combat/persistence/medical chain: PRs #3 (pkg-8), #4 (pkg-9), #6 (pkg-10), #10 (pkg-13), #13 (pkg-16), #14 (pkg-18), #15 (pkg-20).
+  - Astra UE 5.5 bridge & world-tooling chain: PRs #5 (pkg-12), #7 (pkg-11), #8 (pkg-14), #9 (pkg-15), #11 (pkg-19), #12 (pkg-17).
+- Preserved `"EngineAssociation": "5.5"` in `unreal/SurvivalGame.uproject` and all decision statuses (only D-025 1st/3rd-person toggle is newly `C`; no `R`/`P` decisions flipped).
+- Resolved cross-branch C++, test, and living-doc conflicts: combined `SliceSeed` fields (`tactics`, `medical`, `weather_seed`), wired pkg-20 ballistics/reload into pkg-17 audio presentation cues, attached `Bodycam` to `USurvivalSpringArm` alongside `USurvivalCombatComponent` in `ASurvivalCharacter`, and updated importer tests for the 21-artifact compiled bundle with DataTables and ecology markers.
+- Linux verification: Release CTest 26/26 passed, ASan+UBSan CTest 26/26 passed (0 sanitizer findings), pytest 250/250 passed, JS graybox viewer tests 12/12 passed, `tools/context_lint.py` passed.
+- Windows MSVC, UE 5.5 `SurvivalGameEditor` compile, and headless Gémenos Python importer on Lenovo (`LAPTOP-COVG0P3C`): **NOT RUN** (machine offline during this run).
+
 ## 2026-12-17 — Design baseline v0.1
 - Owner completed broad responses to the original 220-question interview. Topic ledgers Q001–Q220 capture each question and user direction (normalized, not a verbatim transcript). New ideas captured: regional real-data recreation, tracks/biomes, energy and contextual terminal, paper sketch journal, different vehicle storage zones and quiet transport, genuine night/dark interiors, difficulty modes and public/solo distinctions.
 - Decisions D-001–D-016 summarize user direction; D-017–D-020 are assistant recommendations only.
