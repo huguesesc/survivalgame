@@ -147,3 +147,7 @@ The [integration test](../../core/survival_core/tests/test_ue_coop_audio_bridge.
 - **Bound failure.** On history overflow, reconnect, restore or digest failure, discard speculative movement and request a filtered baseline. Snap across invalid geometry. Measure how much visual smoothing helps small corrections. Never smooth reach, inventory ownership or damage. Keep camera comfort and perspective local (D-003, D-025). Public chase-view fairness stays open under Q226.
 - **Retain authority over irreversible actions.** Pending inventory gestures may show progress. Publish stock, treatment, crafting and combat results only after authority validation. Rebuild the same physical projection on conflict. Do not replay sound effects on correction or expose combat confirmations (D-008, D-021).
 - **M8 evidence.** Test 2 then 4 clients for 30 minutes, 100 contested transfers, disconnects, duplicate packets and restart. At 50/100/150 ms with controlled loss record corrections, retries, queue size, traffic and tick cost. Compare against the unpredicted run. K16 and K17 remain open.
+
+## Package 14 · Public camera fairness
+
+Q222 (O) — Which perspective rules should apply in public PvP? [Initial solo switching](../05-movement/design.md) stands. The viewer's chase camera tests terrain clearance only. Compare unrestricted chase, eye-based visibility and a first-person public profile in the [engineering analysis](../OPEN_QUESTIONS_ANALYSIS.md). No public rule or co-op restriction has been chosen.

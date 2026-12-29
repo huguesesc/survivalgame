@@ -256,3 +256,7 @@ Without these details nothing changes. A miss, a skip and a hit all give the sam
 ### Open question
 
 - **Q236 (O)** — How should wearing armor feel? Today a piece takes one rig slot, goes on instantly and cannot be repaired. Alternatives are a time cost, a fixed slot per body part, and repair with cloth, tape or spare plates.
+
+## Package 14 · Material boundaries
+
+Q075–078 · [Combat materials](../../core/survival_core/include/survival_core/combat.hpp) describe wood, stone, concrete, sheet metal and glass on a component. The [outdoor grid](../01-world/design.md) describes foot contact. A gravel cell under a window says nothing about the window's resistance. For M4 bind a reviewed component to the D-022 site and opening, then check its damaged state after reload. Sharing damage with an added barricade remains provisional.

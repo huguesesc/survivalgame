@@ -213,3 +213,7 @@ The test plays five one-hour scenarios and one 24-hour scenario twice each, with
 **Slots matter.** The first armored run failed because vest, helmet and medicines filled the rig, so a craft had nowhere to put boiled water. The script now carries the medicines in the pack. A player will meet the same limit (Q236).
 
 The options are set in code. The command line tools always play the default.
+
+## Package 14 · Static exposure and time
+
+[Water and ridge tags](../10-survival/design.md) supply possible inputs for a future weather response. No elapsed time, depleted stock or season is stored in the layer. The [core](../../core/survival_core/src/simulation.cpp) models Storm where the [viewer](../../tools/graybox_viewer/README.md) offers Mistral Wind. Compare the shared presets before mapping their effects. [Q166 trials](../OPEN_QUESTIONS_ANALYSIS.md) keep the running solo clock separate from replay time and leave Q167/Q174 open or deferred.

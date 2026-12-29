@@ -3,6 +3,7 @@
 #include "shelter.hpp"
 
 namespace survival_core {
+namespace bench { struct StepProfiler; }
 
 enum class NeedBand { Comfortable, Elevated, Critical };
 enum class ThermalBand { Cold, Normal, Hot };
@@ -36,6 +37,7 @@ public:
 private:
     friend struct PhysiologySave;
     friend struct Session;
+    friend struct bench::StepProfiler; // Time the private step without exposing a second gameplay clock.
     void tick(const Simulation& simulation, const ShelterSite* shelter, bool sleeping);
     InventoryWorld& inventory_;
     Vitals vitals_;

@@ -80,7 +80,7 @@ def test_determinism(raw, builds):
     assert hashes[0] == hashes[1]
     if raw == RAW:
         assert hashes[0] == {p.relative_to(OUTPUT): fetch.digest(p) for p in OUTPUT.rglob("*") if p.is_file()}
-    assert len(hashes[0]) == 16 and Path("manifest.json") in hashes[0]
+    assert len(hashes[0]) == 22 and {Path("ecology_zones.json"), Path("manifest.json")} <= hashes[0].keys()
 
 
 def test_compiled_bundle_to_editor_plan(builds):
@@ -92,7 +92,6 @@ def test_compiled_bundle_to_editor_plan(builds):
     for spec, building in zip(plan["buildings"], layers["buildings"]):
         assert f"id={building['id']}" in spec["tags"]
         assert spec["location"][:2] == pytest.approx([100*building["obb_xy"][0], -100*building["obb_xy"][1]])
-
 
 def test_cache_integrity(raw, tmp_path):
     manifest.sources(raw)

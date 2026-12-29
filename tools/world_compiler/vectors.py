@@ -7,7 +7,7 @@ from shapely.geometry import LineString, Point, Polygon, box, mapping
 
 from . import CENTER, compact
 from .fetch import validate_osm
-from .templates import assign
+from .templates import SCHEMA, assign, classify
 from .terrain import sample
 
 TO_GRID = Transformer.from_crs(4326, 2154, always_xy=True)
@@ -96,6 +96,11 @@ def build(data, grid):
             if kind:
                 layers["landuse"].append(dict(feature, kind=kind))
     return layers
+
+
+def template_layer(buildings):
+    """Do not reorder the input. GLB triangle picking depends on its order."""
+    return dict(schema=SCHEMA, buildings=[classify(b) for b in sorted(buildings, key=lambda b: b["id"])])
 
 
 def write(layers, out):

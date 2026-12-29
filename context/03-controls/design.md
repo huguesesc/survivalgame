@@ -100,3 +100,7 @@ The trial keys are **P** and **hold A** (R). A was chosen because it was the lea
 
 - Whether hold A feels slow, and whether tap and hold on A behave as intended in UE 5.5.
 - Searching, crafting and repairing need bindings or a menu. None are proposed yet (Q031, Q032).
+
+## Package 14 · Cancellation and input parity
+
+The [UE character scaffold](../../unreal/Source/SurvivalGame/Private/SurvivalCharacterBase.cpp) maps both Enhanced Input sets to common actions. Completed and cancelled buttons both send a release. This alone cannot decide whether an interaction took effect. The [Q062 trial](../OPEN_QUESTIONS_ANALYSIS.md) should compare a held key with stick retreat just inside and outside the dead zone. Keep the same authority check for either input.

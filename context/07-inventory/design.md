@@ -75,3 +75,7 @@ Placed actors use a permanent `StableId` of 1000 or more. Their containers are `
 ## Package 16 · Weapons as containers · 2026-12-25
 
 A weapon's container now holds its rounds and up to four attachments. `weapon_permits` is one extra check inside `player_may`, so solo and co-op share it: attachments may go in when their slot is free, rounds may only come out. The older limit of twelve rounds by weight is replaced by the weapon's own capacity. Reloading moves rounds in one command and no longer needs a free slot. Details are in [combat](../06-combat/design.md).
+
+## Package 14 · From candidates to inventory
+
+Q083–090/Q097 · The [3,004 indoor loot anchors](../15-technical/animation-and-geodata.md) are separate from the [20 water nodes and three forage pockets](../10-survival/design.md). None creates an item on load. **R** Compare the same return trip with supplies in a nested pack and in vehicle cargo. Check the root load after each transfer before judging [weight feel](../OPEN_QUESTIONS_ANALYSIS.md). Q086 remains deferred.
