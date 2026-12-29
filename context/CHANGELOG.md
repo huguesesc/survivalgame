@@ -97,3 +97,10 @@ Template for each subsequent decision update:
 - Q209 / D-002 / D-016 · The earlier 1,000-tick simulation sample now has a separate [six-world CPU profile](15-technical/design.md). Three Linux Release runs measured integrated p95 of 4.472–6.138 µs with 32 agents. Each matched the same checksum, with zero nonfinite values and 20/20 byte-identical in-memory restores. The grid is a benchmark fixture.
 - Added [Ubuntu CI](../tools/ci/github-actions-ci.yml) and [context lint](../tools/context_lint.py). [K20 local evidence](../roadmap/KPI_SCORECARD.md#package-19) covers 9/9 CTest in Release and sanitizer Debug, 184/184 pytest, 12/12 Node and a clean lint pass. The workflow has yet to run on GitHub.
 - No decision or question status changed. The register retains its four paired C/P entries, D-013 remains P and D-017/D-019/D-020 remain R. No Package 19 MSVC, UE Editor, packaged Lenovo GPU or gameplay evidence. M0 remains open.
+
+## 2026-12-29 — Package 22 · Gémenos building shapes from BD TOPO and Overture
+
+- Hugues asked whether Spawn's earth (modded) could contribute. It is a closed engine and cannot be reused, but its approach (real footprints, heights, roof tags, terrain snapping) is reproduced from open data in the [world design note](01-world/design.md#package-22--accurate-building-shapes-from-bd-topo-and-overture--2026-12-29).
+- Added `buildings_3d.json` for all 2,148 OSM building components: 1,882 heights from BD TOPO, 6 from Overture, 260 still D-022 estimates; 1 roof type tagged, 2,147 heuristic; 1,149 roof rises from BD TOPO roof altitudes. Overture has no building parts in the AOI.
+- Added shell extrusion and a GeometryScript Editor entry point, tested with a mock `unreal` module only. UE 5.5 Editor and Windows builds NOT RUN.
+- Logged D-026 (R) and D-027 (P). No existing decision or question status changed. `EngineAssociation` stays 5.5.

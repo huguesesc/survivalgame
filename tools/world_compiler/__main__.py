@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from . import OUTPUT, RAW
+from . import OUTPUT, RAW, ROOT
 from .fetch import fetch
 
 
@@ -61,8 +61,10 @@ def enrich_ecology(bundle):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["fetch", "compile", "classify-buildings", "build-ecology",
-                                            "export-ue-datatables", "qa"])
+                                            "export-ue-datatables", "build-buildings-3d", "qa"])
     parser.add_argument("--raw", type=Path, default=RAW)
+    parser.add_argument("--sources", type=Path, default=ROOT / "data" / "cache" / "gemenos_buildings",
+                        help="Directory with cached BD TOPO / Overture extracts (build-buildings-3d)")
     parser.add_argument("--out", "--bundle", type=Path, default=OUTPUT)
     args = parser.parse_args()
     if args.command == "fetch":
@@ -73,6 +75,9 @@ def main():
         print(classify_buildings(args.out))
     elif args.command == "build-ecology":
         print(enrich_ecology(args.out))
+    elif args.command == "build-buildings-3d":
+        from .buildings_3d import write_buildings_3d
+        print(write_buildings_3d(args.out, args.sources)["stats"])
     elif args.command == "export-ue-datatables":
         from .ue_bridge import export_ue_datatables
         print(export_ue_datatables(args.out))

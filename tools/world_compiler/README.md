@@ -111,3 +111,14 @@ The command stages a local copy, verifies the schema, AOI, transforms, artifact 
 All tables start with `Name,SourceId,XCm,YCm,Surface`, UTF-8 with LF endings, sorted by original ID. Use **Name** as the import key. Each table prefixes its keys and checks case-insensitive uniqueness. Keep **SourceId** intact for joins and persistence. **Surface** is the outdoor material at the anchor. X is grid east × 100 and Y is negative grid north × 100. Only buildings carry an elevation. Other points need a terrain query in the trial cell.
 
 For the editor trial, match each remaining header to a row-struct property. Use strings for IDs, categories and pipe-separated ID lists, booleans for `Vehicle`, `GeneratorVentOk` and `WaterCatchmentOk`, integers for counts and floors, and floating point for coordinates, angle, dimensions, area, score and power. A road cut has an empty waterway and a crossing has zero branches. Building rows carry opening and loot counts. Retrieve full offsets via the [placement contract](../../context/15-technical/animation-and-geodata.md). Preserve both IGN and OSM credits. [Offline tests](tests/test_ue_bridge.py) cover the CSV contract. Import and reimport in the UE 5.5 trial remain pending.
+
+## Package 22 · buildings_3d from BD TOPO and Overture
+
+Cache the BD TOPO WFS extract and the Overture buildings / building_part extracts outside Git, then run:
+
+```bash
+PYTHONPATH=tools python -m world_compiler build-buildings-3d --sources /workspace/data-cache/gemenos_buildings
+PYTHONPATH=tools python -m world_compiler qa
+```
+
+The command writes `buildings_3d.json` and registers it, its input hashes and the IGN BD TOPO and Overture credits in `manifest.json`. A full `compile` rewrites the manifest, so rerun `build-buildings-3d` afterwards. See the [design note](../../context/01-world/design.md#package-22--accurate-building-shapes-from-bd-topo-and-overture--2026-12-29). Shell extrusion lives in [tools/ue_importer/building_shells.py](../ue_importer/building_shells.py).
