@@ -86,9 +86,34 @@ class MockUnreal:
     EditorActorSubsystem, SubobjectDataSubsystem = object(), object()
     AddNewSubobjectParams = SimpleNamespace
 
+    class _DataTable:
+        def __init__(self, path, struct):
+            self.path, self.struct, self.text, self.tags = path, struct, "", {}
+
+    class _DataTableFactory:
+        def set_editor_property(self, key, value):
+            setattr(self, key, value)
+
+    DataTable, DataTableFactory = _DataTable, _DataTableFactory
+
     def __init__(self, fail_on_spawn=None):
         self.level, self.logs, self.spawn_calls, self.fail_on_spawn = [], [], 0, fail_on_spawn
-        self.EditorAssetLibrary = SimpleNamespace(load_asset=lambda path: f"mesh:{path}")
+        self._dt_assets = {}
+        self.AssetToolsHelpers = SimpleNamespace(get_asset_tools=lambda: self)
+        self.DataTableFunctionLibrary = SimpleNamespace(
+            fill_data_table_from_csv_string=self._dt_fill,
+            get_data_table_row_names=self._dt_names,
+            export_data_table_to_csv_string=lambda t: t.text,
+            get_data_table_row_struct=lambda t: t.struct,
+        )
+        self.EditorAssetLibrary = SimpleNamespace(
+            does_asset_exist=self._dt_assets.__contains__,
+            load_asset=lambda path: self._dt_assets[path] if path in self._dt_assets else f"mesh:{path}",
+            save_loaded_asset=lambda t, only_dirty=False: True,
+            delete_loaded_asset=lambda t: self._dt_assets.pop(t.path, None) is t,
+            set_metadata_tag=lambda t, k, v: t.tags.update({k: v}),
+            get_metadata_tag=lambda t, k: t.tags.get(k, ""),
+        )
         self.SubobjectDataBlueprintFunctionLibrary = SimpleNamespace(get_data=lambda h: h, get_object=lambda d: d)
         self._actors = SimpleNamespace(get_all_level_actors=lambda: list(self.level),
                                        spawn_actor_from_class=self._spawn, destroy_actor=self.level.remove)
@@ -115,6 +140,18 @@ class MockUnreal:
         comp = params.new_class()
         params.parent_handle.components.append(comp)
         return comp, ""
+
+    def load_object(self, outer, path): return path
+    def create_asset(self, name, folder, cls, factory):
+        path = f"{folder}/{name}"
+        self._dt_assets[path] = cls(path, factory.struct)
+        return self._dt_assets[path]
+    def _dt_fill(self, table, text, struct):
+        table.text = text
+        return True
+    def _dt_names(self, table):
+        import csv as _csv, io as _io
+        return [r["Name"] for r in _csv.DictReader(_io.StringIO(table.text))]
 
     def log(self, msg): self.logs.append(msg)
     def log_warning(self, msg): self.logs.append("WARN " + msg)
@@ -152,7 +189,7 @@ def surround():
 
 def test_manifest_validates_every_artifact():
     doc = gp.load_manifest(BUNDLE)
-    assert len(doc["artifacts"]) == 15 and doc["schema"] == 1
+    assert len(doc["artifacts"]) == 21 and doc["schema"] == 1
 
 
 @pytest.mark.parametrize("damage,message", [
@@ -259,9 +296,13 @@ def test_clip_polyline():
 
 def test_surround_import_counts(surround):
     ue, summary = surround
-    assert summary == dict(aoi="surround", spawned=2 + COUNTS["buildings"] + COUNTS["roads_trails"]
-                           + COUNTS["landmarks"], replaced=0, buildings=COUNTS["buildings"],
-                           roads=COUNTS["roads_trails"], landmarks=COUNTS["landmarks"])
+    assert summary["aoi"] == "surround" and summary["replaced"] == 0
+    assert summary["buildings"] == COUNTS["buildings"]
+    assert summary["roads"] == COUNTS["roads_trails"]
+    assert summary["landmarks"] == COUNTS["landmarks"]
+    assert summary["spawned"] == (2 + COUNTS["buildings"] + COUNTS["roads_trails"]
+                                  + COUNTS["landmarks"] + summary.get("ecology", 0))
+    assert summary["datatables"]["Buildings"] == COUNTS["buildings"]
     assert len(ue.level) == summary["spawned"]
     assert all(gp.TAG in a.props["tags"] and "aoi=surround" in a.props["tags"] for a in ue.level)
     assert [a.label for a in ue.by_role("marker")] == [gp.MARKER_LABEL]
@@ -282,12 +323,14 @@ def test_surround_buildings_obb_and_d022_metadata(surround):
         assert a.rotation.yaw == pytest.approx(-b["yaw_deg"]) and a.rotation.pitch == a.rotation.roll == 0
         x, y = b["obb_xy"]
         assert ue_close(a.location, (100*x, -100*y, 100*b["elevation_m"] + 50*b["height_m"]))
-        assert (a.tag("template_id"), a.tag("variation_id"), a.tag("floors")) == (
+        footprint_tpl = a.tag("footprint_template_id") or a.tag("template_id")
+        assert (footprint_tpl, a.tag("variation_id"), a.tag("floors")) == (
             b["template_id"], b["variation_id"], str(b["floors"]))
         assert float(a.tag("length_m")) == b["length_m"] and float(a.tag("width_m")) == b["width_m"]
     templates = {}
     for a in actors.values():
-        templates[a.tag("template_id")] = templates.get(a.tag("template_id"), 0) + 1
+        tpl = a.tag("footprint_template_id") or a.tag("template_id")
+        templates[tpl] = templates.get(tpl, 0) + 1
     assert templates == MANIFEST["template_counts"]
 
 

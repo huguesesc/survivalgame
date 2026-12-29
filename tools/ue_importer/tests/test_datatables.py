@@ -102,10 +102,18 @@ def extended(bundle):
         "WaterNodes": ["W", "w", 500, -600, "stream_bank", "spring", "way/3", "moderate", "low"],
         "Chokepoints": ["C", "c", 120000, -2000, "asphalt", "road_cut", True, "a|b", "", 2],
     }
-    (bundle / "ue_datatables").mkdir()
+    (bundle / "ue_datatables").mkdir(exist_ok=True)
     for kind, row in data.items():
         with (bundle / dt.PATHS[kind]).open("w", encoding="utf-8-sig", newline="") as f:
             csv.writer(f).writerows([dt.COLUMNS[kind], row])
+    if (bundle / "ecology_zones.json").exists():
+        (bundle / "ecology_zones.json").unlink()
+    manifest = json.loads((bundle / "manifest.json").read_text(encoding="utf-8"))
+    for rel in ["building_templates.json", "ecology.json", "ecology_zones.json", *dt.PATHS.values()]:
+        manifest["artifacts"].pop(rel, None)
+    for key in ["building_templates", "ecology", "ecology_zones", "ue_datatables"]:
+        manifest.pop(key, None)
+    (bundle / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
     return bundle
 
 

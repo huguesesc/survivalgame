@@ -130,6 +130,8 @@ void presentation(InputDevice device) {
                 CHECK(slice->button(device, Action::Reload, true));
                 CHECK(slice->button(device, Action::Reload, false));
                 CHECK(slice->take_audio().at(0).kind == AudioEventKind::Reload);
+                for (int i = 0; i < 60; ++i) CHECK(slice->advance(.1).result);
+                (void)slice->take_audio();
             }
             CHECK(slice->button(device, Action::PrimaryAction, true));
             CHECK(slice->button(device, Action::PrimaryAction, false));

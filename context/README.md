@@ -54,7 +54,7 @@ This cross-check covers all 19 topic files above. Dated experiments describe the
 | 12 · Simulation | [Clock and weather](../core/survival_core/include/survival_core/simulation.hpp) use 50 ms steps. | Core Storm and viewer Mistral differ. Seasonal risk tags do not schedule seasons. |
 | 13 · Solo | [Replay](../tools/graybox_viewer/replay.js) reads a recorded trace. [Disk adapter](../core/survival_persistence/include/survival_persistence/atomic_save.hpp) saves a six-world session separately. | The sample is read-only. No hour exporter in this checkout or packaged restart evidence. |
 | 14 · Multiplayer | [Inventory invariants](../core/survival_core/tests/test_inventory_invariants.cpp) cover conflicting local requests. | No replication or public camera rule. Q222 is open. |
-| 15 · Design, research and animation/geodata | [UE 5.5 trial bridge](../unreal/Source/SurvivalGame/Private/SurvivalCoreSubsystem.cpp) captures inventory, simulation, combat and fleet. | Shelter, physiology and the separate disk adapter still need integration. No UE importer, engine commitment or plugin adoption follows from research. |
+| 15 · Design, research and animation/geodata | [UE 5.5 trial bridge](../unreal/Source/SurvivalGame/Private/SurvivalSimulationSubsystem.cpp) captures inventory, simulation, combat and fleet. | Shelter, physiology and the separate disk adapter still need integration. No UE importer, engine commitment or plugin adoption follows from research. |
 
 ## Update protocol
 1. Add owner input to the matching question(s); create a new ID only for new questions.
