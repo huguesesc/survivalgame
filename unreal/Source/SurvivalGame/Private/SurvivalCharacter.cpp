@@ -1,6 +1,7 @@
 #include "SurvivalCharacter.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/HitResult.h"
 #include "Engine/StaticMesh.h"
@@ -10,6 +11,7 @@
 #include "SurvivalCombatComponent.h"
 #include "SurvivalInteractable.h"
 #include "SurvivalSimulationSubsystem.h"
+#include "SurvivalSpringArm.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace sc = survival_core;
@@ -25,8 +27,10 @@ constexpr double BodyVisibleCm = 80;
 ASurvivalCharacter::ASurvivalCharacter()
 {
     PrimaryActorTick.bCanEverTick = true;
+    CameraArm = CreateDefaultSubobject<USurvivalSpringArm>(TEXT("CameraArm"));
+    CameraArm->SetupAttachment(GetCapsuleComponent());
     Bodycam = CreateDefaultSubobject<USurvivalBodycamComponent>(TEXT("Bodycam"));
-    Bodycam->SetupAttachment(GetCapsuleComponent());
+    Bodycam->SetupAttachment(CameraArm, USpringArmComponent::SocketName);
     Combat = CreateDefaultSubobject<USurvivalCombatComponent>(TEXT("Combat"));
     static ConstructorHelpers::FObjectFinder<UStaticMesh> Cylinder(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
     Body = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Body"));
@@ -76,7 +80,19 @@ void ASurvivalCharacter::Tick(float DeltaSeconds)
     {
         // Report the stance the engine achieved. A low ceiling can refuse to uncrouch.
         const double Speed = FMath::Min(GetVelocity().Size2D() / SurvivalUnits::CmPerMetre, 100.0);
-        sc::PlayerSample Sample{SurvivalUnits::ToCore(GetActorLocation()), Speed, bIsCrouched};
+        sc::Surface Surface = sc::Surface::Asphalt;
+        const FHitResult& Floor = GetCharacterMovement()->CurrentFloor.HitResult;
+        if (const AActor* Ground = Floor.GetActor())
+        {
+            for (const FName& Tag : Ground->Tags)
+            {
+                FString Text = Tag.ToString().ToLower();
+                if (!Text.RemoveFromStart(TEXT("surface="))) continue;
+                Surface = sc::pilot_surface(TCHAR_TO_UTF8(*Text));
+                break;
+            }
+        }
+        sc::PlayerSample Sample{SurvivalUnits::ToCore(GetActorLocation()), Speed, bIsCrouched, Surface};
         // Rounds follow the aim, not the camera, so both views suppress alike (D-025).
         const FVector Aim = AimDirection(Bodycam->GetEyeLocation());
         Sample.aim_heading = FMath::Atan2(Aim.Y, Aim.X);
@@ -87,8 +103,8 @@ void ASurvivalCharacter::Tick(float DeltaSeconds)
         GetCharacterMovement()->MaxWalkSpeed = Limit;
         GetCharacterMovement()->MaxWalkSpeedCrouched = Limit;
     }
-    ObserveTargets(*Slice);
     AdvanceCamera(*Slice, DeltaSeconds);
+    ObserveTargets(*Slice);
 }
 
 void ASurvivalCharacter::SyncSeat(sc::SliceCoordinator& Slice)
@@ -123,6 +139,7 @@ void ASurvivalCharacter::LeaveSeat(const FVector& Feet)
 
 void ASurvivalCharacter::HandleSessionRestored()
 {
+    if (!IsLocallyControlled()) return;
     auto* Slice = Host()->Slice();
     LeaveSeat(Host()->GroundAt(Slice->session().simulation.actor()->position, GetActorLocation().Z));
 }

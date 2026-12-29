@@ -66,3 +66,9 @@ Use invented people and events. Do not present real homes or their interiors as 
 ### Open question
 
 - **Q233 (O)** — What should wear do to a building, and can the player repair it? It is only recorded today. It could weaken boards, let rain in or feed gradual overgrowth (Q010, Q176).
+
+## Package 17 · pilot import evidence · 2026-12-25
+
+Q001–007 and D-010/D-018/D-022 retain their status. The [UE importer](../../tools/ue_importer/README.md) preserves footprint scale, source ID and seeded variation when assigning the new reusable gameplay template. Real-world labels and polygons do not describe private interiors. Shelter, water and road markers are planning aids. No marker grants ownership, potable water or a passable route.
+
+The read-only Package 15 bundle produced 2,148 building placeholders, 57 shelter clusters, 20 water points and 55 chokepoints in the surround mock. The core retained 42 buildings and 1, 16 and 25 markers respectively. The DataTables cover the surround in either case. The checked-in legacy pilot still works without the optional layers. Raw-source replay, independent control points, actual terrain import and distribution review remain separate gates. See [technical details](../15-technical/design.md) and [evidence](../../roadmap/KPI_SCORECARD.md).

@@ -7,6 +7,7 @@
 class UStaticMeshComponent;
 class USurvivalBodycamComponent;
 class USurvivalCombatComponent;
+class USurvivalSpringArm;
 class USurvivalSimulationSubsystem;
 namespace survival_core { class SliceCoordinator; }
 
@@ -32,6 +33,9 @@ public:
 protected:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
+
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Camera")
+    TObjectPtr<USurvivalSpringArm> CameraArm;
 
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Camera")
     TObjectPtr<USurvivalBodycamComponent> Bodycam;

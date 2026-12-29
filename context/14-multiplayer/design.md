@@ -110,3 +110,40 @@ The replica matched the authority byte for byte after every applied frame. A ses
 5. Test on two machines with latency and loss before giving K16 or K17 a result.
 
 The limit of four players matches the K16 test size. It is not a product decision. Q195, Q197, Q203–207 and Q226 stay as they were.
+
+## Package 17 · UE 5.5 authority and guest views · 2026-12-25
+
+Q192–194 and Q200 retain their status. [CoopBridge and GuestReplica](../../core/survival_core/src/ue_bridge.cpp) run in the Linux tests. The [UE world adapter](../../unreal/Source/SurvivalGame/Private/SurvivalSimulationSubsystem.cpp) is uncompiled. All limits, slots and delivery choices below are experiments. There is still no transport, matchmaking, account binding or playable second pawn.
+
+### Authority boundary and lifetime (D-002)
+
+| Owner | Reads | Writes |
+|---|---|---|
+| Local controller and character | Input focus, comfort settings, floor hit and traces | Semantic actions and collision-resolved samples for the local survivor |
+| Host world subsystem | Placed actors, persistence hooks, future authenticated connection context | One coordinator on the game thread. Standalone uses `slice.json`, the server experiment uses `coop-trial.json` |
+| Coordinator and bridge | Live session, trusted guest assignment, encoded requests | Validated changes via `ReplicationAuthority`, transient delivery state for each guest |
+| Client world subsystem | Filtered deltas addressed to its viewer | A `GuestReplica` and an acknowledgement digest. No authority, disk slot or session restore |
+| HUD and audio consumers | Prompt, physical inventory, telemetry, cue descriptors | Presentation only. No access to the command ledger or director events |
+
+On begin play the host reserves player 1 and rig 1. UE server seeds add empty trial rigs 10–12. A future connection owner calls `JoinGuest` with a trusted player ID, assigned rig and spawn in UE cm. The adapter converts the planar position to metres once. A packet cannot select another rig. `ReceiveGuestCommand` checks the connected ID and matches it to the decoded envelope **before** submitting to the Package 13 sequence, time, movement and inventory rules. Malformed and impersonated packets never consume another player's sequence. A transport still needs authentication, byte and rate budgets before decoding, and session-specific connection identities.
+
+The host movement sample, generator reserve and shelter range checks run as in solo. Each successful 50 ms step enters `ReplicationAuthority::tick` once. That function calls `Session::tick`, advances protocol time and replenishes movement and command budgets. Neither frames sent nor packets received buy simulation time. Five steps remain the hitch cap. Local and guest inventory commands contend on the same revision.
+
+`LeaveGuest` drops that channel's snapshots immediately. A rejoin in the same session retains the authority's sequence and pose and starts with an empty delta base. A successful load rebinds the bridge, clears pending sounds and removes all guest channels. Guests need a new connection identity before rejoining. Schema 2 does not persist protocol history or guest poses. Solo conversion, rig assignment across restarts and server save ownership remain M8 work.
+
+### Frame delivery and privacy
+
+1. `BuildGuestSnapshot` calls the per-player allow-list. The 250 m grid covers the viewer cell and eight neighbours, then tests actual distance. Tracks stop at 60 m. Containers use reach and ownership checks even inside the grid. The camera never moves the interest centre.
+2. The first packet encodes the filtered view against an empty state. Keep one acknowledged base and at most one pending target for each connected viewer. Retry the same target until acknowledged. A slowly responding guest therefore sees older state without stalling simulation.
+3. `ApplyGuestSnapshot` tries a candidate replica, checks the base, target digest, tick and viewer record and only then publishes it. A duplicate of the last packet returns the same digest after a lost acknowledgement. On failure keep the previous view. Request a reset on both ends for a new filtered baseline.
+4. `AcknowledgeGuest` advances only that viewer's pending frame on an exact digest match. A digest detects accidental divergence. Transport authentication remains a separate gate. No unfiltered migration frame belongs on this route.
+
+The [integration test](../../core/survival_core/tests/test_ue_coop_audio_bridge.cpp) moves a peer from 250.00 to 250.01 m and checks record removal. It also injects the wrong viewer, a truncated frame, a lost acknowledgement and a stale packet. A guest can split its own bandages and cannot take the host's. All of this runs inside one process. There is no new bandwidth or latency measurement.
+
+### Prediction and reconciliation roadmap (R)
+
+- **First measure authoritative play.** Capture sequence, accepted tick, verdict, applied digest and correction distance with prediction disabled. Give every player a simulated body and resolve geometry on the host before testing prediction. Infected still track only the session actor.
+- **Predict local movement only.** Keep a bounded input history keyed by sequence and fixed step. Restore the last confirmed pose, discard resolved inputs using the viewer's next sequence, then replay unresolved moves against the shared movement rules. Reconcile a consumed rejection even if the player did not move. A gap, rate limit or stale tick keeps its sequence under the current protocol. Interpolate remote poses separately.
+- **Bound failure.** On history overflow, reconnect, restore or digest failure, discard speculative movement and request a filtered baseline. Snap across invalid geometry. Measure how much visual smoothing helps small corrections. Never smooth reach, inventory ownership or damage. Keep camera comfort and perspective local (D-003, D-025). Public chase-view fairness stays open under Q226.
+- **Retain authority over irreversible actions.** Pending inventory gestures may show progress. Publish stock, treatment, crafting and combat results only after authority validation. Rebuild the same physical projection on conflict. Do not replay sound effects on correction or expose combat confirmations (D-008, D-021).
+- **M8 evidence.** Test 2 then 4 clients for 30 minutes, 100 contested transfers, disconnects, duplicate packets and restart. At 50/100/150 ms with controlled loss record corrections, retries, queue size, traffic and tick cost. Compare against the unpredicted run. K16 and K17 remain open.

@@ -106,3 +106,11 @@ Still missing for a full trial: an inventory and prompt widget (bind `OnChanged`
 | `Suppression()` | Low-pass cutoff and vignette while under fire. Tremor already reaches the bodycam |
 
 None of them says whether a shot landed. Do not add that (D-008). The character also reports its aim heading, so rounds that pass a hostile suppress it. Hostiles, cover and walls come from `SliceSeed::tactics`, which the subsystem does not fill yet.
+
+## Package 17 · integration checks still to run on Lenovo
+
+Follow the [import instructions](../tools/ue_importer/README.md) after building the Editor. Use a new level for the pilot. Keep DataTable assets and test maps local. Verify the four row structs, signed coordinates, pipe lists, empty road-cut waterway, flags and template metadata after reloading the Editor. Check core versus surround marker counts and the manual heightmap step before judging alignment.
+
+For the movement smoke test, add actor tags `surface=interior_wood` and `surface=gravel_trail` to two floor actors. Observe the subsystem's `OnSoundReady` cue keys and gains. No audio assets are included. Repeat the camera and inventory tests above in both views, including the spring-arm sweep against a wall and vehicle. These checks remain open.
+
+The [co-op methods](Source/SurvivalGame/Public/SurvivalSimulationSubsystem.h) are C++ integration points for a future authenticated transport. A client world owns a filtered replica only. A server trial has a separate save slot. No RPC, simulated guest body or migration from solo is supplied. Do not treat multi-window PIE as evidence of co-op play.
