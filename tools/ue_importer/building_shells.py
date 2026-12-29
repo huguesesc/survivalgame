@@ -1,0 +1,216 @@
+"""Extrude buildings_3d rows into closed roofed shells (Package 22).
+
+Output coordinates are local metres (east, north, elevation) unless ``ue=True``,
+which converts to UE5 centimetres (east, -north, elevation) x 100.
+The shells are graybox exteriors: no interiors, no collision setup, no materials.
+"""
+import json
+import math
+from collections import Counter
+from pathlib import Path
+
+import shapely
+from shapely.geometry import Polygon
+from shapely.geometry.polygon import orient
+
+FILE = "buildings_3d.json"
+
+
+def load_buildings_3d(bundle):
+    doc = json.loads((Path(bundle) / FILE).read_bytes())
+    if doc.get("schema") != 1 or not isinstance(doc.get("buildings"), list):
+        raise ValueError("Unsupported buildings_3d schema")
+    return doc
+
+
+def _polygon(rings):
+    poly = Polygon(rings[0], rings[1:])
+    if not poly.is_valid:
+        poly = shapely.make_valid(poly)
+        if poly.geom_type != "Polygon":
+            poly = max(poly.geoms, key=lambda g: g.area)
+    return orient(poly, sign=1.0)
+
+
+def _frame(poly, yaw_deg):
+    cx, cy = poly.minimum_rotated_rectangle.centroid.coords[0]
+    a = math.radians(yaw_deg)
+    return cx, cy, (math.cos(a), math.sin(a)), (-math.sin(a), math.cos(a))
+
+
+def roof_height(row, x, y, frame, half_length, half_width):
+    """Roof surface elevation at (x, y) for the row's roof type."""
+    eave, ridge = row["eave_z_m"], row["ridge_z_m"]
+    rise = ridge - eave
+    if row["roof_type"] == "flat" or rise <= 0:
+        return eave
+    cx, cy, (ux, uy), (vx, vy) = frame
+    u = (x - cx) * ux + (y - cy) * uy
+    v = (x - cx) * vx + (y - cy) * vy
+    across = min(1.0, abs(v) / half_width) if half_width > 0 else 0.0
+    along = min(1.0, abs(u) / half_length) if half_length > 0 else 0.0
+    kind = row["roof_type"]
+    if kind == "skillion":
+        t = (v / half_width + 1) / 2 if half_width > 0 else 0.0
+        return eave + rise * min(1.0, max(0.0, t))
+    if kind == "gabled":
+        return ridge - rise * across
+    if kind == "pyramidal":
+        return ridge - rise * max(across, along)
+    # hipped and any unknown pitched type: hips at both ends, ridge shortened by half_width.
+    hip_start = max(0.0, half_length - half_width)
+    end = 0.0 if half_length <= hip_start else min(1.0, max(0.0, (abs(u) - hip_start) / max(half_width, 1e-9)))
+    return ridge - rise * max(across, end)
+
+
+def roof_break_lines(row, poly, frame, half_length, half_width):
+    """Ridge / hip / pyramid edges in plan, extended past the footprint."""
+    if row["roof_type"] in {"flat", "skillion"} or row["ridge_z_m"] <= row["eave_z_m"]:
+        return []
+    cx, cy, (ux, uy), (vx, vy) = frame
+    span = 4 * (half_length + half_width) + 10
+
+    def pt(u, v):
+        return (cx + u * ux + v * vx, cy + u * uy + v * vy)
+
+    kind = row["roof_type"]
+    if kind == "gabled":
+        segments = [((-span, 0), (span, 0))]
+    elif kind == "pyramidal":
+        segments = [((0, 0), (sx * span, sy * span)) for sx in (-1, 1) for sy in (-1, 1)]
+    else:  # hipped
+        end = max(0.0, half_length - half_width)
+        segments = [((-end, 0), (end, 0))]
+        for su in (-1, 1):
+            for sv in (-1, 1):
+                segments.append(((su * end, 0), (su * (end + span), sv * span)))
+    return [shapely.LineString([pt(*a), pt(*b)]) for a, b in segments]
+
+
+def shell_mesh(row, ue=False):
+    """Return dict(vertices, triangles, roof_triangles) for one buildings_3d row."""
+    poly = _polygon(row["footprint"])
+    frame = _frame(poly, row["ridge_yaw_deg"])
+    coords = list(poly.minimum_rotated_rectangle.exterior.coords)
+    half_length = max(math.dist(coords[0], coords[1]), math.dist(coords[1], coords[2])) / 2
+    half_width = min(math.dist(coords[0], coords[1]), math.dist(coords[1], coords[2])) / 2
+
+    # Split the footprint along roof break lines so ridges and hips become mesh edges.
+    pieces = [poly]
+    lines = roof_break_lines(row, poly, frame, half_length, half_width)
+    if lines:
+        merged = shapely.union_all([poly.boundary, *lines])
+        pieces = [g for g in shapely.get_parts(shapely.polygonize(shapely.get_parts(merged)))
+                  if poly.contains(g.representative_point())] or [poly]
+    triangles = [t for g in pieces for t in shapely.get_parts(shapely.constrained_delaunay_triangles(g))]
+    points, index = [], {}
+
+    def pid(x, y):
+        key = (round(x, 3), round(y, 3))
+        if key not in index:
+            index[key] = len(points)
+            points.append(key)
+        return index[key]
+
+    top = []
+    for tri in triangles:
+        if not poly.contains(tri.representative_point()):
+            continue
+        ring = list(orient(tri, sign=1.0).exterior.coords)[:3]
+        ids = [pid(x, y) for x, y in ring]
+        if len(set(ids)) == 3:
+            top.append(ids)
+    if not top:
+        raise ValueError(f"{row['id']}: footprint triangulation failed")
+
+    base = row["base_z_m"]
+    vertices = [(x, y, base) for x, y in points]
+    vertices += [(x, y, roof_height(row, x, y, frame, half_length, half_width)) for x, y in points]
+    n = len(points)
+    faces = [(a, c, b) for a, b, c in top]  # bottom, downward
+    roof_faces = [(a + n, b + n, c + n) for a, b, c in top]
+    # Walls follow the roof mesh boundary, which includes vertices inserted by break lines.
+    directed = Counter()
+    for a, b, c in top:
+        for e in ((a, b), (b, c), (c, a)):
+            directed[e] += 1
+    for (a, b), count in sorted(directed.items()):
+        if count == 1 and directed[(b, a)] == 0:
+            faces += [(a, b, b + n), (a, b + n, a + n)]
+    faces += roof_faces
+    if ue:
+        vertices = [(100.0 * x, -100.0 * y, 100.0 * z) for x, y, z in vertices]
+        # Mirroring north flips handedness; reverse winding to keep outward normals.
+        faces = [(a, c, b) for a, b, c in faces]
+        roof_faces = [(a, c, b) for a, b, c in roof_faces]
+    return dict(id=row["id"], vertices=vertices, triangles=faces, roof_triangles=roof_faces,
+                roof_type=row["roof_type"])
+
+
+def signed_volume(mesh):
+    total = 0.0
+    v = mesh["vertices"]
+    for a, b, c in mesh["triangles"]:
+        (ax, ay, az), (bx, by, bz), (cx, cy, cz) = v[a], v[b], v[c]
+        total += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6
+    return total
+
+
+def plan_shells(bundle, aoi="surround"):
+    """Plan one shell per buildings_3d row inside the AOI (centroid rule)."""
+    doc = load_buildings_3d(bundle)
+    manifest = json.loads((Path(bundle) / "manifest.json").read_bytes())
+    if aoi not in {"core", "surround"}:
+        raise ValueError("aoi must be core or surround")
+    west, south, east, north = manifest["aoi"][aoi]["bbox_2154"]
+    cx, cy = manifest["aoi"]["center_2154"]
+    shells = []
+    for row in doc["buildings"]:
+        poly = _polygon(row["footprint"])
+        x, y = poly.centroid.x + cx, poly.centroid.y + cy
+        if not (west <= x <= east and south <= y <= north):
+            continue
+        mesh = shell_mesh(row, ue=True)
+        shells.append(dict(
+            label=f"Shell_{row['roof_type']}_{row['id'].replace('/', '_').replace('#', '_part')}",
+            id=row["id"], roof_type=row["roof_type"], template_id=row["template_id"],
+            vertices_cm=mesh["vertices"], triangles=mesh["triangles"],
+            folder="GemenosPilot/BuildingShells",
+            tags=["GemenosPilot", "GemenosShell", f"roof={row['roof_type']}",
+                  f"height_source={row['sources']['height']}", f"id={row['id']}"]))
+    return dict(aoi=aoi, schema=doc["schema"], shells=shells)
+
+
+def apply_shells(plan, unreal_mod, replace_existing=False):
+    """Spawn DynamicMeshActor shells through GeometryScript. Works with a mock module in tests.
+
+    Requires the GeometryScripting plugin in the Editor. Not yet run in UE 5.5.
+    """
+    ue = unreal_mod
+    actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
+    previous = [a for a in actors.get_all_level_actors() if "GemenosShell" in list(a.tags)]
+    if previous and not replace_existing:
+        raise RuntimeError(f"{len(previous)} shell actors already in level; pass replace_existing=True")
+    spawned = []
+    try:
+        for spec in plan["shells"]:
+            actor = actors.spawn_actor_from_class(ue.DynamicMeshActor, ue.Vector(0, 0, 0))
+            if actor is None:
+                raise RuntimeError(f"Could not spawn shell for {spec['id']}")
+            spawned.append(actor)
+            actor.set_actor_label(spec["label"])
+            actor.set_folder_path(spec["folder"])
+            actor.tags = list(spec["tags"])
+            mesh = actor.dynamic_mesh_component.get_dynamic_mesh()
+            verts = [ue.Vector(*v) for v in spec["vertices_cm"]]
+            tris = [ue.IntVector(*t) for t in spec["triangles"]]
+            buffers = ue.GeometryScriptSimpleMeshBuffers()
+            buffers.vertices, buffers.triangles = verts, tris
+            ue.GeometryScript_MeshEdits.append_buffers_to_mesh(mesh, buffers)
+        for actor in previous:
+            actors.destroy_actor(actor)
+    except BaseException:
+        for actor in spawned:
+            actors.destroy_actor(actor)
+        raise
+    return dict(spawned=len(spawned), replaced=len(previous), aoi=plan["aoi"])

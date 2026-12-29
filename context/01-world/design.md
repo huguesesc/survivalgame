@@ -150,3 +150,42 @@ Q001–004/Q011/Q054/Q087 · The [compiled layer](../../data/gemenos_pilot/ecolo
 | Of those, vehicle candidates | 34 | 7 |
 
 **R for M1** Compare Maison du Parc, the secondary-road crossing of Le Fauge and workshop `way/1589185565` with a separate village block. The core has roads but no urban-paved polygon cells. The workshop is a singleton and the named spring is just outside the eastern edge. Moving the polygon to gain more streets would also move the forest route. Review the [AOI trade-off](../OPEN_QUESTIONS_ANALYSIS.md) before expanding. Package 15 adds ecology inspection and the live Walk/Chase surface readout to the [viewer](../../tools/graybox_viewer/README.md). Compare the anchor with the [compiler lookup and CSV export](../../tools/world_compiler/README.md). Gameplay integration remains open.
+
+## Package 22 · Accurate building shapes from BD TOPO and Overture · 2026-12-29
+
+Hugues asked on 2026-12-29 whether Spawn's [earth (modded)](https://www.spawn.co/@spawn/earth-modded) could help. Its cities look accurate because they use real footprints, heights and roof or part tags snapped to terrain. Spawn runs a closed custom engine with no export to Unreal, so none of its geometry or code can be reused. The same inputs are available as open data, and this package uses them.
+
+The [buildings_3d layer](../../data/gemenos_pilot/buildings_3d.json) keeps the 2,148 OSM footprint components already used by D-022, so every row joins [building_templates.json](../../data/gemenos_pilot/building_templates.json) by source ID. It adds:
+
+- **Ground:** lowest and highest elevation of the compiled IGN RGE ALTI surround heightmap on the footprint. The base sits 0.3 m below the lowest ground.
+- **Eave:** BD TOPO `hauteur`, which in this extract equals `altitude_minimale_toit − altitude_minimale_sol` for all 1,912 buildings that carry both, so it runs from the lowest ground to the lowest roof edge. The eave is placed at lowest ground plus that height. Where the uphill wall would be shorter than 2.2 m, the eave is raised to highest ground plus 2.2 m (428 buildings).
+- **Roof rise:** BD TOPO `altitude_maximale_toit − altitude_minimale_toit` when at least 0.5 m, capped at 4 m because on slopes this span also includes the terrain drop. Otherwise a heuristic rise.
+- **Roof type:** an Overture `roof_shape` tag when present. Otherwise a heuristic: churches gabled; roof span under 0.5 m flat; light-construction sheds and garages skillion; aspect ratio 1.6 or more gabled; the rest hipped.
+- **Floors and usage:** BD TOPO `nombre_d_etages` (it tracks storeys: median height 4.6 m for 1, 6.4 m for 2, 9.8 m for 3), else the D-022 estimate; BD TOPO `usage_1` when not *Indifférencié*, else Overture class or subtype.
+
+Matching: a BD TOPO or Overture footprint matches an OSM footprint when their intersection covers at least half of the OSM footprint; the candidate with the largest intersection wins, ties by source ID.
+
+| Measure | Count |
+|---|---:|
+| Buildings (OSM components in the 4 × 4 km surround) | 2,148 |
+| Matched to BD TOPO / Overture | 1,890 / 2,143 |
+| Height from BD TOPO `hauteur` | 1,882 |
+| Height from Overture | 6 |
+| Height still the D-022 estimate | 260 |
+| Roof type from an Overture tag | 1 |
+| Roof type heuristic | 2,147 |
+| Roof rise from BD TOPO roof altitudes | 1,149 |
+| Flat / gabled / hipped / skillion | 399 / 748 / 733 / 268 |
+| Floors from BD TOPO | 1,014 |
+| Overture `building_part` features in the AOI | 0 |
+
+Overture building parts and roof tags are effectively absent for this rural area, and OSM itself has one `roof:shape` tag here, so roof types are mostly inferred. Building parts could matter in denser towns later. The layer is metadata for graybox shells; D-022 interiors, kits and gameplay coefficients are unchanged. All rules are **R**.
+
+Reproduce from cached extracts (kept outside Git, default `data/cache/gemenos_buildings/`):
+
+```bash
+PYTHONPATH=tools python -m world_compiler build-buildings-3d --sources /workspace/data-cache/gemenos_buildings
+sha256sum data/gemenos_pilot/buildings_3d.json
+```
+
+The committed file hashes to `38272b784b58442ae7985f2aec310430144e619b62c6bb8d8c8ee5215eaf1254`. The [shell extrusion](../../tools/ue_importer/building_shells.py) turns each row into a closed mesh with walls and a flat, gabled, hipped, skillion or pyramidal roof, in UE centimetres. The [Editor entry point](../../unreal/Content/Python/import_building_shells.py) spawns them as GeometryScript dynamic meshes. It has only run against a mock `unreal` module on Linux.

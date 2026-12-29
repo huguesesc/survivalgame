@@ -189,7 +189,7 @@ def surround():
 
 def test_manifest_validates_every_artifact():
     doc = gp.load_manifest(BUNDLE)
-    assert len(doc["artifacts"]) == 21 and doc["schema"] == 1
+    assert len(doc["artifacts"]) == 22 and doc["schema"] == 1  # 21 plus buildings_3d.json (Package 22)
 
 
 @pytest.mark.parametrize("damage,message", [

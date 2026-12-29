@@ -10,6 +10,14 @@
 - Linux verification: Release CTest 26/26 passed, ASan+UBSan CTest 26/26 passed (0 sanitizer findings), pytest 250/250 passed, JS graybox viewer tests 12/12 passed, `tools/context_lint.py` passed.
 - Windows MSVC, UE 5.5 `SurvivalGameEditor` compile, and headless Gémenos Python importer on Lenovo (`LAPTOP-COVG0P3C`): **NOT RUN** (machine offline during this run).
 
+## 2026-12-30 · Unified branch includes Package 22 (PR #16)
+
+- Merged `pkg-22-gemenos-buildings-3d` ([PR #16](https://github.com/huguesesc/survivalgame/pull/16), [buildings_3d and roofed shells](01-world/design.md#package-22--accurate-building-shapes-from-bd-topo-and-overture--2026-12-29)) into `integration/ue55-unified`. No open PR was merged into `main`.
+- Kept the unified branch's D-025 row and dropped Package 22's duplicate placeholder row. D-026 stays R and D-027 stays P. No decision or question status changed, and `"EngineAssociation": "5.5"` is unchanged.
+- The compiled bundle manifest now lists 22 artifacts: the previous 21 plus `buildings_3d.json`. The importer manifest test expects 22. Package 17's upgraded importer is unchanged; the shell module sits beside it, and the [importer README](../tools/ue_importer/README.md#building-shells-package-22) shows how to run both scripts.
+- Linux verification after the merge: Release CTest 26/26 passed, pytest 272/272 passed (250 plus 22 Package 22 tests), JS graybox viewer tests 12/12 passed, `tools/context_lint.py` passed. ASan/UBSan was not rerun because the merge changed no C++.
+- Windows MSVC, UE 5.5 Editor compile and the building-shell import in the Editor: **NOT RUN**.
+
 ## 2026-12-17 — Design baseline v0.1
 - Owner completed broad responses to the original 220-question interview. Topic ledgers Q001–Q220 capture each question and user direction (normalized, not a verbatim transcript). New ideas captured: regional real-data recreation, tracks/biomes, energy and contextual terminal, paper sketch journal, different vehicle storage zones and quiet transport, genuine night/dark interiors, difficulty modes and public/solo distinctions.
 - Decisions D-001–D-016 summarize user direction; D-017–D-020 are assistant recommendations only.
@@ -197,3 +205,10 @@ Template for each subsequent decision update:
 - Q209 / D-002 / D-016 · The earlier 1,000-tick simulation sample now has a separate [six-world CPU profile](15-technical/design.md). Three Linux Release runs measured integrated p95 of 4.472–6.138 µs with 32 agents. Each matched the same checksum, with zero nonfinite values and 20/20 byte-identical in-memory restores. The grid is a benchmark fixture.
 - Added [Ubuntu CI](../tools/ci/github-actions-ci.yml) and [context lint](../tools/context_lint.py). [K20 local evidence](../roadmap/KPI_SCORECARD.md#package-19) covers 9/9 CTest in Release and sanitizer Debug, 184/184 pytest, 12/12 Node and a clean lint pass. The workflow has yet to run on GitHub.
 - No decision or question status changed. The register retains its four paired C/P entries, D-013 remains P and D-017/D-019/D-020 remain R. No Package 19 MSVC, UE Editor, packaged Lenovo GPU or gameplay evidence. M0 remains open.
+
+## 2026-12-29 — Package 22 · Gémenos building shapes from BD TOPO and Overture
+
+- Hugues asked whether Spawn's earth (modded) could contribute. It is a closed engine and cannot be reused, but its approach (real footprints, heights, roof tags, terrain snapping) is reproduced from open data in the [world design note](01-world/design.md#package-22--accurate-building-shapes-from-bd-topo-and-overture--2026-12-29).
+- Added `buildings_3d.json` for all 2,148 OSM building components: 1,882 heights from BD TOPO, 6 from Overture, 260 still D-022 estimates; 1 roof type tagged, 2,147 heuristic; 1,149 roof rises from BD TOPO roof altitudes. Overture has no building parts in the AOI.
+- Added shell extrusion and a GeometryScript Editor entry point, tested with a mock `unreal` module only. UE 5.5 Editor and Windows builds NOT RUN.
+- Logged D-026 (R) and D-027 (P). No existing decision or question status changed. `EngineAssociation` stays 5.5.

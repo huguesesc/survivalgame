@@ -782,3 +782,9 @@ $ /workspace/survivalgame/.venv/bin/pytest -q
 Local logs under `/tmp/survival_core_build/` include `package5-build.log`, `package5-ctest.log`, `package5-pytest.log` and `Testing/Temporary/LastTest.log`. Additional GCC run in `/tmp/survival_core_san5/` used `-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie`, linker flag `-no-pie` and `ASAN_OPTIONS=detect_leaks=0`. All 5 suites passed in 2.26 s. Leak checks disabled.
 
 Windows/RTX, UE5, packaged restart, controller driving, base logistics and game performance remain **NOT RUN**. M0–M5 gates remain open.
+
+## Package 22
+
+Linux box, 2026-12-29. `buildings_3d.json` is 1,823,853 bytes; the bundle has 23 files totalling 13,146,641 bytes, under the 15 MB review budget. SHA-256 `38272b784b58442ae7985f2aec310430144e619b62c6bb8d8c8ee5215eaf1254`, reproduced by a rebuild from a copy of the cached extracts. Bundle QA passed. pytest 206 passed (22 new: 11 conflation/determinism, 11 shell/mock importer), Node 12/12, context lint passed, CTest 9/9 Release and 9/9 ASan + UBSan Debug. UE 5.5 Editor, MSVC and visual review NOT RUN.
+
+Unified branch after merging Package 22, Linux box, 2026-12-30: Release CTest 26/26 passed, pytest 272/272 passed, Node 12/12 passed, context lint passed. ASan/UBSan not rerun (no C++ change in the merge). `buildings_3d.json` SHA-256 unchanged at `38272b784b58442ae7985f2aec310430144e619b62c6bb8d8c8ee5215eaf1254`. The manifest lists 22 artifacts. UE 5.5 Editor and MSVC NOT RUN.

@@ -23,6 +23,10 @@
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · host and guest bridge tested in process, no transport |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
 
+## Package 22 · 2026-12-29
+
+M0/M1 graybox buildings gain real heights and roof forms from IGN BD TOPO and Overture through [buildings_3d](../context/01-world/design.md#package-22--accurate-building-shapes-from-bd-topo-and-overture--2026-12-29). Shell extrusion is mock-tested only. UE 5.5 import, visual review and licensing clearance for distribution remain open. No gate closed.
+
 ## Package 20 · 2026-12-26
 
 The core now has optional healing, infection and splint rules, armor that wears out, and spread, drop and ricochet in the coordinator. [Linux evidence](KPI_SCORECARD.md) covers 24/24 CTest entries in Release and sanitizer builds. **UE 5.5 and MSVC are NOT RUN.** No gate closed and no checkbox below changed.

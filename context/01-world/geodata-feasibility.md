@@ -44,3 +44,13 @@ Municipal open-data portal publishes CC BY 4.0 2020 textured LOD2 CityGML buildi
 D-010 / D-018, Q001–004. The [nested squares and both CRS envelopes](../../tools/world_compiler/README.md) are **P/R**. GIS centre 915200 E, 6247550 N places the valley entrance, Maison du Parc and abbey in the core. The proposed core has 42 building centroids and 12 named features (11 distinct names). The denser village centre lies in the surround. Review the [map](../../data/gemenos_pilot/map.png) for the desired town/forest balance before selecting a polygon. No final setting change.
 
 The [Linux experiment](../../roadmap/KPI_SCORECARD.md) now measures real IGN terrain and OSM coverage. First-pass geometry is limited by the source, particularly building heights. BD TOPO, road grades, independent location checks, UE import and streaming costs remain open.
+
+## Package 22 · Building height and roof sources · 2026-12-29
+
+| Source | Retrieved | Licence | Pilot coverage |
+|---|---|---|---|
+| IGN BD TOPO® V3 `batiment`, Géoplateforme WFS `BDTOPO_V3:batiment` | 2026-12-29 | Licence Ouverte Etalab 2.0 | 2,408 buildings in the surround envelope; 2,352 with `hauteur`; 1,060 with `nombre_d_etages`; roof and ground altitudes for most |
+| Overture Maps buildings, release 2026-12-16.0, public S3 GeoParquet | 2026-12-29 | ODbL 1.0 (OpenStreetMap, Microsoft ML Buildings) | 2,526 buildings; 545 with height; 18 with floors; 1 with `roof_shape`; 0 `building_part` |
+| OSM building tags via Overpass (check only) | 2026-12-29 | ODbL 1.0 | 2,465 elements; 1 `roof:shape`; 0 `building:part` |
+
+BD TOPO is the preferred height source in France. Overture adds little height here and almost no roof information, but its footprint match rate is high because it largely republishes the same OSM/cadastre footprints. Raw extracts stay outside Git with SHA-256 sidecars; only the derived layer and its provenance are committed. Redistribution of the derived ODbL portion needs the usual attribution and share-alike review before any packaged release.

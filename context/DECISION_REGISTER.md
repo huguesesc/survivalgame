@@ -29,6 +29,8 @@ Owner decisions summarized from the questionnaire on 2026-12-17. The original 22
 | D-023 | C/P | Practical initial survival-game fidelity, later substantially higher visual polish where feasible; avoid AAA-quality requirement for all world assets. Q209/218. | M1/M6/M7 |
 | D-024 | C | Detailed controller button/layout decisions later; preserve input abstraction and basic viability testing from early milestones. | M1/M2 |
 | D-025 | C | Initial versions support toggling between the first-person bodycam and a third-person over-shoulder/chase view. Owner, 2026-12-25: "I'd like in the initial versions to be able to toggle 1st and 3rd person." Extends D-001. D-003 and D-008 apply in both views. | M1 |
+| D-026 | R | Package 22: use IGN BD TOPO® (Licence Ouverte 2.0) as the preferred building height, floor and roof-altitude source for Gémenos, with Overture Maps (ODbL) as secondary; keep OSM footprints as the D-022 join key. | M0/M1 |
+| D-027 | P | Package 22: roof types are inferred by heuristic where no source tags them (2,147 of 2,148 here); owner review of roof style mix for Provence (gabled/hipped clay tile) pending. | M1/M7 |
 
 ## Open / deferred design queue
 - **Raised by agents, all open:** Q221–Q236. See the [list in the index](README.md#open-questions-raised-by-agents). None is a decision.

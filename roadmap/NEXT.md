@@ -1,5 +1,7 @@
 # Next three work packages
 
+**2026-12-29 · Package 22** — Review [buildings_3d](../data/gemenos_pilot/buildings_3d.json) roof heuristics (D-027, P) and decide whether the 260 buildings without a BD TOPO or Overture height should keep D-022 estimates. Next, run `import_building_shells` in UE 5.5 on the Lenovo beside the unified importer, and check eave placement on slopes. Optionally add a viewer layer colouring buildings by height source.
+
 **2026-12-26 · Package 20** — Optional healing and infection, wearable armor and aim detail pass on [Linux](KPI_SCORECARD.md). The next task is unchanged: the Windows build, now covering Packages 9, 10, 13, 16, 18 and 20. After it works, let Hugues play the same session with healing off, at rest and slow, then answer Q227. Fill in `AimTrace` from UE traces before judging hostile fights. Do not put medicine or armor in the loot tables before Q235 is answered.
 
 **2026-12-26 · Package 18** — The world ledger, radio leads, contracts and clues pass on [Linux](KPI_SCORECARD.md). The next task is unchanged: the Windows build, now covering Packages 9, 10, 13, 16 and 18. After it works, add tune, read, accept and complete to `SliceCoordinator`, then place one note, one station and one cache in the pilot and let Hugues judge whether finding them is interesting. Write no story before that.

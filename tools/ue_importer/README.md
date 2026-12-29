@@ -23,6 +23,20 @@ print(g.apply_plan(plan, unreal))
 
 The single-call equivalent with the default bundle is `g.import_gemenos_pilot("core")`. The default AOI is `surround`. Importing again refuses to create duplicates. Only use `replace_existing=True` when replacing **all** actors carrying `GemenosPilot` in the loaded level, including actors from the other AOI. The default Landscape path logs the PNG, transform and resolution for manual Landscape Mode import. A transformed placeholder alone supplies no terrain. An optional `landscape_importer(spec, unreal)` may return a newly created actor instead.
 
+## Building shells (Package 22)
+
+The roofed exterior shells from [buildings_3d.json](../../data/gemenos_pilot/buildings_3d.json) are a separate step. Run the pilot importer first, then the [shell entry point](../../unreal/Content/Python/import_building_shells.py), which needs the GeometryScripting plugin enabled. Use the same `aoi` for both.
+
+```python
+import import_gemenos_pilot as g
+import import_building_shells as s
+g.import_gemenos_pilot("core")
+plan = s.plan_shells(aoi="core")
+s.apply_shells(plan)
+```
+
+`import_gemenos_pilot` does not call the shell import. The shells are graybox exteriors with no interiors, collision setup or materials, and they have only run against a mock `unreal` module on Linux. UE 5.5 Editor import is NOT RUN.
+
 ## Inputs and writes
 
 - Verify every listed artifact. A missing declared optional file is an error. Unlisted optional inputs on a legacy bundle are schema-checked but lack manifest integrity evidence.
