@@ -338,12 +338,12 @@ void ASurvivalCharacter::AssembleArms()
         Arms->SetRelativeLocation({-12,0,-163});
         for (const TCHAR* Hidden : {TEXT("neck_01"),TEXT("thigh_l"),TEXT("thigh_r")})
             Arms->HideBoneByName(FName(Hidden),PBO_None);
-        Paint(Arms,FromHexSRGB(TEXT("6B7156")),.72f,0.f);
+        Paint(Arms,FromHexSRGB(TEXT("3D4533")),.72f,0.f);
         Arms->BoundsScale = 4; // The solved hands leave the idle clip's bounds.
         FirstPersonParts.Add(Arms);
         return;
     }
-    const FLinearColor Glove = FromHexSRGB(TEXT("474B50")), Sleeve = FromHexSRGB(TEXT("6B7156"));
+    const FLinearColor Glove = FromHexSRGB(TEXT("3D4533")), Sleeve = Glove;
     FirstPersonParts = {Part(Weapon,{21,-3,-3},{13,9,8},Glove,TEXT("Sphere")),
         Part(Weapon,{11,-9,-9},{11,11,20},Sleeve,TEXT("Cylinder"),FRotator(-53,30,0)),
         Part(Weapon,{-2,-16,-18},{13,13,24},Sleeve,TEXT("Cylinder"),FRotator(-53,30,0)),

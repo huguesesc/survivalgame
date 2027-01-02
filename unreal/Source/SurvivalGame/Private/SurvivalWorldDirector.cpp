@@ -77,14 +77,16 @@ void ASurvivalWorldDirector::Tick(float DeltaSeconds)
     if (Sun)
     {
         // The atmosphere follows this rotation below the horizon at dusk and adds its own warmth.
-        Sun->SetWorldRotation(FRotator(-Elevation,Hour*15.-270.,0));
-        const auto Warm = FMath::Lerp(FLinearColor::MakeFromColorTemperature(3100.f), FLinearColor(1.f,.93f,.82f), High);
+        // Each turn redraws every cached virtual shadow page, so turn in quarter degrees, about once a second.
+        const FQuat Aim = FRotator(-Elevation,Hour*15.-270.,0).Quaternion();
+        if (Sun->GetComponentQuat().AngularDistance(Aim) > FMath::DegreesToRadians(.25)) Sun->SetWorldRotation(Aim);
+        const auto Warm = FMath::Lerp(FLinearColor::MakeFromColorTemperature(3100.f), FLinearColor(1.f,.88f,.70f), High);
         Sun->SetLightColor(FMath::Lerp(FLinearColor(.29f,.42f,.74f),Warm,Day));
         Sun->SetIntensity(NoonIntensity * Day * (.42f + .58f*High) * (1.f-.78f*Cloud));
     }
     Moon->SetWorldRotation(FRotator(Elevation,Hour*15.-90.,0));
     Moon->SetIntensity(.17f*(1.f-Day)*(1.f-.54f*Cloud));
-    if (Sky) Sky->SetIntensity(.10f + Day*(1.95f + .15f*High + .2f*Cloud));
+    if (Sky) Sky->SetIntensity(.10f + Day*(1.25f + .10f*High + .05f*Cloud));
     if (Fog) Fog->SetFogDensity(static_cast<float>(.0006+.004*Weather.cloud+.018*Weather.rain+.045*Weather.fog));
     Wind.Feed(.13f + .12f*Cloud);
     // Cicadas sing in dry daylight and stop for rain.

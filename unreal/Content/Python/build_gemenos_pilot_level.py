@@ -42,19 +42,25 @@ PALETTE = {
     "Foliage_Scrub": ("556638", .9), "Timber": ("886344", .86),
 }
 
+# Facade boxes share one map-wide cap. Distances from spawn are in cm.
+TRIM_BUDGET = 18000
+TRIM_DETAIL, TRIM_FULL, TRIM_STREET = 6000, 28000, 42000
+SMALL_TRIM = ("Frame", "Mullion")
+TRIM = {*SMALL_TRIM, "Pane", "Joinery", "Shutter", "ShutterBlue", "Stone",
+        "Roof_Terracotta", "Roof_Weathered"}
+PLANTS = {*ph.FOLIAGE, "Pine", "Bark", "Scrub"}
+
 # Instance cull start/end in cm. Anything unlisted uses 240/300 m.
 CULL = {
-    "grass_medium_01": (2800, 4500), "fern_02": (3500, 5800),
-    **dict.fromkeys(("didelta_spinosa", "Scrub"), (7000, 12000)),
-    **dict.fromkeys(ph.ROCKS, (18000, 32000)),
-    **dict.fromkeys((*ph.FOLIAGE[:3], "Pine", "Bark"), (38000, 65000)),
-    # Trim must stay visible across the whole dressed radius.
-    **dict.fromkeys(("Frame", "Pane", "Joinery", "Shutter", "ShutterBlue", "Stone",
-                     "Roof_Terracotta", "Roof_Weathered"), (46000, 60000)),
-    **dict.fromkeys(("Hinge", "Mullion"), (5000, 8000)),
+    "grass_medium_01": (2200, 3500), "fern_02": (3000, 4500),
+    **dict.fromkeys(("didelta_spinosa", "Scrub"), (6000, 9500)),
+    **dict.fromkeys(ph.ROCKS, (14000, 22000)),
+    **dict.fromkeys((*ph.FOLIAGE[:3], "Pine", "Bark"), (32000, 50000)),
+    **dict.fromkeys(TRIM, (24000, 32000)),
+    **dict.fromkeys(SMALL_TRIM, (7000, 10000)),
 }
-NO_SHADOW = {"grass_medium_01", "fern_02", "didelta_spinosa", "Scrub",
-             "Frame", "Pane", "Joinery", "Hinge", "Mullion"}
+NO_SHADOW = TRIM | {"grass_medium_01", "fern_02", "didelta_spinosa", "Scrub", "Kerb", "Timber",
+                    "fire_hydrant", "modular_chainlink_fence", *ph.LOOT}
 
 
 def _optional(obj, key, value):
@@ -427,7 +433,7 @@ def _world_materials(masks, grid):
         mats[key] = mat or _material(key, *args)
     mats["Roof_Weathered"] = instance("clay_roof_tiles_02") or mats["Roof_Terracotta"]
     mats["Road_Patched"] = instance("asphalt_04") or mats["Road_Asphalt"]
-    mats.update(Hinge=mats["Joinery"], Mullion=mats["Frame"])
+    mats["Mullion"] = mats["Frame"]
     terrain = _free("Materials/M_GemenosTerrain_Auto")
     if not terrain:
         terrain = _material("GemenosTerrain", texture=_texture(gp.terrain_albedo(masks, grid)))
@@ -440,44 +446,88 @@ def _box(groups, key, xyz, size, yaw, pitch=0.):
                        scale=unreal.Vector(*(side/100 for side in size))))
 
 
-def _facades(groups, shells, start, hf):
-    """Build trim from actual shell edges, including split gable ends and courtyards."""
-    for spec in shells:
+def _adjoining_eaves(rows):
+    """Return a lookup for the highest eave, in cm, of any building covering a point."""
+    cells = defaultdict(list)
+    for row in rows:
+        xs, ys = zip(*row["footprint"][0])
+        edges = [edge for ring in row["footprint"] for edge in zip(ring, ring[1:]+ring[:1])]
+        for i in range(math.floor(min(xs)/32), math.floor(max(xs)/32)+1):
+            for j in range(math.floor(min(ys)/32), math.floor(max(ys)/32)+1):
+                cells[i, j].append((edges, 100*row["eave_z_m"]))
+
+    def covers(edges, x, y):
+        return sum((b > y) != (d > y) and x < a+(y-b)*(c-a)/(d-b) for (a, b), (c, d) in edges) % 2
+
+    return lambda x, y: max((eave for edges, eave in cells.get((x//32, y//32), ())
+                             if covers(edges, x, y)), default=-math.inf)
+
+
+def _facades(groups, shells, start, hf, roads, rows):
+    """Dress actual shell edges, nearest buildings first, within TRIM_BUDGET.
+
+    Full joinery near spawn, windows and chimneys to TRIM_FULL, then only
+    street-facing walls to TRIM_STREET. Windows buried in an adjoining terraced house are skipped.
+    """
+    def distance(spec):
         vertices = spec["vertices_cm"]
-        n = len(vertices)//2
-        if min(math.dist(p[:2], start["location"][:2]) for p in vertices[:n]) > 46000:
+        return min(math.dist(p[:2], start["location"][:2]) for p in vertices[:len(vertices)//2])
+
+    streets = gp.road_clearance([r for r in roads if gp.road_width(r["kind"]) >= 3.5], 5)
+    eaves = _adjoining_eaves(rows)
+    placed = 0
+    for away, spec in sorted(((distance(s), s) for s in shells), key=lambda pair: pair[0]):
+        if away > TRIM_STREET:
+            break
+        trim = _facade(spec, hf, streets, eaves, away)
+        size = sum(map(len, trim.values()))
+        if placed + size > TRIM_BUDGET:
+            unreal.log_warning(f"GemenosPilot: trim budget reached {away/100:.0f} m from spawn")
+            break
+        placed += size
+        for key, transforms in trim.items():
+            groups[key].extend(transforms)
+    return placed
+
+
+def _facade(spec, hf, streets, eaves, away):
+    groups = defaultdict(list)
+    detail = away <= TRIM_DETAIL
+    vertices = spec["vertices_cm"]
+    n = len(vertices)//2
+    variant = bs.wall_index(spec["id"])
+    shutters = ("Shutter", "ShutterBlue")[variant % 2]
+    roof = ("Roof_Terracotta", "Roof_Weathered")[bs.wall_index("roof/"+spec["id"]) % 2]
+    edges = []
+    # The upward vertical edge precedes the second eave vertex in the
+    # positive-volume source triangles. Its left normal points outside.
+    for i, j, k in spec["triangles"]:
+        if i < n <= j and k >= n:
+            a, b = vertices[j], vertices[k]
+            edges.append((math.dist(a[:2], b[:2]), a, b))
+    door = chimney = False
+    for length, (x, y, z), (u, v, w) in sorted(edges, reverse=True):
+        if length < (30 if detail else 235):
             continue
-        variant = bs.wall_index(spec["id"])
-        shutters = ("Shutter", "ShutterBlue")[variant % 2]
-        roof = ("Roof_Terracotta", "Roof_Weathered")[bs.wall_index("roof/"+spec["id"]) % 2]
-        edges = []
-        # The upward vertical edge precedes the second eave vertex in the
-        # positive-volume source triangles. Its left normal points outside.
-        for i, j, k in spec["triangles"]:
-            if i < n <= j and k >= n:
-                a, b = vertices[j], vertices[k]
-                edges.append((math.dist(a[:2], b[:2]), a, b))
-        door = chimney = False
-        for length, (x, y, z), (u, v, w) in sorted(edges, reverse=True):
-            if length < 30:
-                continue
-            dx, dy = (u-x)/length, (v-y)/length
-            yaw = math.degrees(math.atan2(dy, dx))
+        dx, dy = (u-x)/length, (v-y)/length
+        yaw = math.degrees(math.atan2(dy, dx))
 
-            def block(key, along, out, height, width, depth, tall, pitch=0.):
-                _box(groups, key, (x+dx*along-dy*out, y+dy*along+dx*out, height),
-                     (width, depth, tall), yaw, pitch)
+        def block(key, along, out, height, width, depth, tall, pitch=0.):
+            _box(groups, key, (x+dx*along-dy*out, y+dy*along+dx*out, height),
+                 (width, depth, tall), yaw, pitch)
 
-            mid = length/2
+        mid = length/2
+        if not chimney and length >= 400 and spec["roof_type"] != "flat":
+            top = max(p[2] for p in vertices[n:])
+            block("Stone", length*.34, -85, (min(z, w)+top)/2+22, 53, 49, top-min(z, w)+110)
+            block(roof, length*.34, -85, top+84, 72, 67, 14)
+            chimney = True
+        # Probe 4 m out from the wall.
+        if away > TRIM_FULL and not streets.blocked(((x+dx*mid-dy*400)/100, -(y+dy*mid+dx*400)/100)):
+            continue
+        if detail:
             block(roof, mid, 14, (z+w)/2-5, math.hypot(length, w-z)+28, 38, 13,
                   math.degrees(math.atan2(w-z, length)))
-            if not chimney and length >= 400 and spec["roof_type"] != "flat":
-                top = max(p[2] for p in vertices[n:])
-                block("Stone", length*.34, -85, (min(z, w)+top)/2+22, 53, 49, top-min(z, w)+110)
-                block("Joinery", length*.34, -85, top+80, 65, 60, 10)
-                block(roof, length*.34, -85, top+90, 72, 67, 11)
-                chimney = True
-
             # Short stone sections step with the grade and keep masonry at
             # approximately the same texel density as on a one-metre cube.
             segments = math.ceil(length/115)
@@ -485,31 +535,35 @@ def _facades(groups, shells, start, hf):
                 t = length*(i+.5)/segments
                 ground = 100*hf.sample((x+dx*t)/100, -(y+dy*t)/100)
                 block("Stone", t, 3, ground+7, length/segments, 16, 86)
-            if length < 235:
-                continue
-            bays = max(1, int(length/312))
-            for i in range(bays):
-                t = (i+.5)*length/bays
-                ground = 100*hf.sample((x+dx*t)/100, -(y+dy*t)/100)
-                ceiling = z+(w-z)*t/length
-                for floor in range(min(5, max(0, int((ceiling-ground+35)/285)))):
-                    base = ground + floor*285
-                    if not door and floor == 0:
-                        block("Frame", t, 9, base+110, 134, 12, 226)
-                        block("Joinery", t, 17, base+104, 108, 8, 208)
+        if length < 235:
+            continue
+        bays = max(1, int(length/(312 if detail else 400)))
+        for i in range(bays):
+            t = (i+.5)*length/bays
+            ground = 100*hf.sample((x+dx*t)/100, -(y+dy*t)/100)
+            ceiling = z+(w-z)*t/length
+            neighbour = eaves((x+dx*t-dy*60)/100, -(y+dy*t+dx*60)/100)
+            for floor in range(min(5, max(0, int((ceiling-ground+35)/285)))):
+                base = ground + floor*285
+                if base+149 < neighbour:
+                    continue
+                if not door and floor == 0:
+                    block("Frame", t, 9, base+110, 134, 12, 226)
+                    block("Joinery", t, 17, base+104, 108, 8, 208)
+                    if detail:
                         block("Stone", t, 23, base+5, 147, 55, 16)
                         block("Mullion", t+38, 23, base+95, 12, 5, 5)
-                        door = True
-                        continue
-                    block("Frame", t, 4, base+149, 113, 12, 147)
-                    block("Pane", t, 11, base+149, 96, 5, 131)
+                    door = True
+                    continue
+                # One slab behind the window reads as both open shutters.
+                block(shutters, t, 6, base+149, 216, 10, 142)
+                block("Pane", t, 12, base+149, 96, 5, 131)
+                if detail:
+                    block("Frame", t, 7, base+149, 113, 12, 147)
                     block("Mullion", t, 15, base+149, 4, 4, 134)
                     block("Mullion", t, 15, base+165, 99, 4, 4)
                     block("Frame", t, 10, base+73, 127, 28, 9)
-                    for sign in (-1, 1):
-                        block(shutters, t+sign*84, 6, base+149, 48, 10, 142)
-                        for hinge in (101, 196):
-                            block("Hinge", t+sign*84, 12, base+hinge, 44, 4, 5)
+    return groups
 
 
 def _fit(mesh, xyz, yaw, size, vertical=False, narrow=1.):
@@ -623,7 +677,7 @@ def _understory(start, rows, roads, grid, hf, occupied):
 
 
 def _groves(plants, roads, start):
-    """Keep at most 850 trees: around spawn, then in roadside and hillside groves."""
+    """Keep at most 650 trees: around spawn, then in roadside and hillside groves."""
     roadside = gp.road_clearance(roads, 25)
     zones = defaultdict(list)
     for plant in plants:
@@ -639,8 +693,8 @@ def _groves(plants, roads, start):
         elif distance < 900 and z > start["location"][2] + 700:
             zones["hill"].append(plant)
     rng = random.Random(555)
-    kept = zones["scrub"] + zones["spawn"][:300]
-    for zone, groves in (("road", 21), ("hill", 18)):
+    kept = zones["scrub"] + zones["spawn"][:230]
+    for zone, groves in (("road", 16), ("hill", 13)):
         pool = zones[zone]
         for _ in range(groves):
             if not pool:
@@ -655,7 +709,7 @@ def _groves(plants, roads, start):
 def _dressing(plants, loot, shells, rows, roads, grid, hf, start):
     groups = defaultdict(list)
     models = {key: mesh for key in ph.MODELS if (mesh := _free(f"Models/{key}/SM_{key}"))}
-    _facades(groups, shells, start, hf)
+    _facades(groups, shells, start, hf, roads, rows)
     occupied = gp.Exclusions()
     occupied.add([start["xy"]], 5)
     houses = gp.building_clearance(rows, .8)
@@ -737,6 +791,10 @@ def _spawn_instances(actors, groups, models, materials):
         comp.set_collision_profile_name("BlockAll" if solid else "NoCollision")
         if key in NO_SHADOW:
             comp.set_cast_shadow(False)
+        if key in TRIM or key in PLANTS:
+            comp.set_editor_property("affect_distance_field_lighting", False)
+        if key in TRIM:
+            comp.set_editor_property("affect_dynamic_indirect_lighting", False)
         comp.set_cull_distances(*CULL.get(key, (24000, 30000)))
         comp.add_instances(transforms, False, True, False)
         counts[key] = comp.get_instance_count()
@@ -750,22 +808,25 @@ def _lighting(actors, z):
         return _spawn(actors, cls, name, "Lighting", (0, 0, height),
                       tags=("GemenosPilot_"+name,), **angles)
 
-    sun = light(unreal.DirectionalLight, "Sun", 50000, pitch=-28., yaw=-42.).light_component
+    sun = light(unreal.DirectionalLight, "Sun", 50000, pitch=-23., yaw=-42.).light_component
     sun.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sun.set_intensity(9.)
-    sun.set_light_color(_linear("FFECCD"))
+    sun.set_intensity(8.5)
+    sun.set_light_color(_linear("FFE3B8"))
     sun.set_editor_property("atmosphere_sun_light", True)
     sun.set_editor_property("cast_shadows", True)
+    _optional(sun, "cast_cloud_shadows", False)
     light(unreal.SkyAtmosphere, "SkyAtmosphere")
     cloud = getattr(unreal, "VolumetricCloud", None)
     if cloud:
-        light(cloud, "VolumetricCloud")
+        layer = light(cloud, "VolumetricCloud").get_component_by_class(unreal.VolumetricCloudComponent)
+        for key in ("view_sample_count_scale", "shadow_view_sample_count_scale"):
+            _optional(layer, key, .35)
     else:
         unreal.log_warning("GemenosPilot: VolumetricCloud class unavailable")
     sky = light(unreal.SkyLight, "SkyLight", 50000).light_component
     sky.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sky.set_intensity(2.2)
-    sky.set_editor_property("real_time_capture", True)
+    sky.set_intensity(1.45)
+    sky.set_editor_property("real_time_capture", False)
     # The Editor labels this "Lower Hemisphere Is Solid Color".
     sky.set_editor_property("lower_hemisphere_is_black", False)
 
@@ -774,14 +835,14 @@ def _lighting(actors, z):
     fog.set_editor_property("fog_density", .00055)
     fog.set_editor_property("start_distance", 2500.)
     _optional(fog, "fog_inscattering_luminance", unreal.LinearColor(.50, .56, .62, 1.))
-    _optional(fog, "enable_volumetric_fog", True)
-    _optional(fog, "volumetric_fog_scattering_distribution", .5)
+    fog.set_editor_property("enable_volumetric_fog", False)
     volume = light(unreal.PostProcessVolume, "PostProcess", z)
     volume.set_editor_property("unbound", True)
     settings = volume.get_editor_property("settings")
     grading = dict(auto_exposure_min_brightness=.25, auto_exposure_max_brightness=2.,
-                   auto_exposure_bias=.75, white_temp=6100., film_slope=.88, film_toe=.55,
-                   film_shoulder=.26, vignette_intensity=.20, bloom_intensity=.35,
+                   auto_exposure_bias=.25, white_temp=5950., film_slope=.88, film_toe=.55,
+                   film_shoulder=.26, vignette_intensity=.22, bloom_intensity=.30,
+                   color_contrast=unreal.Vector4(1.06, 1.06, 1.06, 1.),
                    color_saturation=unreal.Vector4(1., 1., 1., 1.045),
                    dynamic_global_illumination_method=unreal.DynamicGlobalIlluminationMethod.LUMEN,
                    reflection_method=unreal.ReflectionMethod.LUMEN)
@@ -926,6 +987,7 @@ def main():
     summary = dict(map_path=MAP_PATH, aoi=AOI, pilot_import=pilot, building_shells=shell_info,
                    shells_with_collision=shell_info["spawned"], terrain_proxy=terrain,
                    roads={k: len(v["ids"]) for k, v in ribbons.items()}, plants=len(plants),
+                   trim_instances=sum(instances.get(key, 0) for key in TRIM), trim_budget=TRIM_BUDGET,
                    mesh_instances=instances, gameplay=counts, player_start_cm=start["location"],
                    yaw=start["yaw"], slope_roof_check=_analyze_slope_roof_edges(bundle), level_saved=True)
     unreal.log("=== BUILD_GEMENOS_SUMMARY ===")

@@ -10,6 +10,7 @@ class ASurvivalCharacter;
 class ASurvivalInfectedEnemy;
 class USurvivalInventoryViewModel;
 class USurvivalSimulationSubsystem;
+struct FSurvivalFrameProbe;
 namespace survival_core { class SliceCoordinator; }
 
 /** Sends both devices through one semantic path (D-003) and hosts the inventory ViewModel. */
@@ -66,6 +67,7 @@ private:
     int32 RawFrameCount = 0; // Every frame, including the warm-up.
     double RawFrameSeconds = 0;
     TArray<double> FrameTimes;
+    TSharedPtr<FSurvivalFrameProbe> FrameProbe;
     FVector Village = FVector::ZeroVector;
     FRotator Street = FRotator::ZeroRotator;
     void HandleAxes(const FInputActionValue& Value, bool bGamepad, bool bLook);

@@ -301,18 +301,18 @@ def test_lighting_adapter_keeps_runtime_tags_and_rotation(editor):
     actors.spawn_actor_from_class.side_effect = spawn
     builder._lighting(actors, 14000)
     sun = spawned[ue.DirectionalLight]
-    assert sun.rotation == {"roll":0, "pitch":-28, "yaw":-42}
-    sun.light_component.set_intensity.assert_called_once_with(9.)
-    # Ivory FFECCD in linear space; set_light_color converts it back to sRGB.
-    assert any(c.args == pytest.approx((1., .8388, .6105, 1.), abs=1e-3) for c in ue.LinearColor.call_args_list)
+    assert sun.rotation == {"roll":0, "pitch":-23, "yaw":-42}
+    sun.light_component.set_intensity.assert_called_once_with(8.5)
+    # Golden ivory FFE3B8 in linear space; set_light_color converts it back to sRGB.
+    assert any(c.args == pytest.approx((1., .7682, .4793, 1.), abs=1e-3) for c in ue.LinearColor.call_args_list)
     sun.light_component.set_light_color.assert_called_once_with(ue.LinearColor.return_value)
     sun.light_component.set_editor_property.assert_any_call("atmosphere_sun_light", True)
-    spawned[ue.SkyLight].light_component.set_editor_property.assert_any_call("real_time_capture", True)
-    spawned[ue.SkyLight].light_component.set_intensity.assert_called_once_with(2.2)
+    spawned[ue.SkyLight].light_component.set_editor_property.assert_any_call("real_time_capture", False)
+    spawned[ue.SkyLight].light_component.set_intensity.assert_called_once_with(1.45)
     spawned[ue.SkyLight].light_component.set_editor_property.assert_any_call("lower_hemisphere_is_black", False)
     fog = spawned[ue.ExponentialHeightFog]
     fog.component.set_editor_property.assert_any_call("fog_density", .00055)
-    fog.component.set_editor_property.assert_any_call("enable_volumetric_fog", True)
+    fog.component.set_editor_property.assert_any_call("enable_volumetric_fog", False)
     for actor, name in ((sun, "Sun"), (fog, "HeightFog"), (spawned[ue.SkyLight], "SkyLight")):
         label = "GemenosPilot_" + name
         actor.set_actor_label.assert_called_once_with(label)
@@ -320,9 +320,13 @@ def test_lighting_adapter_keeps_runtime_tags_and_rotation(editor):
     spawned[ue.PostProcessVolume].set_editor_property.assert_any_call("unbound", True)
     settings = spawned[ue.PostProcessVolume].get_editor_property("settings")
     for field, value in (("auto_exposure_min_brightness", .25), ("auto_exposure_max_brightness", 2.),
-                         ("auto_exposure_bias", .75), ("white_temp", 6100.)):
+                         ("auto_exposure_bias", .25), ("white_temp", 5950.),
+                         ("vignette_intensity", .22), ("bloom_intensity", .30)):
         settings.set_editor_property.assert_any_call(field, value)
         settings.set_editor_property.assert_any_call("override_"+field, True)
+    ue.Vector4.assert_any_call(1.06, 1.06, 1.06, 1.)
+    settings.set_editor_property.assert_any_call("override_color_contrast", True)
+    sun.light_component.set_editor_property.assert_any_call("cast_cloud_shadows", False)
     spawned[ue.PostProcessVolume].set_editor_property.assert_any_call("settings", settings)
 
 
@@ -408,7 +412,7 @@ def test_groves_bound_tree_count_near_play(world, editor):
     assert kept == builder._groves(plants, world.roads, world.start)
     assert len(set(kept)) == len(kept) and set(kept) <= set(plants)
     trees = [p for p in kept if p[0] != "scrub"]
-    assert 600 <= len(trees) <= 900
+    assert 450 <= len(trees) <= 650
     distances = [math.dist((p[1][0]/100, -p[1][1]/100), world.start["xy"]) for p in kept]
     assert max(distances) < 1200
     assert builder._groves([], world.roads, world.start) == []
@@ -426,17 +430,26 @@ def test_instance_shadows_and_cull_distances(editor):
         builder._spawn_instances(MagicMock(), {key: ["transform"]}, {key: "mesh"}, {})
         components[key] = comp
 
-    for key in (*ph.FOLIAGE, *ph.ROCKS, "Pane", "covered_car"):
+    for key in (*ph.FOLIAGE, *ph.ROCKS, *sorted(builder.TRIM), "covered_car"):
         spawn(key)
-    for key, limits in (("grass_medium_01", (2800, 4500)), ("fern_02", (3500, 5800)),
-                        ("didelta_spinosa", (7000, 12000)), *((k, (18000, 32000)) for k in ph.ROCKS),
-                        *((k, (38000, 65000)) for k in ph.FOLIAGE[:3]), ("covered_car", (24000, 30000))):
+    for key, limits in (("grass_medium_01", (2200, 3500)), ("fern_02", (3000, 4500)),
+                        ("didelta_spinosa", (6000, 9500)), *((k, (14000, 22000)) for k in ph.ROCKS),
+                        *((k, (32000, 50000)) for k in ph.FOLIAGE[:3]),
+                        ("Frame", (7000, 10000)), ("Mullion", (7000, 10000)), ("Pane", (24000, 32000)),
+                        ("Shutter", (24000, 32000)), ("covered_car", (24000, 30000))):
         components[key].set_cull_distances.assert_called_once_with(*limits)
     off = {key for key, comp in components.items() if comp.set_cast_shadow.called}
-    assert off == {"grass_medium_01", "fern_02", "didelta_spinosa", "Pane"}
+    assert off == {"grass_medium_01", "fern_02", "didelta_spinosa", *builder.TRIM}
+
+    def disabled(flag):
+        return {key for key, comp in components.items()
+                if any(c.args == (flag, False) for c in comp.set_editor_property.call_args_list)}
+
+    assert disabled("affect_distance_field_lighting") == {*ph.FOLIAGE, *builder.TRIM}
+    assert disabled("affect_dynamic_indirect_lighting") == builder.TRIM
 
 
-def test_shell_trim_follows_edge_and_skips_distant_buildings(world, editor):
+def test_shell_trim_tiers_and_buried_windows(world, editor):
     from collections import defaultdict
     from ue_importer.tests.test_building_shells import row
     builder, ue = editor
@@ -444,17 +457,46 @@ def test_shell_trim_follows_edge_and_skips_distant_buildings(world, editor):
     ue.Transform = lambda **values: values
     shell = bs.shell_mesh(row(), ue=True)
     spec = dict(shell, vertices_cm=shell["vertices"])
-    groups = defaultdict(list)
     hf = SimpleNamespace(sample=lambda x, y: 100)
-    builder._facades(groups, [spec], world.start, hf)
-    assert not groups
-    builder._facades(groups, [spec], {"location": (0, 0, 10000)}, hf)
-    assert all(groups[k] for k in ("Joinery", "Pane", "Frame", "Stone", "Hinge", "Mullion"))
-    far = defaultdict(list)
-    builder._facades(far, [spec], {"location": (-45000, 0, 10000)}, hf)
-    assert far.keys() == groups.keys()
-    assert groups["Shutter"] or groups["ShutterBlue"]
-    assert groups["Roof_Terracotta"] or groups["Roof_Weathered"]
-    for pane in groups["Pane"]:
+    street = [{"kind": "residential", "geometry": {"coordinates": [[-5, 14], [17, 14]]}}]
+
+    def dress(distance, roads=(), rows=()):
+        groups = defaultdict(list)
+        placed = builder._facades(groups, [spec], {"location": (-distance, 0, 10000)}, hf, roads, rows)
+        assert placed == sum(map(len, groups.values()))
+        return groups
+
+    near = dress(0)
+    assert all(near[k] for k in ("Joinery", "Pane", "Frame", "Stone", "Mullion"))
+    assert near["Shutter"] or near["ShutterBlue"]
+    assert near["Roof_Terracotta"] or near["Roof_Weathered"]
+    for pane in near["Pane"]:
         x, y, _ = pane["location"]
         assert x < 0 or x > 1200 or y < -600 or y > 0
+    middle = dress(20000)
+    assert len(middle["Pane"]) == len(middle["Shutter"] + middle["ShutterBlue"]) > 0
+    assert not middle["Mullion"]
+    assert not dress(35000)["Pane"]
+    facing = dress(35000, street)["Pane"]
+    assert facing and all(pane["location"][1] < -600 for pane in facing)
+    assert not dress(45000, street)
+    # A taller terraced house against the north wall hides its windows. A low one does not.
+    wall = [[[0, 6], [12, 6], [12, 12], [0, 12]]]
+    assert not dress(35000, street, [dict(footprint=wall, eave_z_m=999)])["Pane"]
+    assert dress(35000, street, [dict(footprint=wall, eave_z_m=0)])["Pane"] == facing
+    builder.TRIM_BUDGET = 5
+    assert not dress(0)
+    ue.log_warning.assert_called_once()
+
+
+def test_real_map_trim_fits_budget_without_truncation(world, editor):
+    from collections import defaultdict
+    builder, ue = editor
+    plan = bs.plan_shells(BUNDLE)
+    bs.prepare_shells(plan, world.rows, gp.plan_import()["buildings"], world.hf)
+    groups = defaultdict(list)
+    placed = builder._facades(groups, plan["shells"], world.start, world.hf, world.roads, world.rows)
+    print({key: len(group) for key, group in groups.items()}, placed)
+    assert 12000 < placed <= builder.TRIM_BUDGET == 18000
+    assert set(groups) <= builder.TRIM
+    ue.log_warning.assert_not_called()

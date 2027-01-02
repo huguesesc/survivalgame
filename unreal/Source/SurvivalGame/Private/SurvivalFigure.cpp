@@ -167,9 +167,9 @@ void USurvivalFigure::Build(ACharacter* Person, bool Infected)
         Rigged = Manny;
         return;
     }
-    const FLinearColor Cloth = Infected ? FromHexSRGB(TEXT("7E8270")) : FromHexSRGB(TEXT("6B7156"));
+    const FLinearColor Cloth = Infected ? FromHexSRGB(TEXT("454736")) : FromHexSRGB(TEXT("6B7156"));
     const FLinearColor Dark = FromHexSRGB(TEXT("3A4149"));
-    const FLinearColor Skin = Infected ? FLinearColor(.30f,.31f,.25f) : FLinearColor(.31f,.19f,.12f);
+    const FLinearColor Skin = Infected ? FromHexSRGB(TEXT("8A8C78")) : FLinearColor(.31f,.19f,.12f);
     Part(this, {0,0,124}, {31,46,66}, Cloth, TEXT("Sphere"));
     Part(this, {0,0,97}, {28,37,23}, Dark, TEXT("Sphere"));
     Part(this, {0,0,105}, {29,39,7}, Dark, TEXT("Cylinder"));

@@ -228,12 +228,12 @@ void ASurvivalLootContainerActor::BeginPlay()
     using namespace SurvivalVisual;
     const auto Kind = KindName();
     FVector Size(66,46,42);
-    Tint = FromHexSRGB(TEXT("9E7B42"));
-    if (Kind == TEXT("weapon")) { Size = {108,42,24}; Tint = FromHexSRGB(TEXT("2B3B24")); }
-    if (Kind == TEXT("ammo")) { Size = {42,29,32}; Tint = FromHexSRGB(TEXT("25402A")); }
-    if (Kind == TEXT("medical")) { Size = {48,36,32}; Tint = FromHexSRGB(TEXT("DDDCD6")); }
+    Tint = FromHexSRGB(TEXT("6F6349"));
+    if (Kind == TEXT("weapon")) { Size = {108,42,24}; Tint = FromHexSRGB(TEXT("333828")); }
+    if (Kind == TEXT("ammo")) { Size = {42,29,32}; Tint = FromHexSRGB(TEXT("3E3029")); }
+    if (Kind == TEXT("medical")) { Size = {48,36,32}; Tint = FromHexSRGB(TEXT("4A4F38")); }
     if (Kind == TEXT("water")) { Size = {33,25,48}; Tint = FromHexSRGB(TEXT("235A8C")); }
-    LidTint = Kind == TEXT("medical") ? FromHexSRGB(TEXT("9E2622")) : Tint*1.35f;
+    LidTint = Tint*1.15f;
     Height = Size.Z;
     Mesh->SetRelativeLocation({0,0,Height/2});
     Mesh->SetRelativeScale3D(Size/100.);
@@ -251,7 +251,7 @@ void ASurvivalLootContainerActor::BeginPlay()
     {
         if (Kind == TEXT("medical"))
         {
-            const FLinearColor Red = LidTint;
+            const FLinearColor Red = FromHexSRGB(TEXT("7A2A24"));
             Part(Pivot,{0,Sign*18.5,17},{6,2,21},Red);
             Part(Pivot,{0,Sign*18.5,17},{21,2,6},Red);
             Part(Pivot,{Sign*24.5,0,17},{2,6,21},Red);
@@ -264,7 +264,7 @@ void ASurvivalLootContainerActor::BeginPlay()
         else
         {
             Part(Pivot,{Sign*Size.X*.34,0,Height*.5},{5,Size.Y+1,Height},Trim);
-            Part(Pivot,{0,Sign*Size.Y*.5,Height*.8},{10,3,7},{.64f,.48f,.21f});
+            Part(Pivot,{0,Sign*Size.Y*.5,Height*.8},{10,3,7},{.20f,.16f,.10f});
         }
     }
     if (Kind == TEXT("water")) Part(Pivot,{0,0,62},{22,6,4},Trim);

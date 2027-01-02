@@ -12,12 +12,12 @@ namespace SurvivalPilot
 namespace sc = survival_core;
 
 // Degrees above the horizon for the rendered sun. The equinox arc is too low for a bright
-// late afternoon, so hold 26-30 degrees from 16:00 to 17:30 and rejoin the arc after sunset.
+// late afternoon, so hold 22-25 degrees from 16:15 to 17:30 and rejoin the arc after sunset.
 // Presentation only. Stealth and solar panels keep the core's own sun.
 inline double SunPitch(double Hour)
 {
     const auto Ramp = [Hour](double From, double To) { return std::clamp((Hour-From)/(To-From), 0., 1.); };
-    return sc::solar_elevation(Hour)*180/std::numbers::pi + 8.5*Ramp(14,16) + 12.2*Ramp(16,17.5) - 20.7*Ramp(17.5,19.25);
+    return sc::solar_elevation(Hour)*180/std::numbers::pi + 4*Ramp(14,16) + 12.85*Ramp(16,17.5) - 16.85*Ramp(17.5,19.25);
 }
 
 inline sc::SliceSeed NewSeed()

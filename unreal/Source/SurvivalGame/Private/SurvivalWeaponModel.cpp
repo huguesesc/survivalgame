@@ -11,11 +11,11 @@ constexpr float FlashSeconds = .055f;
 const FRotator Along(90,0,0); // Turns a cylinder onto the barrel axis.
 
 struct FFinish { const TCHAR* Color; float Roughness; float Metallic; };
-constexpr FFinish Parkerized{TEXT("454A52"), .36f, .6f};
-constexpr FFinish Polymer{TEXT("32363C"), .58f, 0.f};
-constexpr FFinish Furniture{TEXT("4D4B3F"), .7f, 0.f};
-constexpr FFinish Steel{TEXT("686E76"), .34f, .9f};
-constexpr FFinish Recess{TEXT("17191C"), .9f, 0.f};
+constexpr FFinish Parkerized{TEXT("2A2E34"), .34f, .65f};
+constexpr FFinish Polymer{TEXT("1E2126"), .58f, 0.f};
+constexpr FFinish Furniture{TEXT("1E2126"), .7f, 0.f};
+constexpr FFinish Steel{TEXT("4A4F56"), .34f, .9f};
+constexpr FFinish Recess{TEXT("0E0F11"), .9f, 0.f};
 
 UStaticMeshComponent* Slab(USceneComponent* Parent, FVector At, FVector Size, const FFinish& Finish,
                           double Pitch = 0)

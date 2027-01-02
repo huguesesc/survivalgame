@@ -29,6 +29,8 @@ TINTS = {
 # Multiplied onto the olive-brown leaf scans. Bark keeps its source color.
 LEAF_TINTS = {"fir_tree_01": (.62, 1.12, .85), "fir_sapling_medium": (.62, 1.2, .9),
               "island_tree_01": (.68, 1., 1.5)}
+# Weathered charcoal, multiplied onto both asphalt scans.
+ROAD_TINT = (.38, .40, .44)
 # The selected Blender FBXs contain alternative objects, some with overlapping
 # LODs. Keep every component of one assembly before UE's combine-meshes pass.
 VARIANTS = {
@@ -318,7 +320,7 @@ float n = 0.;
 }
 float height = smoothstep(10500., 39000., P.z);
 return float4(smoothstep(.33,.67,n+.2*height-.1), .35*(1.-smoothstep(.2,.36,n)),
-              1.-smoothstep(.80,.88,normalize(N).z+.03*(n-.5)), lerp(.3,.6,n));
+              1.-smoothstep(.81,.87,normalize(N).z+.03*(n-.5)), lerp(.3,.6,n));
 """, 4, -1450, -730)
     # Project cliff faces along all three axes to keep strata on steep slopes.
     side = [_custom(mat, {"P": pos}, f"return float2(P.{axis},-P.z) / 420.;", 2,
@@ -332,17 +334,18 @@ return float4(smoothstep(.33,.67,n+.2*height-.1), .35*(1.-smoothstep(.2,.36,n)),
             samples[pin] = _sample(mat, tex, uv, role, -2200 + (j % 2)*370, y+(j//2)*335)
         for j, pin in enumerate(("XZ", "YZ")):
             samples[pin] = _sample(mat, sets["cliff_side"][role], side[j], role, -1450, y+j*335)
-        result = {"Diffuse": "v", "Normal": "normalize(v)", "Rough": "v.g", "AO": "v.r"}[role]
+        result = {"Diffuse": "v", "Normal": "normalize(v*float3(1.6,1.6,1.))", "Rough": "v.g", "AO": "v.r"}[role]
         grade = ""
         if role == "Diffuse":
             samples.update(macro)
-            # Dry olive-sage ground. The cliff scan is orange, so keep only its
-            # luminance and recolor it as grey-buff limestone.
+            # Dark olive-sage ground drifting between ochre and green patches. The
+            # cliff scan is orange, so keep only its luminance as warm limestone.
             grade = """
-Dry = lerp(Dry,DryM,W.w) * float3(.57,.75,.61);
-Grass = lerp(Grass,GrassM,W.w) * float3(.80,1.23,1.5);
-Mud *= float3(1.5,1.6,1.7);
-cliff = min(dot(cliff,float3(.2126,.7152,.0722)) * float3(3.55,3.2,2.6), .65);"""
+float drift = saturate((W.w-.3)/.3);
+Dry = lerp(Dry,DryM,W.w) * float3(.57,.75,.61) * lerp(float3(.78,.72,.60),float3(.68,.75,.62),drift);
+Grass = lerp(Grass,GrassM,W.w) * float3(.80,1.23,1.5) * lerp(float3(.78,.74,.60),float3(.68,.76,.62),drift);
+Mud *= float3(1.5,1.6,1.7) * .74;
+cliff = min(dot(cliff,float3(.2126,.7152,.0722)) * float3(3.7,3.3,2.65), float3(.68,.62,.52));"""
         expr = _custom(mat, dict(samples, W=weights, N=normal), """
 float3 a = pow(abs(normalize(N)),4.);
 a /= max(.001, a.x+a.y+a.z);
@@ -435,9 +438,10 @@ def run(cache, force=False):
     instances = defaultdict(dict)
     for (asset, group), maps in sorted(sets.items()):
         maps = {**sets.get((asset, ""), {}), **maps}
-        scale = 1. if asset in ph.MODELS else (.23 if asset in ph.ROADS else .5)
+        scale = 1. if asset in ph.MODELS else (.52 if asset in ph.ROADS else .5)
         parent = masked if "Alpha" in maps else world
-        tint = LEAF_TINTS.get(asset, (1., 1., 1.)) if "Alpha" in maps else (1., 1., 1.)
+        tint = ROAD_TINT if asset in ph.ROADS else (
+            LEAF_TINTS.get(asset, (1., 1., 1.)) if "Alpha" in maps else (1., 1., 1.))
         instances[asset][group] = _instance(asset + ("_" + group if group else ""),
                                              parent, maps, force, tint, scale)
     surfaces = {a: m for (a, group), m in sets.items() if not group}

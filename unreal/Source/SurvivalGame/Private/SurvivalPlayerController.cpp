@@ -1,11 +1,13 @@
 #include "SurvivalPlayerController.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "ChartCreation.h"
 #include "CollisionQueryParams.h"
 #include "Engine/HitResult.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/DirectionalLight.h"
+#include "Engine/Engine.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/HUD.h"
@@ -31,6 +33,18 @@
 #include "SurvivalSimulationSubsystem.h"
 
 namespace sc = survival_core;
+
+/** Thread and GPU times from the engine's own frame counters, summed over the measured frames. */
+struct FSurvivalFrameProbe : IPerformanceDataConsumer
+{
+    virtual void StartCharting() override {}
+    virtual void StopCharting() override {}
+    virtual void ProcessFrame(const FFrameData& Frame) override
+    {
+        Last = FVector4d(Frame.GameThreadTimeSeconds,Frame.RenderThreadTimeSeconds,Frame.RHIThreadTimeSeconds,Frame.GPUTimeSeconds);
+    }
+    FVector4d Last = FVector4d(0,0,0,0), Total = FVector4d(0,0,0,0);
+};
 
 namespace
 {
@@ -504,6 +518,13 @@ void ASurvivalPlayerController::FinishVerification(const FString& Folder)
         Total ? Count*1000./Total : 0.,Quantile(.50),Quantile(.95),Count ? 1000./FrameTimes.Last() : 0.,
         Count ? FrameTimes[0] : 0.,Count ? FrameTimes.Last() : 0.,
         Count,RawFrameSeconds ? RawFrameCount/RawFrameSeconds : 0.,RawFrameCount-Count,VerifyStage);
+    if (FrameProbe)
+    {
+        const FVector4d Ms = FrameProbe->Total * (1000. / FMath::Max(1,Count));
+        UE_LOG(LogSurvival,Display,TEXT("Verify timing, mean ms: game %.2f, render %.2f, RHI %.2f, GPU %.2f"),Ms.X,Ms.Y,Ms.Z,Ms.W);
+        GEngine->RemovePerformanceDataConsumer(FrameProbe);
+        FrameProbe.Reset();
+    }
     // verify_fps.json is the earlier name. Existing scripts still read it.
     for (const TCHAR* Name : {TEXT("verify_metrics.json"),TEXT("verify_fps.json")})
         if (!FFileHelper::SaveStringToFile(Json,*(Folder/Name),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
@@ -523,6 +544,8 @@ void ASurvivalPlayerController::VerifyFrame()
     {
         VerifyStart = PreviousTime = Now;
         IFileManager::Get().MakeDirectory(*Dir,true);
+        FrameProbe = MakeShared<FSurvivalFrameProbe>();
+        GEngine->AddPerformanceDataConsumer(FrameProbe);
         Village = Survivor->GetActorLocation();
         Street = FRotator(-5,GetControlRotation().Yaw,0); // PlayerStart follows the street.
     }
@@ -534,7 +557,11 @@ void ASurvivalPlayerController::VerifyFrame()
         const bool bWarm = RawFrameCount >= VerifyWarmupFrames && PreviousTime >= VerifyStart + VerifyWarmup;
         ++RawFrameCount;
         RawFrameSeconds += Now - PreviousTime;
-        if (bWarm && !bSkipCaptureFrame) FrameTimes.Add((Now-PreviousTime)*1000);
+        if (bWarm && !bSkipCaptureFrame)
+        {
+            FrameTimes.Add((Now-PreviousTime)*1000);
+            FrameProbe->Total += FrameProbe->Last;
+        }
     }
     bSkipCaptureFrame = false;
     PreviousTime = Now;

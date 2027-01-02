@@ -161,3 +161,17 @@ def test_fbx_import_and_material_slots(importer, monkeypatch, key, nanite):
     if not nanite:
         assert [c.kwargs["percent_triangles"] for c in ue.StaticMeshReductionSettings.call_args_list] == [
             .04, .025, .008, .002]
+
+
+def test_asphalt_is_charcoal_with_fine_grain(importer, monkeypatch):
+    imp, _ = importer
+    roles = ("Diffuse", "nor_dx", "Rough", "AO")
+    files = [dict(path=role, role=role, group="") for role in roles]
+    monkeypatch.setattr(ph, "verify_cache", lambda cache: {"assets": {
+        key: {"files": files} for key in (*ph.ROADS, "clay_roof_tiles")}})
+    monkeypatch.setattr(imp, "_texture", lambda *args: "texture")
+    instance = MagicMock()
+    monkeypatch.setattr(imp, "_instance", instance)
+    imp.run(Path("cache"))
+    looks = {c.args[0]: c.args[4:] for c in instance.call_args_list}
+    assert looks == {**dict.fromkeys(ph.ROADS, ((.38, .40, .44), .52)), "clay_roof_tiles": ((1., 1., 1.), .5)}

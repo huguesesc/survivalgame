@@ -96,10 +96,10 @@ IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurvivalPilotSunTest, "Survival.Pilot.Afternoo
 
 bool FSurvivalPilotSunTest::RunTest(const FString&)
 {
-    for (double Hour=16; Hour<=17.5; Hour+=.25)
+    for (double Hour=16.25; Hour<=17.5; Hour+=.25)
     {
         const double Pitch = SurvivalPilot::SunPitch(Hour);
-        TestTrue(TEXT("Late afternoon sun stays at 26-30 degrees"),Pitch >= 26 && Pitch <= 30);
+        TestTrue(TEXT("Late afternoon sun stays at 22-25 degrees"),Pitch >= 22 && Pitch <= 25);
     }
     for (double Hour=12; Hour<23.75; Hour+=.25)
         TestTrue(TEXT("The sun only sinks after noon"),SurvivalPilot::SunPitch(Hour+.25) < SurvivalPilot::SunPitch(Hour));

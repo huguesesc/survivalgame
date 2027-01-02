@@ -237,8 +237,8 @@ UStaticMeshComponent* USurvivalMannequin::Wear(const TCHAR* Bone, FVector Offset
 TArray<UStaticMeshComponent*> USurvivalMannequin::Dress(bool bInfected, uint32 Seed)
 {
     using SurvivalVisual::FromHexSRGB;
-    static const TCHAR* Jackets[] = {TEXT("7E8270"), TEXT("868173"), TEXT("737D78"), TEXT("8C8269")};
-    static const TCHAR* Trousers[] = {TEXT("5A5B55"), TEXT("675F52"), TEXT("50575E")};
+    static const TCHAR* Jackets[] = {TEXT("3A3B38"), TEXT("4A4334"), TEXT("3E464C"), TEXT("454736")};
+    static const TCHAR* Trousers[] = {TEXT("2A2B2A"), TEXT("3B342B"), TEXT("2D3338")};
     const FLinearColor Jacket = FromHexSRGB(bInfected ? Jackets[Seed % 4] : TEXT("6B7156"));
     const FLinearColor Legwear = FromHexSRGB(bInfected ? Trousers[Seed / 4 % 3] : TEXT("4A5157"));
     for (int32 Slot = 0; Slot < GetNumMaterials(); ++Slot)
@@ -251,8 +251,10 @@ TArray<UStaticMeshComponent*> USurvivalMannequin::Dress(bool bInfected, uint32 S
     TArray<UStaticMeshComponent*> Worn;
     if (bInfected)
     {
-        const FLinearColor Grime = Jacket * .7f;
-        Worn.Add(Wear(TEXT("head"), {-1,0,11}, {21,18,14}, FromHexSRGB(Seed & 1 ? TEXT("4A433A") : TEXT("5E564C")), Ball));
+        const FLinearColor Grime = Jacket * .6f;
+        Worn.Add(Wear(TEXT("head"), {-1,0,11}, {21,18,14}, FromHexSRGB(Seed & 1 ? TEXT("26221D") : TEXT("332D26")), Ball));
+        // The head shares a material slot with the trousers, so the pale face is its own piece.
+        Worn.Add(Wear(TEXT("head"), {4,0,6}, {19,16.5,20}, FromHexSRGB(TEXT("8A8C78")), Ball));
         Worn.Add(Wear(TEXT("neck_01"), {1,0,2}, {19,22,11}, Grime, Ball));
         Worn.Add(Wear(TEXT("spine_04"), {0,0,2}, {28,36,38}, Jacket * .9f, Ball));
         Worn.Add(Wear(TEXT("pelvis"), {0,0,2}, {27,35,13}, Grime, Tube));
