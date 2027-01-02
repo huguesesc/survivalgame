@@ -35,12 +35,26 @@ PALETTE = {
     "Wall_Limestone": ("CFC6B4", .85), "Wall_PaleTerracotta": ("C99778", .85),
     "Shutter": ("29443D", .73), "ShutterBlue": ("37485A", .73),
     "Joinery": ("473225", .81), "Frame": ("D4C7AA", .76),
-    "Pane": ("263537", .22), "Stone": ("A4957E", .91), "Kerb": ("AAA291", .87),
+    "Pane": ("263537", .22), "Stone": ("A4957E", .91), "Kerb": ("A8A092", .88),
     "Roof_Terracotta": ("A65438", .78),
     "Road_Asphalt": ("36383B", .82), "Road_Gravel": ("9B8D78", .92),
     "Foliage_Pine": ("2D4A28", .88), "Foliage_Bark": ("5A4332", .9),
     "Foliage_Scrub": ("556638", .9), "Timber": ("886344", .86),
 }
+
+# Instance cull start/end in cm. Anything unlisted uses 240/300 m.
+CULL = {
+    "grass_medium_01": (2800, 4500), "fern_02": (3500, 5800),
+    **dict.fromkeys(("didelta_spinosa", "Scrub"), (7000, 12000)),
+    **dict.fromkeys(ph.ROCKS, (18000, 32000)),
+    **dict.fromkeys((*ph.FOLIAGE[:3], "Pine", "Bark"), (38000, 65000)),
+    # Trim must stay visible across the whole dressed radius.
+    **dict.fromkeys(("Frame", "Pane", "Joinery", "Shutter", "ShutterBlue", "Stone",
+                     "Roof_Terracotta", "Roof_Weathered"), (46000, 60000)),
+    **dict.fromkeys(("Hinge", "Mullion"), (5000, 8000)),
+}
+NO_SHADOW = {"grass_medium_01", "fern_02", "didelta_spinosa", "Scrub",
+             "Frame", "Pane", "Joinery", "Hinge", "Mullion"}
 
 
 def _optional(obj, key, value):
@@ -128,6 +142,11 @@ float2 tile = float2(dot(P.xy, float2(slope.y,-slope.x))/22., dot(P.xy,slope)/34
 float roll = sin(6.283185*tile.x);
 float lip = smoothstep(.0,.13,frac(tile.y));
 return tint * (1. + (.12*roll+.24*(lip-1.))*saturate(1.-footprintCM/25.));
+"""
+# Each metre of kerb weathers differently and stays below the stone's clean albedo.
+_KERB = """
+float2 stone = floor(P.xy / 100.0);
+return tint * lerp(.58, .82, frac(sin(dot(stone, float2(12.9898, 78.233))) * 43758.5453));
 """
 
 
@@ -232,7 +251,7 @@ def _material(key, rgb=None, roughness=.68, texture=None):
         color = leaves
     else:
         position = node("WorldPosition", -1250, 0)
-        code = "return tint;"
+        code = _KERB if key == "Kerb" else "return tint;"
         inputs = {"Albedo": color}
         if key.startswith("Wall") or key.startswith("Roof"):
             relative = node("Subtract", -830, 0)
@@ -300,9 +319,19 @@ def _surface_mesh(actors, spec, material, folder):
     _configure_mesh(comp, [material])
 
 
+def _shading_normal(hf, x, y, reach=24):
+    """Slope over 48 m. Adjacent survey samples are stepped and would stripe hillsides."""
+    x, y = x/100, -y/100
+    n = ((hf.sample(x-reach, y)-hf.sample(x+reach, y))/(2*reach),
+         (hf.sample(x, y+reach)-hf.sample(x, y-reach))/(2*reach), 1)
+    length = math.hypot(*n)
+    return tuple(v/length for v in n)
+
+
 def _spawn_terrain_mesh(actors, hf, grid, material):
     info = dict(grid=[hf.res, hf.res], verts=0, tris=0, sections=0)
     for tile in gp.terrain_tiles(hf, grid):
+        tile["normals"] = [_shading_normal(hf, x, y) for x, y, _ in tile["vertices"]]
         _surface_mesh(actors, tile, material, "Terrain")
         info["sections"] += 1
         info["verts"] += len(tile["vertices"])
@@ -398,6 +427,7 @@ def _world_materials(masks, grid):
         mats[key] = mat or _material(key, *args)
     mats["Roof_Weathered"] = instance("clay_roof_tiles_02") or mats["Roof_Terracotta"]
     mats["Road_Patched"] = instance("asphalt_04") or mats["Road_Asphalt"]
+    mats.update(Hinge=mats["Joinery"], Mullion=mats["Frame"])
     terrain = _free("Materials/M_GemenosTerrain_Auto")
     if not terrain:
         terrain = _material("GemenosTerrain", texture=_texture(gp.terrain_albedo(masks, grid)))
@@ -415,7 +445,7 @@ def _facades(groups, shells, start, hf):
     for spec in shells:
         vertices = spec["vertices_cm"]
         n = len(vertices)//2
-        if min(math.dist(p[:2], start["location"][:2]) for p in vertices[:n]) > 22000:
+        if min(math.dist(p[:2], start["location"][:2]) for p in vertices[:n]) > 46000:
             continue
         variant = bs.wall_index(spec["id"])
         shutters = ("Shutter", "ShutterBlue")[variant % 2]
@@ -468,18 +498,18 @@ def _facades(groups, shells, start, hf):
                         block("Frame", t, 9, base+110, 134, 12, 226)
                         block("Joinery", t, 17, base+104, 108, 8, 208)
                         block("Stone", t, 23, base+5, 147, 55, 16)
-                        block("Frame", t+38, 23, base+95, 12, 5, 5)
+                        block("Mullion", t+38, 23, base+95, 12, 5, 5)
                         door = True
                         continue
                     block("Frame", t, 4, base+149, 113, 12, 147)
                     block("Pane", t, 11, base+149, 96, 5, 131)
-                    block("Frame", t, 15, base+149, 4, 4, 134)
-                    block("Frame", t, 15, base+165, 99, 4, 4)
+                    block("Mullion", t, 15, base+149, 4, 4, 134)
+                    block("Mullion", t, 15, base+165, 99, 4, 4)
                     block("Frame", t, 10, base+73, 127, 28, 9)
                     for sign in (-1, 1):
                         block(shutters, t+sign*84, 6, base+149, 48, 10, 142)
                         for hinge in (101, 196):
-                            block("Joinery", t+sign*84, 12, base+hinge, 44, 4, 5)
+                            block("Hinge", t+sign*84, 12, base+hinge, 44, 4, 5)
 
 
 def _fit(mesh, xyz, yaw, size, vertical=False, narrow=1.):
@@ -538,7 +568,8 @@ def _roadside(roads, start, hf, houses, occupied):
                     continue
                 yaw = math.degrees(math.atan2(p[1]-q[1], q[0]-p[0]))
                 rise = hf.sample(*q)-hf.sample(*p)
-                yield "Kerb", gp.to_ue(*mid, hf.sample(*mid)+.105), yaw, (
+                # Road surfaces sit 14 cm above the terrain, so the top is 12 cm above the road.
+                yield "Kerb", gp.to_ue(*mid, hf.sample(*mid)+.10), yaw, (
                     math.hypot(edge, rise)*100, 21, 32), math.degrees(math.atan2(rise, edge))
                 if (i+side*2) % 4:
                     continue
@@ -591,6 +622,36 @@ def _understory(start, rows, roads, grid, hf, occupied):
                     yield key, gp.to_ue(*q, hf.sample(*q)-.025), rng.uniform(-180, 180), width*rng.uniform(.6, 1.4)
 
 
+def _groves(plants, roads, start):
+    """Keep at most 850 trees: around spawn, then in roadside and hillside groves."""
+    roadside = gp.road_clearance(roads, 25)
+    zones = defaultdict(list)
+    for plant in plants:
+        kind, (x, y, z), *_ = plant
+        p = x/100, -y/100
+        distance = math.dist(p, start["xy"])
+        if kind == "scrub":
+            zones["scrub" if distance < 900 else None].append(plant)
+        elif distance < 350:
+            zones["spawn"].append(plant)
+        elif distance < 1200 and roadside.blocked(p):
+            zones["road"].append(plant)
+        elif distance < 900 and z > start["location"][2] + 700:
+            zones["hill"].append(plant)
+    rng = random.Random(555)
+    kept = zones["scrub"] + zones["spawn"][:300]
+    for zone, groves in (("road", 21), ("hill", 18)):
+        pool = zones[zone]
+        for _ in range(groves):
+            if not pool:
+                break
+            seed = rng.choice(pool)[1]
+            pool.sort(key=lambda plant: math.dist(plant[1][:2], seed[:2]))
+            kept += pool[:14]
+            del pool[:14]
+    return kept
+
+
 def _dressing(plants, loot, shells, rows, roads, grid, hf, start):
     groups = defaultdict(list)
     models = {key: mesh for key in ph.MODELS if (mesh := _free(f"Models/{key}/SM_{key}"))}
@@ -620,6 +681,14 @@ def _dressing(plants, loot, shells, rows, roads, grid, hf, start):
     for key, pos, yaw, size, pitch in _roadside(roads, start, hf, houses, occupied):
         if key == "Kerb":
             _box(groups, key, pos, size, yaw, pitch)
+        elif key == "modular_chainlink_fence" and key in models:
+            # One upright panel is 0.93 x 2.37 m. Fit its height and chain three
+            # along the road. Fitting its width made a 7.5 m tower.
+            angle = math.radians(yaw)
+            for offset in (-94, 0, 94):
+                x, y = pos[0]+offset*math.cos(angle), pos[1]+offset*math.sin(angle)
+                ground = gp.to_ue(x/100, -y/100, hf.sample(x/100, -y/100)-.03)
+                groups[key].append(_fit(models[key], ground, yaw, 237, True))
         elif key in models:
             groups[key].append(_fit(models[key], pos, yaw, size, key in ("street_lamp_01", "fire_hydrant")))
     fallback = []
@@ -666,17 +735,9 @@ def _spawn_instances(actors, groups, models, materials):
             comp.set_material(0, materials[key if key in materials else "Foliage_"+key])
         solid = key in ("Bark", "Timber", "covered_car", "painted_wooden_bench") or key in ph.ROCKS
         comp.set_collision_profile_name("BlockAll" if solid else "NoCollision")
-        end = 800 if key in (*ph.FOLIAGE[:3], "Pine", "Bark") else 300
-        if key in ("grass_medium_01", "fern_02"):
-            end = 80
+        if key in NO_SHADOW:
             comp.set_cast_shadow(False)
-        elif key in ("didelta_spinosa", "Scrub"):
-            end = 180
-        elif key in ph.ROCKS:
-            end = 550
-        elif key in ("Frame", "Shutter", "ShutterBlue", "Joinery", "Pane"):
-            end = 160
-        comp.set_cull_distances(end*80, end*100)
+        comp.set_cull_distances(*CULL.get(key, (24000, 30000)))
         comp.add_instances(transforms, False, True, False)
         counts[key] = comp.get_instance_count()
         if counts[key] != len(transforms):
@@ -689,10 +750,10 @@ def _lighting(actors, z):
         return _spawn(actors, cls, name, "Lighting", (0, 0, height),
                       tags=("GemenosPilot_"+name,), **angles)
 
-    sun = light(unreal.DirectionalLight, "Sun", 50000, pitch=-18., yaw=-42.).light_component
+    sun = light(unreal.DirectionalLight, "Sun", 50000, pitch=-28., yaw=-42.).light_component
     sun.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sun.set_intensity(5.2)
-    sun.set_light_color(unreal.LinearColor(1., .74, .48, 1.))
+    sun.set_intensity(9.)
+    sun.set_light_color(_linear("FFECCD"))
     sun.set_editor_property("atmosphere_sun_light", True)
     sun.set_editor_property("cast_shadows", True)
     light(unreal.SkyAtmosphere, "SkyAtmosphere")
@@ -703,23 +764,25 @@ def _lighting(actors, z):
         unreal.log_warning("GemenosPilot: VolumetricCloud class unavailable")
     sky = light(unreal.SkyLight, "SkyLight", 50000).light_component
     sky.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sky.set_intensity(1.)
+    sky.set_intensity(2.2)
     sky.set_editor_property("real_time_capture", True)
+    # The Editor labels this "Lower Hemisphere Is Solid Color".
+    sky.set_editor_property("lower_hemisphere_is_black", False)
 
     fog = light(unreal.ExponentialHeightFog, "HeightFog", z).component
     fog.set_mobility(unreal.ComponentMobility.MOVABLE)
-    fog.set_editor_property("fog_density", .008)
-    fog.set_editor_property("start_distance", 5000.)
-    _optional(fog, "fog_inscattering_luminance", unreal.LinearColor(.68, .49, .30, 1.))
-    _optional(fog, "volumetric_fog", True)
+    fog.set_editor_property("fog_density", .00055)
+    fog.set_editor_property("start_distance", 2500.)
+    _optional(fog, "fog_inscattering_luminance", unreal.LinearColor(.50, .56, .62, 1.))
+    _optional(fog, "enable_volumetric_fog", True)
     _optional(fog, "volumetric_fog_scattering_distribution", .5)
     volume = light(unreal.PostProcessVolume, "PostProcess", z)
     volume.set_editor_property("unbound", True)
     settings = volume.get_editor_property("settings")
-    grading = dict(auto_exposure_min_brightness=.4, auto_exposure_max_brightness=1.6,
-                   auto_exposure_bias=0., white_temp=6950., film_slope=.88, film_toe=.55,
-                   film_shoulder=.26, vignette_intensity=.22, bloom_intensity=.31,
-                   color_saturation=unreal.Vector4(1.02, 1., .97, 1.045),
+    grading = dict(auto_exposure_min_brightness=.25, auto_exposure_max_brightness=2.,
+                   auto_exposure_bias=.75, white_temp=6100., film_slope=.88, film_toe=.55,
+                   film_shoulder=.26, vignette_intensity=.20, bloom_intensity=.35,
+                   color_saturation=unreal.Vector4(1., 1., 1., 1.045),
                    dynamic_global_illumination_method=unreal.DynamicGlobalIlluminationMethod.LUMEN,
                    reflection_method=unreal.ReflectionMethod.LUMEN)
     for field, value in grading.items():
@@ -819,7 +882,7 @@ def main():
     start = gp.village_start(rows, roads, hf)
     gameplay = gp.gameplay_plan(rows, roads, ecology, read("waterways"), hf, start)
     masks = gp.terrain_masks(bundle, manifest)
-    plants = gp.scatter_foliage(rows, roads, masks, grid, hf, start)
+    plants = _groves(gp.scatter_foliage(rows, roads, masks, grid, hf, start, 9000), roads, start)
     ribbons = gp.road_ribbons(roads, hf)
     materials, terrain_material = _world_materials(masks, grid)
     _material("SurvivalTint")

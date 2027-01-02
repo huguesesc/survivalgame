@@ -22,10 +22,13 @@ EDIT = unreal.MaterialEditingLibrary
 LIB = unreal.EditorAssetLibrary
 TINTS = {
     "Wall_Ochre": ("beige_wall_001", (1.09, .76, .47)),
-    "Wall_Cream": ("white_stucco", (1., .91, .75)),
+    "Wall_Cream": ("white_stucco", (.86, .80, .68)),
     "Wall_Limestone": ("beige_wall_002", (.97, .94, .88)),
     "Wall_PaleTerracotta": ("white_stucco", (.93, .53, .35)),
 }
+# Multiplied onto the olive-brown leaf scans. Bark keeps its source color.
+LEAF_TINTS = {"fir_tree_01": (.62, 1.12, .85), "fir_sapling_medium": (.62, 1.2, .9),
+              "island_tree_01": (.68, 1., 1.5)}
 # The selected Blender FBXs contain alternative objects, some with overlapping
 # LODs. Keep every component of one assembly before UE's combine-meshes pass.
 VARIANTS = {
@@ -289,21 +292,34 @@ def _terrain(sets, force):
     # slope in pixel-stage shading, independent of the sampled tangent normal.
     normal = _node(mat, "VertexInterpolator", -2900, -600)
     _wire(_node(mat, "VertexNormalWS", -3200, -600), normal, "")
-    uv = _custom(mat, {"P": pos}, """
-float2 m = P.xy * .01;
-return m * .31 + .19 * sin(m.yx * .17) + .32 * sin((m.xy + m.yx*.37) * .051);
-""", 2, -2600, 0)
-    macro_uv = _custom(mat, {"P": pos}, "return float2(P.x*.8-P.y*.6,P.x*.6+P.y*.8)/6700.;",
+    uv = _custom(mat, {"P": pos}, "return P.xy / 450.;", 2, -2600, 0)
+    macro_uv = _custom(mat, {"P": pos}, "return float2(P.x*.8-P.y*.6,P.x*.6+P.y*.8) / 2100.;",
                        2, -2600, -900)
-    macro = _sample(mat, sets["aerial_grass_rock"]["Diffuse"], macro_uv, "Diffuse", -2180, -950)
-    weights = _custom(mat, {"P": pos, "N": normal, "M": macro}, """
+    macro = {pin: _sample(mat, sets[key]["Diffuse"], macro_uv, "Diffuse", -2180, y)
+             for pin, key, y in (("DryM", "withered_grass", -1300), ("GrassM", "aerial_grass_rock", -950))}
+    # Non-repeating patches, 52 m and 14 m across: grass, soil, rock, macro blend.
+    weights = _custom(mat, {"P": pos, "N": normal}, """
+float2 q = P.xy / 5200.;
+float n = 0.;
+[unroll] for (int octave = 0; octave < 2; ++octave)
+{
+    float2 cell = floor(q);
+    float2 f = frac(q);
+    f = f*f*(3.-2.*f);
+    [unroll] for (int k = 0; k < 4; ++k)
+    {
+        float2 corner = float2(k & 1, k >> 1);
+        float3 h = frac((cell+corner).xyx * .1031);
+        h += dot(h, h.yzx + 33.33);
+        float2 side = lerp(1.-f, f, corner);
+        n += (octave == 0 ? .65 : .35) * side.x * side.y * frac((h.x+h.y)*h.z);
+    }
+    q = float2(3.*q.x-2.2*q.y, 2.2*q.x+3.*q.y) + 17.3;
+}
 float height = smoothstep(10500., 39000., P.z);
-float patch = dot(M,float3(.72,1.9,.38)) + .13*sin(P.x*.0012+P.y*.00067);
-float slope = 1.-saturate(normalize(N).z);
-return float3(smoothstep(.22,.64,patch+.29*height),
-              1.-smoothstep(.06,.32,patch+.09*height),
-              smoothstep(.095,.305,slope+.048*height-.055*patch));
-""", 3, -1450, -730)
+return float4(smoothstep(.33,.67,n+.2*height-.1), .35*(1.-smoothstep(.2,.36,n)),
+              1.-smoothstep(.80,.88,normalize(N).z+.03*(n-.5)), lerp(.3,.6,n));
+""", 4, -1450, -730)
     # Project cliff faces along all three axes to keep strata on steep slopes.
     side = [_custom(mat, {"P": pos}, f"return float2(P.{axis},-P.z) / 420.;", 2,
                     -2600, 500+i*320) for i, axis in enumerate("xy")]
@@ -316,12 +332,21 @@ return float3(smoothstep(.22,.64,patch+.29*height),
             samples[pin] = _sample(mat, tex, uv, role, -2200 + (j % 2)*370, y+(j//2)*335)
         for j, pin in enumerate(("XZ", "YZ")):
             samples[pin] = _sample(mat, sets["cliff_side"][role], side[j], role, -1450, y+j*335)
-        result = {"Diffuse": "v * lerp(.84,1.12,saturate(M.g*3.5))",
-                  "Normal": "normalize(v)", "Rough": "v.g", "AO": "v.r"}[role]
-        expr = _custom(mat, dict(samples, W=weights, M=macro, N=normal), """
+        result = {"Diffuse": "v", "Normal": "normalize(v)", "Rough": "v.g", "AO": "v.r"}[role]
+        grade = ""
+        if role == "Diffuse":
+            samples.update(macro)
+            # Dry olive-sage ground. The cliff scan is orange, so keep only its
+            # luminance and recolor it as grey-buff limestone.
+            grade = """
+Dry = lerp(Dry,DryM,W.w) * float3(.57,.75,.61);
+Grass = lerp(Grass,GrassM,W.w) * float3(.80,1.23,1.5);
+Mud *= float3(1.5,1.6,1.7);
+cliff = min(dot(cliff,float3(.2126,.7152,.0722)) * float3(3.55,3.2,2.6), .65);"""
+        expr = _custom(mat, dict(samples, W=weights, N=normal), """
 float3 a = pow(abs(normalize(N)),4.);
 a /= max(.001, a.x+a.y+a.z);
-float3 cliff = Rock*a.z + XZ*a.y + YZ*a.x;
+float3 cliff = Rock*a.z + XZ*a.y + YZ*a.x;""" + grade + """
 float3 v = lerp(lerp(lerp(Dry,Grass,W.x),Mud,W.y),cliff,W.z);
 return """ + result + ";", 3 if index < 2 else 1, -770, y)
         _output(expr, prop)
@@ -367,9 +392,9 @@ def _model(source, asset, instances, force):
         editor = unreal.get_editor_subsystem(unreal.StaticMeshEditorSubsystem)
         # These scans range from hundreds of faces to over a million.
         fractions = {
-            "fir_tree_01": (.18, .045, .009, .002),
-            "fir_sapling_medium": (.17, .04, .008, .002),
-            "island_tree_01": (.065, .012, .003, .0007),
+            "fir_tree_01": (.08, .025, .008, .002),
+            "fir_sapling_medium": (.08, .025, .008, .002),
+            "island_tree_01": (.04, .025, .008, .002),
             "didelta_spinosa": (.65, .21, .075, .018),
         }.get(asset, (1., .48, .18, .07))
         lods = [unreal.StaticMeshReductionSettings(percent_triangles=p, screen_size=s)
@@ -412,8 +437,9 @@ def run(cache, force=False):
         maps = {**sets.get((asset, ""), {}), **maps}
         scale = 1. if asset in ph.MODELS else (.23 if asset in ph.ROADS else .5)
         parent = masked if "Alpha" in maps else world
+        tint = LEAF_TINTS.get(asset, (1., 1., 1.)) if "Alpha" in maps else (1., 1., 1.)
         instances[asset][group] = _instance(asset + ("_" + group if group else ""),
-                                             parent, maps, force, scale=scale)
+                                             parent, maps, force, tint, scale)
     surfaces = {a: m for (a, group), m in sets.items() if not group}
     for name, (key, tint) in TINTS.items():
         if key in surfaces:

@@ -63,7 +63,7 @@ private:
     TWeakObjectPtr<ASurvivalInfectedEnemy> Subject;
     FVector SubjectSpot = FVector::ZeroVector;
     bool bSkipCaptureFrame = false;
-    int32 RawFrameCount = 0;
+    int32 RawFrameCount = 0; // Every frame, including the warm-up.
     double RawFrameSeconds = 0;
     TArray<double> FrameTimes;
     FVector Village = FVector::ZeroVector;

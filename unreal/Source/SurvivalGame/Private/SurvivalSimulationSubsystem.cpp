@@ -143,8 +143,8 @@ void USurvivalSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
         return {};
     };
     const bool bVerify = FParse::Param(FCommandLine::Get(),TEXT("AutoVerifyShots"));
-    // Verification shots use low evening sun. Play still starts in the morning.
-    if (!SurvivalPilot::Initialize(Seed,Patients,Pending,bVerify ? 16.9 : 9.5) ||
+    // One real minute is a game hour, so the shots run from 15:45 to about 16:13. Play still starts in the morning.
+    if (!SurvivalPilot::Initialize(Seed,Patients,Pending,bVerify ? 15.75 : 9.5) ||
         !sc::SliceCoordinator::create(std::move(Seed),std::move(Hooks),Coordinator) || !Coordinator->load())
     {
         UE_LOG(LogSurvival, Error, TEXT("Cannot initialize pilot. Check level IDs, stock and shelter links."));

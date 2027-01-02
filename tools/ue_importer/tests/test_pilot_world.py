@@ -301,21 +301,26 @@ def test_lighting_adapter_keeps_runtime_tags_and_rotation(editor):
     actors.spawn_actor_from_class.side_effect = spawn
     builder._lighting(actors, 14000)
     sun = spawned[ue.DirectionalLight]
-    assert sun.rotation == {"roll":0, "pitch":-18, "yaw":-42}
-    sun.light_component.set_intensity.assert_called_once_with(5.2)
-    ue.LinearColor.assert_any_call(1., .74, .48, 1.)
+    assert sun.rotation == {"roll":0, "pitch":-28, "yaw":-42}
+    sun.light_component.set_intensity.assert_called_once_with(9.)
+    # Ivory FFECCD in linear space; set_light_color converts it back to sRGB.
+    assert any(c.args == pytest.approx((1., .8388, .6105, 1.), abs=1e-3) for c in ue.LinearColor.call_args_list)
     sun.light_component.set_light_color.assert_called_once_with(ue.LinearColor.return_value)
     sun.light_component.set_editor_property.assert_any_call("atmosphere_sun_light", True)
     spawned[ue.SkyLight].light_component.set_editor_property.assert_any_call("real_time_capture", True)
+    spawned[ue.SkyLight].light_component.set_intensity.assert_called_once_with(2.2)
+    spawned[ue.SkyLight].light_component.set_editor_property.assert_any_call("lower_hemisphere_is_black", False)
     fog = spawned[ue.ExponentialHeightFog]
-    fog.component.set_editor_property.assert_any_call("fog_density", .008)
+    fog.component.set_editor_property.assert_any_call("fog_density", .00055)
+    fog.component.set_editor_property.assert_any_call("enable_volumetric_fog", True)
     for actor, name in ((sun, "Sun"), (fog, "HeightFog"), (spawned[ue.SkyLight], "SkyLight")):
         label = "GemenosPilot_" + name
         actor.set_actor_label.assert_called_once_with(label)
         actor.set_editor_property.assert_any_call("tags", ["GemenosPilot", label])
     spawned[ue.PostProcessVolume].set_editor_property.assert_any_call("unbound", True)
     settings = spawned[ue.PostProcessVolume].get_editor_property("settings")
-    for field, value in (("auto_exposure_min_brightness", .4), ("auto_exposure_max_brightness", 1.6)):
+    for field, value in (("auto_exposure_min_brightness", .25), ("auto_exposure_max_brightness", 2.),
+                         ("auto_exposure_bias", .75), ("white_temp", 6100.)):
         settings.set_editor_property.assert_any_call(field, value)
         settings.set_editor_property.assert_any_call("override_"+field, True)
     spawned[ue.PostProcessVolume].set_editor_property.assert_any_call("settings", settings)
@@ -335,6 +340,16 @@ def test_mesh_adapter_passes_uv_normals_collision_and_tag(world, editor):
     comp.configure_material_set.assert_called_once_with(["albedo"])
     comp.enable_complex_as_simple_collision.assert_called_once_with()
     assert "surface="+tile["surface"] in actor.set_editor_property.call_args.args[1]
+
+
+def test_shading_normals_remove_survey_steps_and_keep_slope(editor):
+    builder, _ = editor
+    plane = SimpleNamespace(sample=lambda x, y: .3*x + .4*y)
+    length = math.hypot(.3, .4, 1)
+    assert builder._shading_normal(plane, 1000, 2000) == pytest.approx((-.3/length, .4/length, 1/length))
+    steps = SimpleNamespace(sample=lambda x, y: 4*math.floor(x/8))
+    tilt = [builder._shading_normal(steps, x*100, 0)[2] for x in range(2, 90, 8)]
+    assert max(tilt) - min(tilt) < 1e-9
 
 
 def test_native_template_mounts_and_no_overwrite(tmp_path):
@@ -379,6 +394,46 @@ def test_real_asset_placement_coverage_and_bounds(world, editor, monkeypatch):
         for t in groups[key]:
             assert math.dist(t["location"][:2], world.start["location"][:2]) <= 18000
     assert len(models) == 17
+    # The mock mesh is 100 cm tall, so scale 2.37 is one upright 2.37 m panel.
+    fence = groups["modular_chainlink_fence"]
+    assert len(fence) % 3 == 0 and {t["scale"][2] for t in fence} == {2.37}
+    for a, b in zip(fence[::3], fence[1::3]):
+        assert math.dist(a["location"][:2], b["location"][:2]) == pytest.approx(94)
+
+
+def test_groves_bound_tree_count_near_play(world, editor):
+    builder, _ = editor
+    plants = gp.scatter_foliage(world.rows, world.roads, world.masks, world.grid, world.hf, world.start, 9000)
+    kept = builder._groves(plants, world.roads, world.start)
+    assert kept == builder._groves(plants, world.roads, world.start)
+    assert len(set(kept)) == len(kept) and set(kept) <= set(plants)
+    trees = [p for p in kept if p[0] != "scrub"]
+    assert 600 <= len(trees) <= 900
+    distances = [math.dist((p[1][0]/100, -p[1][1]/100), world.start["xy"]) for p in kept]
+    assert max(distances) < 1200
+    assert builder._groves([], world.roads, world.start) == []
+
+
+def test_instance_shadows_and_cull_distances(editor):
+    from assets import fetch_free_assets as ph
+    builder, ue = editor
+    ue.get_engine_subsystem.return_value.add_new_subobject.return_value = ("handle", "")
+    components = {}
+
+    def spawn(key):
+        comp = ue.SubobjectDataBlueprintFunctionLibrary.get_object.return_value = MagicMock()
+        comp.get_instance_count.return_value = 1
+        builder._spawn_instances(MagicMock(), {key: ["transform"]}, {key: "mesh"}, {})
+        components[key] = comp
+
+    for key in (*ph.FOLIAGE, *ph.ROCKS, "Pane", "covered_car"):
+        spawn(key)
+    for key, limits in (("grass_medium_01", (2800, 4500)), ("fern_02", (3500, 5800)),
+                        ("didelta_spinosa", (7000, 12000)), *((k, (18000, 32000)) for k in ph.ROCKS),
+                        *((k, (38000, 65000)) for k in ph.FOLIAGE[:3]), ("covered_car", (24000, 30000))):
+        components[key].set_cull_distances.assert_called_once_with(*limits)
+    off = {key for key, comp in components.items() if comp.set_cast_shadow.called}
+    assert off == {"grass_medium_01", "fern_02", "didelta_spinosa", "Pane"}
 
 
 def test_shell_trim_follows_edge_and_skips_distant_buildings(world, editor):
@@ -394,7 +449,10 @@ def test_shell_trim_follows_edge_and_skips_distant_buildings(world, editor):
     builder._facades(groups, [spec], world.start, hf)
     assert not groups
     builder._facades(groups, [spec], {"location": (0, 0, 10000)}, hf)
-    assert all(groups[k] for k in ("Joinery", "Pane", "Frame", "Stone"))
+    assert all(groups[k] for k in ("Joinery", "Pane", "Frame", "Stone", "Hinge", "Mullion"))
+    far = defaultdict(list)
+    builder._facades(far, [spec], {"location": (-45000, 0, 10000)}, hf)
+    assert far.keys() == groups.keys()
     assert groups["Shutter"] or groups["ShutterBlue"]
     assert groups["Roof_Terracotta"] or groups["Roof_Weathered"]
     for pane in groups["Pane"]:

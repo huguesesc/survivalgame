@@ -9,6 +9,7 @@
 #include "Engine/SkyLight.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
+#include "SurvivalPilotRules.h"
 #include "SurvivalSimulationSubsystem.h"
 
 namespace
@@ -53,11 +54,7 @@ void ASurvivalWorldDirector::BeginPlay()
 {
     Super::BeginPlay();
     Sun = PilotLight<ADirectionalLight,UDirectionalLightComponent>(GetWorld(),TEXT("GemenosPilot_Sun"));
-    if (Sun)
-    {
-        NoonIntensity = Sun->Intensity;
-        NoonColor = Sun->GetLightColor();
-    }
+    if (Sun) NoonIntensity = Sun->Intensity;
     Sky = PilotLight<ASkyLight,USkyLightComponent>(GetWorld(),TEXT("GemenosPilot_SkyLight"));
     Fog = PilotLight<AExponentialHeightFog,UExponentialHeightFogComponent>(GetWorld(),TEXT("GemenosPilot_HeightFog"));
     Beds.Add(Wind.Start(this,false));
@@ -72,22 +69,22 @@ void ASurvivalWorldDirector::Tick(float DeltaSeconds)
     if (!Live) return;
     const auto& Session = Live->session();
     const double Hour = Session.simulation.clock().hour();
-    const double Elevation = FMath::RadiansToDegrees(survival_core::solar_elevation(Hour));
+    const double Elevation = SurvivalPilot::SunPitch(Hour);
     const auto& Weather = Session.weather.sample();
     const float Day = static_cast<float>(FMath::SmoothStep(-6.,5.,Elevation));
-    const float High = static_cast<float>(FMath::SmoothStep(0.,42.,Elevation));
+    const float High = static_cast<float>(FMath::SmoothStep(0.,30.,Elevation));
     const float Cloud = static_cast<float>(Weather.cloud);
     if (Sun)
     {
-        // The atmosphere follows the actual sun below the horizon at dusk.
+        // The atmosphere follows this rotation below the horizon at dusk and adds its own warmth.
         Sun->SetWorldRotation(FRotator(-Elevation,Hour*15.-270.,0));
-        const auto Warm = FMath::Lerp(FLinearColor::MakeFromColorTemperature(3100.f), NoonColor, High);
+        const auto Warm = FMath::Lerp(FLinearColor::MakeFromColorTemperature(3100.f), FLinearColor(1.f,.93f,.82f), High);
         Sun->SetLightColor(FMath::Lerp(FLinearColor(.29f,.42f,.74f),Warm,Day));
         Sun->SetIntensity(NoonIntensity * Day * (.42f + .58f*High) * (1.f-.78f*Cloud));
     }
     Moon->SetWorldRotation(FRotator(Elevation,Hour*15.-90.,0));
     Moon->SetIntensity(.17f*(1.f-Day)*(1.f-.54f*Cloud));
-    if (Sky) Sky->SetIntensity(.10f + Day*(.56f + .26f*High + .24f*Cloud));
+    if (Sky) Sky->SetIntensity(.10f + Day*(1.95f + .15f*High + .2f*Cloud));
     if (Fog) Fog->SetFogDensity(static_cast<float>(.007+.012*Weather.cloud+.031*Weather.rain+.083*Weather.fog));
     Wind.Feed(.13f + .12f*Cloud);
     // Cicadas sing in dry daylight and stop for rain.

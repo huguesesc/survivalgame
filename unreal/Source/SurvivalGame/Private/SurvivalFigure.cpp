@@ -167,8 +167,8 @@ void USurvivalFigure::Build(ACharacter* Person, bool Infected)
         Rigged = Manny;
         return;
     }
-    const FLinearColor Cloth = Infected ? FromHexSRGB(TEXT("5E6152")) : FromHexSRGB(TEXT("2F4028"));
-    const FLinearColor Dark = FromHexSRGB(TEXT("222830"));
+    const FLinearColor Cloth = Infected ? FromHexSRGB(TEXT("7E8270")) : FromHexSRGB(TEXT("6B7156"));
+    const FLinearColor Dark = FromHexSRGB(TEXT("3A4149"));
     const FLinearColor Skin = Infected ? FLinearColor(.30f,.31f,.25f) : FLinearColor(.31f,.19f,.12f);
     Part(this, {0,0,124}, {31,46,66}, Cloth, TEXT("Sphere"));
     Part(this, {0,0,97}, {28,37,23}, Dark, TEXT("Sphere"));
@@ -180,9 +180,9 @@ void USurvivalFigure::Build(ACharacter* Person, bool Infected)
         Part(this, {2,0,176}, {26,24,16}, Cloth, TEXT("Sphere"));
         Part(this, {12,0,169}, {5,20,6}, Dark);
         Part(this, {13,0,128}, {7,34,32}, Dark);
-        const FLinearColor Pack = FromHexSRGB(TEXT("6E5A40"));
-        Part(this, {-19,0,126}, {17,37,47}, Pack);
-        Part(this, {-27,0,121}, {6,32,25}, Pack * .8f);
+        const FLinearColor Pack = FromHexSRGB(TEXT("786C52"));
+        Part(this, {-17,0,126}, {11,30,42}, Pack);
+        Part(this, {-23.5,0,121}, {3.5,22,20}, Pack * .85f);
         for (int Y : {-10,0,10}) Part(this, {18.,double(Y),119.}, {6,8,14}, Cloth);
     }
     auto Pivot = [this](FVector Point)

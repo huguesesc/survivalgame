@@ -237,37 +237,43 @@ UStaticMeshComponent* USurvivalMannequin::Wear(const TCHAR* Bone, FVector Offset
 TArray<UStaticMeshComponent*> USurvivalMannequin::Dress(bool bInfected, uint32 Seed)
 {
     using SurvivalVisual::FromHexSRGB;
-    static const TCHAR* Jackets[] = {TEXT("5E6152"), TEXT("65635A"), TEXT("545B58"), TEXT("6A6350")};
-    static const TCHAR* Trousers[] = {TEXT("3E3F3C"), TEXT("4A453C"), TEXT("363B40")};
-    const FLinearColor Jacket = FromHexSRGB(bInfected ? Jackets[Seed % 4] : TEXT("4A4F38"));
-    const FLinearColor Legwear = FromHexSRGB(bInfected ? Trousers[Seed / 4 % 3] : TEXT("2E3439"));
+    static const TCHAR* Jackets[] = {TEXT("7E8270"), TEXT("868173"), TEXT("737D78"), TEXT("8C8269")};
+    static const TCHAR* Trousers[] = {TEXT("5A5B55"), TEXT("675F52"), TEXT("50575E")};
+    const FLinearColor Jacket = FromHexSRGB(bInfected ? Jackets[Seed % 4] : TEXT("6B7156"));
+    const FLinearColor Legwear = FromHexSRGB(bInfected ? Trousers[Seed / 4 % 3] : TEXT("4A5157"));
     for (int32 Slot = 0; Slot < GetNumMaterials(); ++Slot)
         SurvivalVisual::PaintSlot(this, Slot, Slot % 2 ? Legwear : Jacket, .9f, 0.f);
 
     const TCHAR* Cube = TEXT("Cube");
     const TCHAR* Ball = TEXT("Sphere");
     const TCHAR* Tube = TEXT("Cylinder");
-    const FLinearColor Dark = FromHexSRGB(TEXT("24272A")), Leather = FromHexSRGB(TEXT("4B3A2A"));
+    const FLinearColor Dark = FromHexSRGB(TEXT("3A3E42")), Leather = FromHexSRGB(TEXT("6B543D"));
     TArray<UStaticMeshComponent*> Worn;
     if (bInfected)
     {
-        const FLinearColor Grime = Jacket * .55f;
-        Worn.Add(Wear(TEXT("head"), {-1,0,11}, {21,18,14}, FromHexSRGB(Seed & 1 ? TEXT("2A2621") : TEXT("45403A")), Ball));
+        const FLinearColor Grime = Jacket * .7f;
+        Worn.Add(Wear(TEXT("head"), {-1,0,11}, {21,18,14}, FromHexSRGB(Seed & 1 ? TEXT("4A433A") : TEXT("5E564C")), Ball));
         Worn.Add(Wear(TEXT("neck_01"), {1,0,2}, {19,22,11}, Grime, Ball));
-        Worn.Add(Wear(TEXT("spine_04"), {0,0,2}, {28,36,38}, Jacket * .8f, Ball));
+        Worn.Add(Wear(TEXT("spine_04"), {0,0,2}, {28,36,38}, Jacket * .9f, Ball));
         Worn.Add(Wear(TEXT("pelvis"), {0,0,2}, {27,35,13}, Grime, Tube));
         if (Seed & 2) Worn.Add(Wear(TEXT("spine_04"), {-15,3,0}, {12,24,30}, Leather * .7f, Ball));
     }
     else
     {
-        const FLinearColor Pack = FromHexSRGB(TEXT("5B513C")), Webbing = FromHexSRGB(TEXT("383B2C"));
+        const FLinearColor Pack = FromHexSRGB(TEXT("786C52")), Webbing = FromHexSRGB(TEXT("545843"));
         Worn.Add(Wear(TEXT("head"), {1,0,13}, {24,19,13}, Webbing, Ball));
         Worn.Add(Wear(TEXT("head"), {13,0,10}, {11,15,1.4}, Webbing, Cube, FRotator(-9,0,0)));
-        Worn.Add(Wear(TEXT("neck_01"), {2,0,1}, {21,23,12}, FromHexSRGB(TEXT("7B6B4F")), Ball));
+        Worn.Add(Wear(TEXT("neck_01"), {2,0,1}, {21,23,12}, FromHexSRGB(TEXT("8C7B5C")), Ball));
         Worn.Add(Wear(TEXT("spine_04"), {12,0,0}, {5,27,28}, Webbing, Cube, FRotator(4,0,0)));
-        Worn.Add(Wear(TEXT("spine_04"), {-18,0,3}, {15,29,40}, Pack, Cube));
-        Worn.Add(Wear(TEXT("spine_04"), {-26,0,-5}, {6,23,20}, Pack * .8f, Cube));
-        Worn.Add(Wear(TEXT("spine_04"), {-18,0,26}, {12,12,32}, Webbing, Tube, FRotator(0,0,90)));
+        // Slim pack with an outer pocket, two compression straps and a strapped bedroll.
+        Worn.Add(Wear(TEXT("spine_04"), {-15,0,3}, {10,25,37}, Pack, Cube));
+        Worn.Add(Wear(TEXT("spine_04"), {-21,0,-4}, {3.5,18,17}, Pack * .85f, Cube));
+        Worn.Add(Wear(TEXT("spine_04"), {-15,0,25}, {8.5,8.5,25}, Webbing, Tube, FRotator(0,0,90)));
+        for (const double Y : {-1., 1.})
+        {
+            Worn.Add(Wear(TEXT("spine_04"), {-20.2,10.6*Y,3}, {.8,2.2,36}, Webbing, Cube));
+            Worn.Add(Wear(TEXT("spine_04"), {-15,7*Y,25}, {9.2,9.2,1.6}, Leather, Tube, FRotator(0,0,90)));
+        }
         for (const double Y : {-8.5, 0., 8.5})
             Worn.Add(Wear(TEXT("spine_03"), {16,Y,-1}, {4.5,7,13}, Pack, Cube));
         Worn.Add(Wear(TEXT("pelvis"), {0,0,5}, {29,37,5}, Leather, Tube));

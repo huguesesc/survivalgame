@@ -91,6 +91,21 @@ static bool PilotScenario()
 }
 }
 
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurvivalPilotSunTest, "Survival.Pilot.AfternoonSun",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
+
+bool FSurvivalPilotSunTest::RunTest(const FString&)
+{
+    for (double Hour=16; Hour<=17.5; Hour+=.25)
+    {
+        const double Pitch = SurvivalPilot::SunPitch(Hour);
+        TestTrue(TEXT("Late afternoon sun stays at 26-30 degrees"),Pitch >= 26 && Pitch <= 30);
+    }
+    for (double Hour=12; Hour<23.75; Hour+=.25)
+        TestTrue(TEXT("The sun only sinks after noon"),SurvivalPilot::SunPitch(Hour+.25) < SurvivalPilot::SunPitch(Hour));
+    return TestTrue(TEXT("Night has fallen by the dusk notice"),SurvivalPilot::SunPitch(19.5) < -6);
+}
+
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FSurvivalPilotTest, "Survival.Pilot.TenMinuteRules",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::EngineFilter)
 

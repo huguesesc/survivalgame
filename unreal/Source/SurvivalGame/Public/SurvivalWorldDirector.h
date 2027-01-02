@@ -24,7 +24,6 @@ private:
     SurvivalAudio::FBed Wind, Cicadas;
     UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Beds;
     float NoonIntensity = 0;
-    FLinearColor NoonColor = FLinearColor::White;
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;
     UPROPERTY() TObjectPtr<USkyLightComponent> Sky;
     UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;

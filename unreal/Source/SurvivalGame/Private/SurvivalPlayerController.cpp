@@ -4,6 +4,9 @@
 #include "CollisionQueryParams.h"
 #include "Engine/HitResult.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/InstancedStaticMeshComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "GameFramework/HUD.h"
 #include "GenericPlatform/GenericPlatformMisc.h"
@@ -265,6 +268,7 @@ constexpr FVerifyShot VerifyShots[] = {
 };
 constexpr int32 VerifyShotCount = static_cast<int32>(UE_ARRAY_COUNT(VerifyShots));
 constexpr double VerifyWarmup = 6, VerifyFinish = 27.5;
+constexpr int32 VerifyWarmupFrames = 35; // Slow first frames can use up the six seconds on their own.
 constexpr double StageLead = 1.8;    // Time for TSR, Lumen and texture streaming to settle.
 constexpr double InfectedLead = .65; // The subject keeps running until the capture.
 
@@ -272,6 +276,110 @@ bool FindGround(const UWorld* World, const FVector& Near, double Up, double Down
 {
     return World->LineTraceSingleByObjectType(Ground,Near+FVector(0,0,Up),Near-FVector(0,0,Down),
         FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(SCENE_QUERY_STAT(VerifyGround),false));
+}
+
+/** Direction the sunlight travels. */
+FVector SunHeading(const UWorld* World)
+{
+    TActorIterator<ADirectionalLight> Light(World);
+    return Light ? Light->GetActorForwardVector() : FVector(1,0,-.5).GetSafeNormal();
+}
+
+struct FVerifyView { FVector From = FVector::ZeroVector, At = FVector::ZeroVector, Subject = FVector::ZeroVector; };
+
+/** Ground beside a military crate where the survivor and an infected both fit, with the sun behind the survivor. */
+bool FindCrateView(const UWorld* World, const FVector& Near, FVerifyView& View)
+{
+    const FVector Sun = SunHeading(World);
+    TArray<const ASurvivalLootContainerActor*> Crates;
+    for (TActorIterator<ASurvivalLootContainerActor> It(World); It; ++It) Crates.Add(*It);
+    const auto Cost = [&Near](const ASurvivalLootContainerActor& Crate)
+    {
+        const FString Kind = Crate.KindName();
+        return FVector::Dist(Crate.GetActorLocation(),Near) + (Kind == TEXT("weapon") ? 0. : Kind == TEXT("ammo") ? 4000. : 1000000.);
+    };
+    Crates.Sort([&Cost](const ASurvivalLootContainerActor& A, const ASurvivalLootContainerActor& B) { return Cost(A) < Cost(B); });
+    for (const bool bSunlit : {true, false})
+        for (const auto* Crate : Crates)
+            for (const double Turn : {0., 25., -25., 50., -50., 75., -75.})
+            {
+                const FVector Loot = Crate->GetActorLocation();
+                const FVector Ahead = Sun.GetSafeNormal2D().RotateAngleAxis(Turn,FVector::UpVector);
+                const FVector Right = FVector::CrossProduct(FVector::UpVector,Ahead);
+                FHitResult Feet, Ground;
+                if (!FindGround(World,Loot-Ahead*430-Right*170,350,650,Feet) ||
+                    !FindGround(World,Loot+Ahead*230-Right*150,350,650,Ground) ||
+                    FMath::Abs(Feet.ImpactPoint.Z-Loot.Z) > 150 || FMath::Abs(Ground.ImpactPoint.Z-Loot.Z) > 150) continue;
+                View = {Feet.ImpactPoint,Loot-Right*75+FVector(0,0,55),FVector(Ground.ImpactPoint)+FVector(0,0,95)};
+                const FVector Eye = View.From+FVector(0,0,165);
+                const FCollisionQueryParams Query(SCENE_QUERY_STAT(VerifyCrate),false,Crate);
+                if (World->LineTraceTestByChannel(Eye,Loot+FVector(0,0,60),ECC_Visibility,Query) ||
+                    World->LineTraceTestByChannel(Eye,View.Subject,ECC_Visibility,Query)) continue;
+                // The subject runs toward the camera before the capture, so light its path as well.
+                const auto Shaded = [&](const FVector& Point) { return World->LineTraceTestByChannel(Point,Point-Sun*30000,ECC_Visibility,Query); };
+                if (bSunlit && (Shaded(View.Subject) || Shaded(View.Subject-Ahead*250))) continue;
+                return true;
+            }
+    return false;
+}
+
+/** A sunny view across boulders and pines on open ground, looking uphill where possible. */
+bool FindGroveView(const UWorld* World, const FVector& Near, FVerifyView& View)
+{
+    TArray<FVector> Trees, Rocks;
+    for (TActorIterator<AActor> It(World); It; ++It)
+    {
+        TInlineComponentArray<UInstancedStaticMeshComponent*> Fields(*It);
+        for (const auto* Field : Fields)
+        {
+            // Bark cylinders are the trunks of the stand-in pines.
+            const FString Name = GetNameSafe(Field->GetStaticMesh());
+            const bool bRock = Name.Contains(TEXT("boulder"));
+            if (!bRock && !Name.Contains(TEXT("_tree_")) && Name != TEXT("Cylinder")) continue;
+            for (int32 I=0; I<Field->GetInstanceCount(); ++I)
+            {
+                FTransform Place;
+                if (Field->GetInstanceTransform(I,Place,true)) (bRock ? Rocks : Trees).Add(Place.GetLocation());
+            }
+        }
+    }
+    const auto Around = [](const TArray<FVector>& Points, const FVector& Centre, double Radius)
+    {
+        int32 Count = 0;
+        for (const FVector& Point : Points) Count += FVector::DistSquared2D(Point,Centre) < Radius*Radius;
+        return Count;
+    };
+    const TArray<FVector>& Spots = Rocks.IsEmpty() ? Trees : Rocks;
+    TArray<TPair<double,FVector>> Groves;
+    for (int32 I=0; I<Spots.Num(); I += 1+Spots.Num()/300)
+    {
+        if (FVector::Dist2D(Spots[I],Near) < 9000) continue; // Leave the houses behind.
+        const int32 Pines = Around(Trees,Spots[I],3500), Boulders = Around(Rocks,Spots[I],2500);
+        // The scarcer of the two decides, so a bare scree or a plain wood loses.
+        Groves.Emplace(3.*FMath::Min3(Pines,Boulders,8) + FMath::Min(Pines,12) + FMath::Min(Boulders,8),Spots[I]);
+    }
+    Groves.Sort([](const TPair<double,FVector>& A, const TPair<double,FVector>& B) { return A.Key > B.Key; });
+    const FVector Sun = SunHeading(World).GetSafeNormal2D();
+    for (const auto& Grove : Groves)
+    {
+        const FVector Focus = Grove.Value;
+        double Best = -TNumericLimits<double>::Max();
+        for (int32 I=0; I<16; ++I)
+        {
+            const FVector Ahead = FRotator(0,22.5*I,0).Vector();
+            FHitResult Ground;
+            if (!FindGround(World,Focus-Ahead*3200,3000,5000,Ground) || !Ground.GetActor()) continue;
+            const auto& Labels = Ground.GetActor()->Tags;
+            if (!Labels.Contains(FName(TEXT("surface=rock"))) && !Labels.Contains(FName(TEXT("surface=dirt"))) &&
+                !Labels.Contains(FName(TEXT("surface=grass")))) continue;
+            const FVector Camera = FVector(Ground.ImpactPoint)+FVector(0,0,420);
+            if (Around(Trees,Camera,900) || World->LineTraceTestByChannel(Camera,Focus+FVector(0,0,400),ECC_Visibility)) continue;
+            const double Value = 2*FVector::DotProduct(Ahead,Sun) + FMath::Clamp((Focus.Z-Ground.ImpactPoint.Z)/600,-1.5,1.5);
+            if (Value > Best) { Best = Value; View = {Camera,Focus+FVector(0,0,300)}; }
+        }
+        if (Best > 0) return true;
+    }
+    return false;
 }
 }
 
@@ -327,53 +435,27 @@ void ASurvivalPlayerController::StageShot(ASurvivalCharacter& Survivor, sc::Slic
         {
             (void)Live.button(Keys,sc::Action::SecondaryAction,false);
             Host()->CycleWeapon(); // Show the sidearm once.
-            const AActor* Crate = nullptr;
-            for (TActorIterator<ASurvivalLootContainerActor> It(GetWorld()); It; ++It)
-                if (!Crate || FVector::DistSquared(It->GetActorLocation(),Village) < FVector::DistSquared(Crate->GetActorLocation(),Village))
-                    Crate = *It;
-            if (!Crate) break;
-            // Stand in the street with the crates on the right and the subject walking in beside them.
-            const FVector Loot = Crate->GetActorLocation();
-            FHitResult Ground;
-            if (!FindGround(GetWorld(),Loot-Ahead*430-Right*170,350,650,Ground)) break;
-            const FVector Stand = FVector(Ground.ImpactPoint)+FVector(0,0,Lift);
-            if (!Survivor.TeleportTo(Stand,FRotator(0,Street.Yaw,0))) break;
-            SetControlRotation((Loot-Right*75+FVector(0,0,55)-(Stand+FVector(0,0,73))).Rotation());
-            if (!FindGround(GetWorld(),Loot+Ahead*230-Right*150,350,650,Ground)) break;
-            SubjectSpot = FVector(Ground.ImpactPoint)+FVector(0,0,95);
+            // Crates on the right, the subject running in beside them.
+            FVerifyView View;
+            const bool bFound = FindCrateView(GetWorld(),Village,View);
+            const FVector Stand = View.From+FVector(0,0,Lift);
+            const FRotator Facing = (View.At-(Stand+FVector(0,0,73))).Rotation();
+            if (!bFound || !Survivor.TeleportTo(Stand,FRotator(0,Facing.Yaw,0)))
+            {
+                UE_LOG(LogSurvival,Warning,TEXT("No clear crate for the infected shot"));
+                break;
+            }
+            SetControlRotation(Facing);
+            SubjectSpot = View.Subject;
             bInfectedStaged = false;
             break;
         }
         case 4:
         {
             if (Subject.IsValid()) Subject->SetActorTickEnabled(false); // Spare the unattended survivor.
-            // Look for high, steep open ground around the village.
-            FHitResult Best;
-            double Score = -TNumericLimits<double>::Max();
-            for (int32 Ring=0; Ring<5; ++Ring)
-                for (int32 I=0; I<24; ++I)
-                {
-                    FHitResult Ground;
-                    const FVector Point = Village+FRotator(0,15*I,0).Vector()*(30000+15000*Ring);
-                    if (!FindGround(GetWorld(),Point,80000,60000,Ground) || !Ground.GetActor()) continue;
-                    const auto& Labels = Ground.GetActor()->Tags;
-                    if (!Labels.Contains(FName(TEXT("surface=rock"))) && !Labels.Contains(FName(TEXT("surface=dirt"))) &&
-                        !Labels.Contains(FName(TEXT("surface=grass")))) continue;
-                    const double Value = Ground.ImpactPoint.Z + 12000*(1-Ground.ImpactNormal.Z);
-                    if (Value > Score) { Score = Value; Best = Ground; }
-                }
-            if (!Best.GetActor())
-            {
-                UE_LOG(LogSurvival,Warning,TEXT("No hillside found for the nature shot"));
-                break;
-            }
-            const FVector Slope = Best.ImpactPoint;
-            FVector Camera = Slope+(Village-Slope).GetSafeNormal2D()*6000;
-            FHitResult Below;
-            Camera.Z = (FindGround(GetWorld(),Camera,20000,30000,Below) ? Below.ImpactPoint.Z : Slope.Z)+1300;
-            for (int32 Raise=0; Raise<4 && GetWorld()->LineTraceTestByChannel(Camera,Slope+FVector(0,0,300),ECC_Visibility); ++Raise)
-                Camera.Z += 900;
-            StageCamera(Camera,(Slope+FVector(0,0,300)-Camera).Rotation());
+            FVerifyView View;
+            if (FindGroveView(GetWorld(),Village,View)) StageCamera(View.From,(View.At-View.From).Rotation());
+            else UE_LOG(LogSurvival,Warning,TEXT("No pine grove found for the nature shot"));
             break;
         }
         default:
@@ -447,11 +529,12 @@ void ASurvivalPlayerController::VerifyFrame()
     const double T = Now - VerifyStart;
     // Count complete intervals only. Capture/readback occurs after the request
     // tick, so discard exactly the next interval before checking pending shots.
-    if (PreviousTime >= VerifyStart + VerifyWarmup && Now > PreviousTime && T <= VerifyFinish)
+    if (Now > PreviousTime && T <= VerifyFinish)
     {
+        const bool bWarm = RawFrameCount >= VerifyWarmupFrames && PreviousTime >= VerifyStart + VerifyWarmup;
         ++RawFrameCount;
         RawFrameSeconds += Now - PreviousTime;
-        if (!bSkipCaptureFrame) FrameTimes.Add((Now-PreviousTime)*1000);
+        if (bWarm && !bSkipCaptureFrame) FrameTimes.Add((Now-PreviousTime)*1000);
     }
     bSkipCaptureFrame = false;
     PreviousTime = Now;

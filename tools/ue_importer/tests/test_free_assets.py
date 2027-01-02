@@ -125,13 +125,19 @@ def test_masked_master_and_terrain_graph(importer):
     outputs = {c.args[2] for c in edit.connect_material_property.call_args_list}
     assert ue.MaterialProperty.MP_OPACITY_MASK in outputs
     edit.reset_mock()
+    nodes = []
+    edit.create_material_expression.side_effect = lambda *a: nodes.append(MagicMock()) or nodes[-1]
     imp._terrain(dict.fromkeys(ph.TERRAIN, maps), False)
     kinds = [c.args[1] for c in edit.create_material_expression.call_args_list]
     assert ue.MaterialExpressionVertexNormalWS in kinds
     assert ue.MaterialExpressionVertexInterpolator in kinds
     assert ue.MaterialExpressionWorldPosition in kinds
-    assert kinds.count(ue.MaterialExpressionTextureSample) == 25
+    assert kinds.count(ue.MaterialExpressionTextureSample) == 26
     assert edit.connect_material_property.call_count == 4
+    code = [c.args[1] for node in nodes for c in node.set_editor_property.call_args_list if c.args[0] == "code"]
+    assert len(code) == 9 and not any("sin(" in c for c in code)
+    assert "return P.xy / 450.;" in code and any(c.endswith("/ 2100.;") for c in code)
+    assert sum("DryM" in c for c in code) == 1  # only color mixes the rotated scale
 
 
 @pytest.mark.parametrize("key, nanite", [("island_tree_01", False), ("namaqualand_boulder_02", True)])
@@ -152,3 +158,6 @@ def test_fbx_import_and_material_slots(importer, monkeypatch, key, nanite):
     props.assert_any_call("build_nanite", nanite)
     mesh.set_material.assert_called_once_with(0, "leaves")
     assert ue.get_editor_subsystem.return_value.set_lods.called == (not nanite)
+    if not nanite:
+        assert [c.kwargs["percent_triangles"] for c in ue.StaticMeshReductionSettings.call_args_list] == [
+            .04, .025, .008, .002]

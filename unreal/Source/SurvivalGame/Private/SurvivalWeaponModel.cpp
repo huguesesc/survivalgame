@@ -11,11 +11,11 @@ constexpr float FlashSeconds = .055f;
 const FRotator Along(90,0,0); // Turns a cylinder onto the barrel axis.
 
 struct FFinish { const TCHAR* Color; float Roughness; float Metallic; };
-constexpr FFinish Parkerized{TEXT("2A2C2F"), .52f, .8f};
-constexpr FFinish Polymer{TEXT("1B1C1D"), .78f, 0.f};
-constexpr FFinish Furniture{TEXT("3B3A30"), .82f, 0.f};
-constexpr FFinish Steel{TEXT("6E6F6E"), .34f, .9f};
-constexpr FFinish Recess{TEXT("070708"), .95f, 0.f};
+constexpr FFinish Parkerized{TEXT("454A52"), .36f, .6f};
+constexpr FFinish Polymer{TEXT("32363C"), .58f, 0.f};
+constexpr FFinish Furniture{TEXT("4D4B3F"), .7f, 0.f};
+constexpr FFinish Steel{TEXT("686E76"), .34f, .9f};
+constexpr FFinish Recess{TEXT("17191C"), .9f, 0.f};
 
 UStaticMeshComponent* Slab(USceneComponent* Parent, FVector At, FVector Size, const FFinish& Finish,
                           double Pitch = 0)
@@ -112,7 +112,7 @@ void USurvivalWeaponModel::AssembleCarbine()
         Slab(Frame, {X,0,1.4}, {3.8,4.6,1}, Recess);
         Slab(Frame, {X,0,-.3}, {3.8,1,1.35}, Recess);
     }
-    Slab(Frame, {13.5,0,4.3}, {49,1.7,.7}, Parkerized);
+    Slab(Frame, {13.5,0,4.3}, {49,1.7,.7}, Steel);
     for (int32 I = 0; I < 24; ++I) Slab(Frame, {-10+I*2.05,0,4.85}, {1,2.1,.5}, Parkerized);
     // Barrel
     Pipe(Frame, {46,0,1.2}, 1.7, 18, Parkerized);
@@ -125,14 +125,15 @@ void USurvivalWeaponModel::AssembleCarbine()
     Slab(Frame, {35.5,0,5.5}, {2,2.2,.9}, Parkerized);
     Slab(Frame, {35.5,0,6.9}, {.5,.26,2.6}, Recess);
     for (const double Y : {-.95, .95}) Slab(Frame, {35.5,Y,6.9}, {1,.22,3}, Parkerized);
-    // Reflex optic. The open window is centred on SightHeight.
-    Slab(Frame, {1,0,5.9}, {7.4,2.8,1.5}, Parkerized);
-    Slab(Frame, {1,0,6.95}, {5.4,4.5,.7}, Polymer);
-    Slab(Frame, {2.6,0,11.9}, {2,4.9,.35}, Polymer);
-    for (const double Y : {-2.3, 2.3}) Slab(Frame, {2.6,Y,9.4}, {2,.3,4.9}, Polymer);
-    Pipe(Frame, {-1.3,0,7.5}, 1.5, 1.4, Recess);
-    Glass = SurvivalVisual::Sprite(Frame, {2.9,0,9.5}, {9,9,9}, Along);
-    Reticle = SurvivalVisual::Sprite(Frame, {2.5,0,9.5}, {.5,.5,.5}, Along);
+    // Micro reflex optic on a slim riser. The open window is centred on SightHeight.
+    Slab(Frame, {1,0,5.5}, {4.6,2.6,.8}, Parkerized);
+    Slab(Frame, {1,0,6.7}, {3.2,1.3,1.8}, Parkerized);
+    Slab(Frame, {1.2,0,7.85}, {4.2,2.5,.6}, Polymer);
+    for (const double Z : {8.2, 10.8}) Slab(Frame, {1.8,0,Z}, {2,2.7,.15}, Polymer);
+    for (const double Y : {-1.3, 1.3}) Slab(Frame, {1.8,Y,9.5}, {2,.13,2.6}, Polymer);
+    Slab(Frame, {1.8,1.5,8.9}, {.8,.3,.8}, Steel);
+    Glass = SurvivalVisual::Sprite(Frame, {2.5,0,9.5}, {2.5,2.5,2.5}, Along);
+    Reticle = SurvivalVisual::Sprite(Frame, {2.3,0,9.5}, {.125,.125,.125}, Along);
     // Light and short angled foregrip
     Slab(Frame, {31,2.7,2.4}, {3,1.3,1.5}, Parkerized);
     Pipe(Frame, {32,4.1,2.4}, 2.3, 9, Parkerized);
@@ -177,7 +178,8 @@ void USurvivalWeaponModel::Present(const FSurvivalWeaponLook& Look, float Second
     }
     // Visibility changes above reach every child, so the sprites are always set last.
     const bool bRifle = Look.bVisible && Look.bRifle;
-    SurvivalVisual::Glow(Reticle, FLinearColor(9.f,.55f,.16f, bRifle ? FMath::Lerp(.25f, 1.f, Look.Aim) : 0.f));
+    // Alpha above 1 saturates the soft mask into a hard-edged dot. Low emission keeps bloom from widening it.
+    SurvivalVisual::Glow(Reticle, FLinearColor(3.f,.06f,.04f, bRifle ? FMath::Lerp(.5f, 3.f, Look.Aim) : 0.f));
     SurvivalVisual::Glow(Glass, FLinearColor(.10f,.20f,.24f, bRifle ? .07f : 0.f));
     const float Heat = Look.bVisible ? FMath::Max(0.f, 1.f - FlashAge / FlashSeconds) : 0.f;
     for (auto& Plane : FlashPlanes) SurvivalVisual::Glow(Plane, FLinearColor(26.f,11.f,2.6f, Heat));
