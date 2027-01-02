@@ -1,5 +1,22 @@
 #include "SurvivalPlayerController.h"
+#include "Camera/CameraActor.h"
+#include "CollisionQueryParams.h"
+#include "Engine/HitResult.h"
+#include "Components/CapsuleComponent.h"
+#include "EngineUtils.h"
+#include "GameFramework/HUD.h"
+#include "GenericPlatform/GenericPlatformMisc.h"
+#include "HAL/FileManager.h"
+#include "HAL/PlatformTime.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Paths.h"
+#include "SurvivalGameModule.h"
+#include "SurvivalInfectedEnemy.h"
+#include "SurvivalInteractableActors.h"
+#include "UnrealClient.h"
 #include "Engine/LocalPlayer.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
@@ -36,6 +53,7 @@ void ASurvivalPlayerController::BeginPlay()
 {
     Super::BeginPlay();
     if (!IsLocalController()) return;
+    bVerifyShots = FParse::Param(FCommandLine::Get(),TEXT("AutoVerifyShots"));
     InventoryViewModel = NewObject<USurvivalInventoryViewModel>(this);
     InventoryViewModel->Bind(Host());
     SetInputMode(FInputModeGameOnly());
@@ -76,13 +94,19 @@ void ASurvivalPlayerController::SetupInputComponent()
         {
             const UInputAction* Action = Pair.Value.Get();
             if (!Accept(Action, EInputActionValueType::Boolean)) continue;
-            // Triggered respects tap and hold triggers. InputState reduces its repeats to one press.
-            Input->BindAction(Action, ETriggerEvent::Triggered, this,
-                              &ASurvivalPlayerController::HandleButton, bGamepad, Pair.Key, true);
-            Input->BindAction(Action, ETriggerEvent::Completed, this,
-                              &ASurvivalPlayerController::HandleButton, bGamepad, Pair.Key, false);
-            Input->BindAction(Action, ETriggerEvent::Canceled, this,
-                              &ASurvivalPlayerController::HandleButton, bGamepad, Pair.Key, false);
+            // Bind the press edge once, including tap/hold triggers. Do not retrigger on a
+            // held F, H or number key when an inventory operation changes focus.
+            Input->BindAction(Action,ETriggerEvent::Triggered,this,
+                              &ASurvivalPlayerController::HandleButton,bGamepad,Pair.Key,true);
+            for (auto Event : {ETriggerEvent::Completed,ETriggerEvent::Canceled})
+                Input->BindAction(Action,Event,this,&ASurvivalPlayerController::HandleButton,bGamepad,Pair.Key,false);
+        }
+        for (const auto& Pair : Set.Pilot)
+        {
+            const UInputAction* Action = Pair.Value.Get();
+            if (!Accept(Action, EInputActionValueType::Boolean)) continue;
+            for (auto Event : {ETriggerEvent::Triggered,ETriggerEvent::Completed,ETriggerEvent::Canceled})
+                Input->BindAction(Action,Event,this,&ASurvivalPlayerController::HandlePilot,Pair.Key,Event==ETriggerEvent::Triggered);
         }
     };
     BindSet(InputConfig->KeyboardMouse, false);
@@ -92,7 +116,7 @@ void ASurvivalPlayerController::SetupInputComponent()
 void ASurvivalPlayerController::HandleAxes(const FInputActionValue& Value, bool bGamepad, bool bLook)
 {
     auto* Live = Slice();
-    if (!Live) return;
+    if (!Live || Host()->IsDead()) return;
     const FVector2D Raw = Value.Get<FVector2D>();
     const auto Device = SourceDevice(bGamepad);
     const auto Events = Live->axes(Device, bLook, Raw.X, Raw.Y);
@@ -116,14 +140,69 @@ void ASurvivalPlayerController::HandleButton(const FInputActionValue&, bool bGam
 {
     auto* Live = Slice();
     if (!Live) return;
+    auto* Simulation = Host();
+    auto* Survivor = GetPawn<ASurvivalCharacter>();
     const auto Action = ToCoreAction(Button);
-    const bool bNewInteraction = bPressed && Action == sc::Action::Interact && !Live->input().held(Action);
-    const auto Offer = bNewInteraction ? Live->hud().offer : std::nullopt;
-    const auto Result = Live->button(SourceDevice(bGamepad), Action, bPressed);
+    const auto Device = SourceDevice(bGamepad);
+    const int32 Key = static_cast<int32>(Button) + (bGamepad ? 256 : 0);
+    if (!bPressed)
+    {
+        HeldButtons.Remove(Key);
+        (void)Live->button(Device,Action,false);
+        return;
+    }
+    if (HeldButtons.Contains(Key)) return;
+    HeldButtons.Add(Key);
+    if (Simulation->IsDead())
+    {
+        if (Action == sc::Action::Reload) Simulation->Respawn(Survivor);
+        return;
+    }
+    if (Live->focus() == sc::UiFocus::TextEntry) return;
+    if (Action >= sc::Action::QuickSlot1 && Action <= sc::Action::QuickSlot4)
+    {
+        Simulation->QuickAction(1 + static_cast<int32>(Action) - static_cast<int32>(sc::Action::QuickSlot1));
+        return;
+    }
+    if (Action == sc::Action::QuickHeal) { Simulation->QuickAction(3); return; }
+    if (Action == sc::Action::SaveSnapshot)
+    {
+        Simulation->OnNotice.Broadcast(Simulation->SaveSnapshot() ? TEXT("Snapshot saved  [F5]") : TEXT("Save failed"));
+        return;
+    }
+    if (Action == sc::Action::PrimaryAction)
+    {
+        if (Survivor && Live->focus() == sc::UiFocus::Gameplay) Survivor->Fire(Device);
+        return;
+    }
+    const bool Interact = Action == sc::Action::Interact && Live->focus() == sc::UiFocus::Gameplay;
+    if (Interact && Simulation->TryInteraction()) return;
+    const auto Offer = Interact ? Live->hud().offer : std::nullopt;
+    const auto Result = Live->button(Device,Action,true);
+    if (!Result && Action == sc::Action::Reload && Result.error == sc::ErrorCode::NotFound)
+        Simulation->OnNotice.Broadcast(TEXT("No reserve ammunition"));
     if (!Offer || !Result) return;
-    AActor* Target = Host()->FindInteractable(Offer->target);
+    AActor* Target = Simulation->FindInteractable(Offer->target);
     if (Target && Target->Implements<USurvivalInteractable>())
-        ISurvivalInteractable::Execute_PresentInteraction(Target, static_cast<ESurvivalInteractionVerb>(Offer->verb));
+        ISurvivalInteractable::Execute_PresentInteraction(Target,static_cast<ESurvivalInteractionVerb>(Offer->verb));
+}
+
+void ASurvivalPlayerController::HandlePilot(const FInputActionValue&, EPilotCommand Command, bool bPressed)
+{
+    auto* Survivor = GetPawn<ASurvivalCharacter>();
+    if (!bPressed)
+    {
+        if (Survivor && Command == EPilotCommand::Jump) Survivor->StopJumping();
+        HeldCommands.Remove(Command);
+        return;
+    }
+    if (!Survivor || !Slice() || HeldCommands.Contains(Command)) return;
+    HeldCommands.Add(Command);
+    if (Command == EPilotCommand::Jump) Survivor->Jump();
+    if (Command == EPilotCommand::Respawn) Host()->Respawn(Survivor);
+    if (Command == EPilotCommand::CycleWeapon) Host()->CycleWeapon();
+    if (Command == EPilotCommand::LoadSnapshot)
+        Host()->OnNotice.Broadcast(Host()->LoadSnapshot() ? TEXT("Snapshot loaded  [F9]") : TEXT("No valid snapshot"));
 }
 
 void ASurvivalPlayerController::PlayerTick(float DeltaTime)
@@ -131,6 +210,7 @@ void ASurvivalPlayerController::PlayerTick(float DeltaTime)
     Super::PlayerTick(DeltaTime);
     if (const auto* Live = Slice())
     {
+        if (bVerifyShots) VerifyFrame();
         SyncInventory(*Live, DeltaTime);
         SyncPrompt(*Live);
     }
@@ -149,9 +229,8 @@ void ASurvivalPlayerController::SyncInventory(const sc::SliceCoordinator& Live, 
     }
     if (!bChanged) return;
     bInventoryVisible = bVisible;
-    if (bVisible) SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
-    else SetInputMode(FInputModeGameOnly());
-    SetShowMouseCursor(bVisible && Live.hud().glyphs == sc::InputDevice::KeyboardMouse);
+    SetInputMode(FInputModeGameOnly());
+    SetShowMouseCursor(false);
     OnInventoryVisibilityChanged(bVisible);
 }
 
@@ -165,4 +244,130 @@ void ASurvivalPlayerController::SyncPrompt(const sc::SliceCoordinator& Live)
     if (State == PromptState) return;
     PromptState = State;
     OnPromptChanged(Verb, bAvailable, bGamepadGlyphs);
+}
+
+void ASurvivalPlayerController::VerifyFrame()
+{
+    auto* Survivor = GetPawn<ASurvivalCharacter>();
+    auto* Live = Slice();
+    if (!Survivor || !Live) return;
+    const double Now = FPlatformTime::Seconds();
+    const FString Dir = FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("VerifyShots"));
+    if (!VerifyStart)
+    {
+        VerifyStart = PreviousTime = Now;
+        Village = Survivor->GetActorLocation();
+        Street = GetControlRotation();
+        IFileManager::Get().MakeDirectory(*Dir,true);
+    }
+    const double T = Now - VerifyStart;
+    if (PreviousTime >= VerifyStart + 2 && Now > PreviousTime && T <= 13.5)
+        FrameTimes.Add((Now-PreviousTime)*1000);
+    PreviousTime = Now;
+    if (FScreenshotRequest::IsScreenshotRequested() && T < 18) return;
+
+    constexpr double Times[] = {4,6,8,10,12};
+    constexpr const TCHAR* Names[] = {TEXT("shot_01_3p_village.png"),TEXT("shot_02_1p_street.png"),
+        TEXT("shot_03_enemy_hud.png"),TEXT("shot_04_inventory.png"),TEXT("shot_05_overview.png")};
+    const auto Press = [Live](sc::Action Action)
+    {
+        (void)Live->button(sc::InputDevice::KeyboardMouse,Action,true);
+        (void)Live->button(sc::InputDevice::KeyboardMouse,Action,false);
+    };
+    if (VerifyStage == static_cast<int32>(UE_ARRAY_COUNT(Times)))
+    {
+        if (T < 13.5) return;
+        FrameTimes.Sort();
+        const int32 Count = FrameTimes.Num();
+        double Total = 0;
+        for (const double Ms : FrameTimes) Total += Ms;
+        const auto Quantile = [&](double Fraction)
+        {
+            return Count ? FrameTimes[static_cast<int32>(FMath::CeilToInt(Fraction*Count))-1] : 0.;
+        };
+        const FString Json = FString::Printf(
+            TEXT("{\"avg_fps\":%.3f,\"p50_ms\":%.3f,\"p95_ms\":%.3f,\"min_fps\":%.3f,\"frame_count\":%d}"),
+            Total ? Count*1000./Total : 0.,Quantile(.50),Quantile(.95),Count ? 1000./FrameTimes.Last() : 0.,Count);
+        if (!FFileHelper::SaveStringToFile(Json,*(Dir/TEXT("verify_fps.json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+            UE_LOG(LogSurvival,Error,TEXT("Failed to write verification metrics"));
+        bVerifyShots = false;
+        FGenericPlatformMisc::RequestExit(false);
+        return;
+    }
+    if (!bPendingShot)
+    {
+        // Settle the boom before capture. Keep the enemy setup short so it stays in frame.
+        const double Lead = VerifyStage == 2 ? .18 : .95;
+        if (T < Times[VerifyStage]-Lead) return;
+        if (VerifyStage < 2)
+        {
+            if ((Live->perspective() == sc::CameraMode::FirstPersonBodycam) == (VerifyStage == 0))
+                Press(sc::Action::TogglePerspective);
+            if (!VerifyStage)
+            {
+                Village = Survivor->GetActorLocation();
+                double Best = TNumericLimits<double>::Max();
+                for (TActorIterator<ASurvivalLootContainerActor> It(GetWorld()); It; ++It)
+                {
+                    const FVector To = It->GetActorLocation()-Village;
+                    if (To.SizeSquared() < Best)
+                    {
+                        Street = FRotator(-9,To.Rotation().Yaw,0);
+                        Best = To.SizeSquared();
+                    }
+                }
+            }
+            SetControlRotation(Street);
+        }
+        else if (VerifyStage == 2)
+        {
+            ASurvivalInfectedEnemy* Nearest = nullptr;
+            double Best = TNumericLimits<double>::Max();
+            for (TActorIterator<ASurvivalInfectedEnemy> It(GetWorld()); It; ++It)
+            {
+                const double Dist = It->GetDistanceTo(Survivor);
+                if (!It->IsDead() && Dist < Best) { Best = Dist; Nearest = *It; }
+            }
+            bool Positioned = false;
+            if (Nearest)
+            {
+                FCollisionQueryParams Query(SCENE_QUERY_STAT(VerifyPose),false,Survivor);
+                Query.AddIgnoredActor(Nearest);
+                const FVector Centre = Nearest->GetActorLocation();
+                for (int32 I=0; I<16 && !Positioned; ++I)
+                {
+                    const FVector Point = Centre + Nearest->GetActorForwardVector().RotateAngleAxis(22.5*I,FVector::UpVector)*1400.;
+                    FHitResult Ground;
+                    if (!GetWorld()->LineTraceSingleByObjectType(Ground,Point+FVector(0,0,350),Point-FVector(0,0,650),
+                         FCollisionObjectQueryParams(ECC_WorldStatic),Query) || Ground.ImpactNormal.Z < .75) continue;
+                    const FVector Spot = FVector(Ground.ImpactPoint) +
+                        FVector(0,0,Survivor->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3);
+                    const FVector Eye = Spot+FVector(0,0,73);
+                    if (GetWorld()->LineTraceTestByChannel(Eye,Centre,ECC_Visibility,Query)) continue;
+                    const FRotator Facing = (Centre + FVector(0,0,26) - Eye).Rotation();
+                    Positioned = Survivor->TeleportTo(Spot,FRotator(0,Facing.Yaw,0));
+                    if (Positioned) SetControlRotation(Facing);
+                }
+            }
+            if (!Positioned) UE_LOG(LogSurvival,Warning,TEXT("No safe verification pose near a live infected"));
+        }
+        else if (VerifyStage == 3)
+        {
+            if (Live->focus() == sc::UiFocus::Gameplay) Press(sc::Action::ToggleInventory);
+        }
+        else
+        {
+            if (Live->focus() == sc::UiFocus::Inventory) Press(sc::Action::ToggleInventory);
+            if (auto* Display = GetHUD()) Display->bShowHUD = false;
+            const FVector Offset = FRotator(0,Street.Yaw,0).Vector()*-1900 + FVector(0,0,3500);
+            if (auto* Camera = GetWorld()->SpawnActor<ACameraActor>(Village+Offset,FRotator(-39,Street.Yaw,0)))
+                SetViewTarget(Camera);
+        }
+        bPendingShot = true;
+        return;
+    }
+    if (T < Times[VerifyStage]) return;
+    FScreenshotRequest::RequestScreenshot(Dir/Names[VerifyStage],VerifyStage != 4,false);
+    ++VerifyStage;
+    bPendingShot = false;
 }

@@ -3,6 +3,7 @@
 #include "InputMappingContext.h"
 #include "InputModifiers.h"
 #include "InputTriggers.h"
+#include <type_traits>
 
 namespace
 {
@@ -28,9 +29,14 @@ UInputAction* NewAction(UObject* Outer, EInputActionValueType Type)
     return Action;
 }
 
-void Map(FSurvivalInputSet& Set, ESurvivalButton Button, const FKey& Key, EPress Press = EPress::Plain)
+template<class T>
+void Map(FSurvivalInputSet& Set, T Button, const FKey& Key, EPress Press = EPress::Plain)
 {
-    auto& Action = Set.Buttons.FindOrAdd(Button);
+    auto& Action = [&]() -> TObjectPtr<UInputAction>&
+    {
+        if constexpr (std::is_same_v<T, EPilotCommand>) return Set.Pilot.FindOrAdd(Button);
+        else return Set.Buttons.FindOrAdd(Button);
+    }();
     if (!Action) Action = NewAction(Set.Context, EInputActionValueType::Boolean);
     FEnhancedActionKeyMapping& Mapping = Set.Context->MapKey(Action, Key);
     if (Press == EPress::Tap)
@@ -81,6 +87,10 @@ USurvivalInputConfig* USurvivalInputConfig::CreatePrototype(UObject* Outer)
     MapMoveKey(Keys, EKeys::D, false, false);
     MapMoveKey(Keys, EKeys::A, false, true);
     Keys.Context->MapKey(Keys.Look, EKeys::Mouse2D);
+    Map(Keys, EPilotCommand::Jump, EKeys::SpaceBar);
+    Map(Keys, EPilotCommand::LoadSnapshot, EKeys::F9);
+    Map(Keys, EPilotCommand::Respawn, EKeys::Enter);
+    Map(Keys, EPilotCommand::CycleWeapon, EKeys::X);
     Map(Keys, Crouch, EKeys::C);
     Map(Keys, Sprint, EKeys::LeftShift);
     Map(Keys, Interact, EKeys::F);
@@ -111,11 +121,13 @@ USurvivalInputConfig* USurvivalInputConfig::CreatePrototype(UObject* Outer)
     Map(Pad, Sprint, EKeys::Gamepad_LeftThumbstick);
     Map(Pad, Interact, EKeys::Gamepad_FaceButton_Left, EPress::Tap);
     Map(Pad, EnterExitVehicle, EKeys::Gamepad_FaceButton_Left, EPress::Hold);
-    Map(Pad, ToggleInventory, EKeys::Gamepad_Special_Right);
+    Map(Pad, ToggleInventory, EKeys::Gamepad_Special_Right, EPress::Tap);
+    Map(Pad, EPilotCommand::LoadSnapshot, EKeys::Gamepad_Special_Right, EPress::Hold);
     Map(Pad, QuickSlot1, EKeys::Gamepad_DPad_Up);
     Map(Pad, QuickSlot2, EKeys::Gamepad_DPad_Right);
     Map(Pad, QuickSlot3, EKeys::Gamepad_DPad_Down);
-    Map(Pad, QuickSlot4, EKeys::Gamepad_DPad_Left);
+    Map(Pad, QuickSlot4, EKeys::Gamepad_DPad_Left, EPress::Tap);
+    Map(Pad, EPilotCommand::CycleWeapon, EKeys::Gamepad_DPad_Left, EPress::Hold);
     Map(Pad, ToggleFlashlight, EKeys::Gamepad_RightThumbstick, EPress::Tap);
     Map(Pad, Freelook, EKeys::Gamepad_RightThumbstick, EPress::Hold);
     Map(Pad, ToggleTablet, EKeys::Gamepad_Special_Left, EPress::Tap);
@@ -124,8 +136,9 @@ USurvivalInputConfig* USurvivalInputConfig::CreatePrototype(UObject* Outer)
     Map(Pad, SecondaryAction, EKeys::Gamepad_LeftTrigger);
     Map(Pad, LeanLeft, EKeys::Gamepad_LeftShoulder);
     Map(Pad, LeanRight, EKeys::Gamepad_RightShoulder);
-    Map(Pad, Reload, EKeys::Gamepad_FaceButton_Bottom, EPress::Tap);
+    Map(Pad, EPilotCommand::Jump, EKeys::Gamepad_FaceButton_Bottom, EPress::Tap);
+    Map(Pad, Reload, EKeys::Gamepad_FaceButton_Top, EPress::Tap);
     Map(Pad, TogglePerspective, EKeys::Gamepad_FaceButton_Bottom, EPress::Hold);
-    Map(Pad, QuickHeal, EKeys::Gamepad_FaceButton_Top);
+    Map(Pad, QuickHeal, EKeys::Gamepad_FaceButton_Top, EPress::Hold);
     return Config;
 }

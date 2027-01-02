@@ -2,10 +2,11 @@
 
 Output coordinates are local metres (east, north, elevation) unless ``ue=True``,
 which converts to UE5 centimetres (east, -north, elevation) x 100.
-The shells are graybox exteriors: no interiors, no collision setup, no materials.
+The shells are exteriors. The level builder supplies the two material slots and collision.
 """
 import json
 import math
+import zlib
 from collections import Counter
 from pathlib import Path
 
@@ -128,7 +129,7 @@ def shell_mesh(row, ue=False):
     if not top:
         raise ValueError(f"{row['id']}: footprint triangulation failed")
 
-    base = row["base_z_m"]
+    base = row["ground_min_z_m"] - 2.0
     vertices = [(x, y, base) for x, y in points]
     vertices += [(x, y, roof_height(row, x, y, frame, half_length, half_width)) for x, y in points]
     n = len(points)
@@ -180,13 +181,57 @@ def plan_shells(bundle, aoi="surround"):
             label=f"Shell_{row['roof_type']}_{row['id'].replace('/', '_').replace('#', '_part')}",
             id=row["id"], roof_type=row["roof_type"], template_id=row["template_id"],
             vertices_cm=mesh["vertices"], triangles=mesh["triangles"],
+            roof_count=len(mesh["roof_triangles"]),
             folder="GemenosPilot/BuildingShells",
             tags=["GemenosPilot", "GemenosShell", f"roof={row['roof_type']}",
                   f"height_source={row['sources']['height']}", f"id={row['id']}"]))
     return dict(aoi=aoi, schema=doc["schema"], shells=shells)
 
 
-def apply_shells(plan, unreal_mod, replace_existing=False):
+def prepare_shells(plan, rows, placements, hf):
+    """Upgrade cached Package 22 geometry without Shapely in the editor.
+
+    Both generations store the bottom half first and roof faces last. Retain
+    D-022 tags from the otherwise suppressed cube placements.
+    """
+    sources = {r["id"]: r for r in rows}
+    metadata = {next(t[3:] for t in p["tags"] if t.startswith("id=")): p["tags"]
+                for p in placements}
+    if (len(plan["shells"]) != len(metadata)
+            or {s["id"] for s in plan["shells"]} != metadata.keys()):
+        raise ValueError("Shell plan IDs do not match the AOI. Regenerate GEMENOS_SHELLS_PLAN_JSON")
+    for shell in plan["shells"]:
+        row = sources[shell["id"]]
+        verts = shell["vertices_cm"]
+        n = len(verts) // 2
+        # Coarser rendered terrain can dip below the source survey.
+        ground = min(row["ground_min_z_m"], *(hf.sample(x/100, -y/100) for x, y, _ in verts[:n]))
+        shell["vertices_cm"] = [(x, y, (ground - 2) * 100) for x, y, _ in verts[:n]] + verts[n:]
+        shell["pivot_cm"] = (*verts[0][:2], ground * 100)
+        shell["roof_count"] = sum(min(t) >= n for t in shell["triangles"])
+        if not shell["roof_count"]:
+            raise ValueError(f"Missing roof on {shell['id']}")
+        shell["tags"] = list(dict.fromkeys(shell["tags"] + metadata[shell["id"]]))
+
+
+def wall_index(uid):
+    return zlib.crc32(uid.encode("utf-8")) % 4
+
+
+def _append_section(ue, mesh, vertices, faces, slot):
+    # Plans have positive mathematical volume. UE front faces use the
+    # opposite order. Reindex each section so it has no unused vertices.
+    indices = {}
+    tris = []
+    for a, b, c in faces:
+        tris.append(ue.IntVector(*(indices.setdefault(i, len(indices)) for i in (a, c, b))))
+    buffers = ue.GeometryScriptSimpleMeshBuffers()
+    buffers.vertices = [vertices[i] for i in indices]
+    buffers.triangles = tris
+    ue.GeometryScript_MeshEdits.append_buffers_to_mesh(mesh, buffers, slot)
+
+
+def apply_shells(plan, unreal_mod, replace_existing=False, materials=None, configure=None):
     """Spawn DynamicMeshActor shells through GeometryScript. Works with a mock module in tests.
 
     Requires the GeometryScripting plugin in the Editor. Not yet run in UE 5.5.
@@ -199,19 +244,30 @@ def apply_shells(plan, unreal_mod, replace_existing=False):
     spawned = []
     try:
         for spec in plan["shells"]:
-            actor = actors.spawn_actor_from_class(ue.DynamicMeshActor, ue.Vector(0, 0, 0))
+            pivot = spec.get("pivot_cm", (0, 0, 0))
+            actor = actors.spawn_actor_from_class(ue.DynamicMeshActor, ue.Vector(*pivot))
             if actor is None:
                 raise RuntimeError(f"Could not spawn shell for {spec['id']}")
             spawned.append(actor)
             actor.set_actor_label(spec["label"])
             actor.set_folder_path(spec["folder"])
             actor.tags = list(spec["tags"])
-            mesh = actor.dynamic_mesh_component.get_dynamic_mesh()
-            verts = [ue.Vector(*v) for v in spec["vertices_cm"]]
-            tris = [ue.IntVector(*t) for t in spec["triangles"]]
-            buffers = ue.GeometryScriptSimpleMeshBuffers()
-            buffers.vertices, buffers.triangles = verts, tris
-            ue.GeometryScript_MeshEdits.append_buffers_to_mesh(mesh, buffers)
+            comp = actor.dynamic_mesh_component
+            mesh = comp.get_dynamic_mesh()
+            px, py, pz = pivot
+            verts = [ue.Vector(x-px, y-py, z-pz) for x, y, z in spec["vertices_cm"]]
+            faces = spec["triangles"]
+            if materials:
+                walls, roof = materials
+                slots = [walls[wall_index(spec["id"])], roof]
+                ue.GeometryScript_Materials.enable_material_i_ds(mesh)
+                split = len(faces) - spec["roof_count"]
+                _append_section(ue, mesh, verts, faces[:split], 0)
+                _append_section(ue, mesh, verts, faces[split:], 1)
+                ue.GeometryScript_Normals.set_per_face_normals(mesh)
+                configure(comp, slots)
+            else:
+                _append_section(ue, mesh, verts, faces, 0)
         for actor in previous:
             actors.destroy_actor(actor)
     except BaseException:

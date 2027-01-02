@@ -29,7 +29,7 @@ public:
     double ChaseShoulderMetres = 0.45;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Survival|Chase", meta=(ClampMin="70", ClampMax="110"))
-    double ChaseFieldOfView = 80;
+    double ChaseFieldOfView = 90;
 
     /** Radial coefficient for a future lens post-process material. */
     UFUNCTION(BlueprintPure, Category="Survival|Camera")

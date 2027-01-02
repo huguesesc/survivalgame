@@ -17,6 +17,7 @@ class SURVIVALGAME_API ASurvivalInteractableActor : public AActor, public ISurvi
 
 public:
     ASurvivalInteractableActor();
+    virtual void BeginPlay() override;
 
     virtual USurvivalInteractableComponent* GetInteractableComponent_Implementation() const override { return Interactable; }
     virtual void PresentInteraction_Implementation(ESurvivalInteractionVerb Verb) override {}
@@ -41,6 +42,14 @@ class SURVIVALGAME_API ASurvivalLootContainerActor : public ASurvivalInteractabl
 
 public:
     ASurvivalLootContainerActor();
+    virtual void BeginPlay() override;
+    FString KindName() const;
+    FString Label() const;
+    void RefreshLid();
+private:
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Lid;
+    FLinearColor Tint = FLinearColor::White;
+    double Height = 0;
 };
 
 UCLASS()

@@ -76,7 +76,7 @@ def test_ue_coordinates_are_centimetres_east_south_up():
     ys = [v[1] for v in m["vertices"]]
     zs = sorted({round(v[2], 6) for v in m["vertices"]})
     assert (min(xs), max(xs), min(ys), max(ys)) == (0, 1200, -600, 0)
-    assert zs == [9970.0, 10500.0]
+    assert zs == [9800.0, 10500.0]
 
 
 def test_every_pilot_shell_is_closed_with_positive_volume():

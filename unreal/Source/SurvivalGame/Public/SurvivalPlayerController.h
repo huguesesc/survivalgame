@@ -44,6 +44,18 @@ protected:
     void OnPromptChanged(ESurvivalInteractionVerb Verb, bool bAvailable, bool bGamepadGlyphs);
 
 private:
+    void HandlePilot(const FInputActionValue& Value, EPilotCommand Command, bool bPressed);
+    void VerifyFrame();
+    TSet<EPilotCommand> HeldCommands;
+    TSet<int32> HeldButtons;
+    double VerifyStart = 0;
+    double PreviousTime = 0;
+    int32 VerifyStage = 0;
+    bool bVerifyShots = false;
+    bool bPendingShot = false;
+    TArray<double> FrameTimes;
+    FVector Village = FVector::ZeroVector;
+    FRotator Street = FRotator::ZeroRotator;
     void HandleAxes(const FInputActionValue& Value, bool bGamepad, bool bLook);
     void HandleButton(const FInputActionValue& Value, bool bGamepad, ESurvivalButton Button, bool bPressed);
     void SyncInventory(const survival_core::SliceCoordinator& Slice, float DeltaTime);

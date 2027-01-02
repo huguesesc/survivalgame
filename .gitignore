@@ -78,3 +78,6 @@ Thumbs.db
 Desktop.ini
 *.swp
 *~
+
+# Local UE template copies (verification shots are covered by Saved/ above)
+/unreal/Content/ExternalAssets/

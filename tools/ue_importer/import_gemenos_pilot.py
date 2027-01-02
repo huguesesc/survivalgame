@@ -13,10 +13,14 @@ import csv
 import functools
 import hashlib
 import json
+import math
+import random
+import statistics
 import struct
 import sys
 import zlib
 from array import array
+from collections import defaultdict
 from pathlib import Path
 
 if not __package__:  # Also allow direct execution with UE's Python script runner.
@@ -92,6 +96,13 @@ def check_heightmap(path, resolution):
 @functools.lru_cache(maxsize=2)
 def _decode_png16(path, sha256):  # sha256 is the cache key: content already verified
     """Decode a 16-bit grayscale, non-interlaced PNG into a flat array of codes."""
+    return _decode_grayscale(path, 16)
+
+
+def _decode_grayscale(path, bits):
+    header = png_header(path)
+    if (header["bit_depth"], header["color_type"], header["interlace"]) != (bits, 0, 0):
+        raise PilotImportError(f"Expected {bits}-bit non-interlaced grayscale: {path}")
     data = Path(path).read_bytes()
     width = struct.unpack(">I", data[16:20])[0]
     pos, idat = 8, []
@@ -101,7 +112,10 @@ def _decode_png16(path, sha256):  # sha256 is the cache key: content already ver
             idat.append(data[pos+8:pos+8+length])
         pos += 12 + length
     raw = zlib.decompress(b"".join(idat))
-    stride, bpp = 2*width, 2
+    bpp = bits // 8
+    stride = bpp * width
+    if len(raw) != header["height"] * (stride+1):
+        raise PilotImportError(f"Unexpected image length: {path}")
     out = bytearray()
     prev = bytearray(stride)
     for r in range(len(raw) // (stride+1)):
@@ -127,6 +141,8 @@ def _decode_png16(path, sha256):  # sha256 is the cache key: content already ver
             raise PilotImportError(f"Unknown PNG filter {kind} in {path}")
         out += line
         prev = line
+    if bits == 8:
+        return out
     codes = array("H", bytes(out))
     if sys.byteorder == "little":
         codes.byteswap()
@@ -235,6 +251,498 @@ def clip_polyline(points, bounds):
         if t1 < 1:
             cur = None
     return [p for p in pieces if len(set(p)) >= 2]
+
+
+# ------------------------------------------------------------- rendered surface
+
+class Terrain(Heightfield):
+    """Sample the actual NW-SE triangle pair, including between raster samples."""
+
+    def __init__(self, bundle, manifest, aoi, stride):
+        spec = landscape_spec(manifest, aoi)
+        res, name = spec["resolution"], spec["heightmap"]
+        if (res - 1) % stride:
+            raise PilotImportError("Stride must retain both edges")
+        source = _decode_png16(str(Path(bundle) / name), manifest["artifacts"][name]["sha256"])
+        codes = array("H", (source[y*res+x] for y in range(0, res, stride) for x in range(0, res, stride)))
+        self.bounds = aoi_bounds(manifest, aoi)
+        super().__init__(codes, dict(spec, resolution=(res-1)//stride + 1), self.bounds)
+
+    def z(self, i, j):
+        return self.lo + self.q * self.codes[j*self.res+i]
+
+    def sample(self, east, north):
+        end = self.res - 1
+        x = min(end, max(0, (east - self.w) / self.step))
+        y = min(end, max(0, (self.n - north) / self.step))
+        i, j = min(int(x), end-1), min(int(y), end-1)
+        u, v = x-i, y-j
+        mid = self.z(i+1, j) if u > v else self.z(i, j+1)
+        return (1-max(u, v))*self.z(i, j) + abs(u-v)*mid + min(u, v)*self.z(i+1, j+1)
+
+    def normal(self, i, j):
+        # Shared finite differences prevent normal seams between tiles.
+        end = self.res-1
+        l, r = max(0, i-1), min(end, i+1)
+        t, b = max(0, j-1), min(end, j+1)
+        n = ((self.z(l, j)-self.z(r, j))/((r-l)*self.step),
+             (self.z(i, t)-self.z(i, b))/((b-t)*self.step), 1)
+        length = math.hypot(*n)
+        return tuple(v/length for v in n)
+
+
+def ue_normal_z(a, b, c):
+    """Unnormalized UE front normal Z in UE coordinates, (C-A) cross (B-A)."""
+    return (c[0]-a[0])*(b[1]-a[1]) - (c[1]-a[1])*(b[0]-a[0])
+
+
+def zone_at(grid, x, y):
+    west, north = grid["origin_nw_m"]
+    i = int((x-west) / grid["cell_m"])
+    j = int((north-y) / grid["cell_m"])
+    return grid["rows"][min(grid["height"]-1, j)][min(grid["width"]-1, i)]
+
+
+def terrain_tiles(hf, grid, divisions=4):
+    """Partition each tile by footstep surface. No overlapping collision layers."""
+    end = hf.res - 1
+    if end % divisions:
+        raise PilotImportError("Tile count must divide grid")
+    size = end // divisions
+    for row in range(divisions):
+        for col in range(divisions):
+            parts = defaultdict(list)
+            for j in range(row*size, (row+1)*size):
+                for i in range(col*size, (col+1)*size):
+                    zone = zone_at(grid, hf.w+(i+.5)*hf.step, hf.n-(j+.5)*hf.step)
+                    surface = {"L": "rock", "S": "dirt", "P": "dirt"}.get(zone, "grass")
+                    parts[surface].append((i, j))
+            for surface, cells in parts.items():
+                vertices, normals, uv, faces = [], [], [], []
+                indices = {}
+
+                def vertex(i, j):
+                    if (i, j) not in indices:
+                        indices[i, j] = len(vertices)
+                        vertices.append(to_ue(hf.w+i*hf.step, hf.n-j*hf.step, hf.z(i, j)))
+                        uv.append((i/end, j/end))
+                        normals.append(hf.normal(i, j))
+                    return indices[i, j]
+
+                for i, j in cells:
+                    nw, ne = vertex(i, j), vertex(i+1, j)
+                    sw, se = vertex(i, j+1), vertex(i+1, j+1)
+                    faces.extend(((nw, se, ne), (nw, sw, se)))
+                yield dict(name=f"Terrain_{row}_{col}_{surface}", surface=surface,
+                           vertices=vertices, triangles=faces, normals=normals, uv=uv)
+
+
+def terrain_masks(bundle, manifest):
+    masks = {}
+    res = manifest["elevation"]["resolution"]
+    for key in ("forest", "landuse", "slope", "height"):
+        name = f"surround_{key}.png"
+        digest = manifest["artifacts"][name]["sha256"]
+        path = str(Path(bundle) / name)
+        if png_header(path)["width"] != res:
+            raise PilotImportError(f"Bad raster width: {name}")
+        masks[key] = _decode_png16(path, digest) if key == "height" else _decode_grayscale(path, 8)
+        if len(masks[key]) != res*res:
+            raise PilotImportError(f"Bad raster height: {name}")
+    return masks
+
+
+def terrain_albedo(masks, grid, size=1024):
+    """RGB PNG in NW-first UV order. No Pillow/numpy dependency in the editor."""
+    def chunk(tag, data):
+        return struct.pack(">I", len(data)) + tag + data + struct.pack(">I", zlib.crc32(tag+data))
+
+    forest, land, slope, height = (masks[k] for k in ("forest", "landuse", "slope", "height"))
+    res = math.isqrt(len(height))
+    indices = [round((i+.5)*(res-1)/size) for i in range(size)]
+    rng = random.Random(2154)
+    pixels = bytearray()
+    for y, row in enumerate(indices):
+        pixels.append(0)  # PNG filter None
+        zones = grid["rows"][int((y+.5)*grid["height"]/size)]
+        for x, col in enumerate(indices):
+            i = row*res+col
+            zone = zones[int((x+.5)*grid["width"]/size)]
+            if land[i] and zone in "UAG":
+                base = (158, 150, 137)
+            elif forest[i]:
+                base = (62, 79, 51)
+            else:
+                base = (126, 130, 83)
+            # Crossfade to exposed limestone between 24 and 39 degrees.
+            rock = min(1., max(0., (slope[i]*90/255-24)/15))
+            grain = rng.randrange(-6, 7) + (height[i]/65535-.35)*9
+            for channel, stone in zip(base, (184, 176, 160)):
+                pixels.append(round(channel+(stone-channel)*rock+grain))
+    header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
+    return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
+            + chunk(b"IDAT", zlib.compress(pixels)) + chunk(b"IEND", b""))
+
+
+# ------------------------------------------------------------- road ribbons
+
+def road_width(kind):
+    if kind in {"primary", "secondary", "secondary_link"}:
+        return 7.0
+    if kind in {"tertiary", "residential", "unclassified"}:
+        return 5.0
+    return 3.5 if kind == "service" else 2.2
+
+
+def road_samples(road):
+    """Preserve OSM bends and subdivide long segments to at most 6 m."""
+    points = road["geometry"]["coordinates"]
+    yield tuple(points[0])
+    for (x, y), (u, v) in zip(points, points[1:]):
+        steps = math.ceil(math.hypot(u-x, v-y)/6)
+        for k in range(1, steps+1):
+            yield (x+(u-x)*k/steps, y+(v-y)*k/steps)
+
+
+def _split_polygon(part, distance):
+    """Split a convex polygon by a signed distance function."""
+    low, high = [], []
+    a = part[-1]
+    da = distance(*a)
+    for b in part:
+        db = distance(*b)
+        if da*db < 0:
+            t = da/(da-db)
+            cut = (a[0]+t*(b[0]-a[0]), a[1]+t*(b[1]-a[1]))
+            low.append(cut)
+            high.append(cut)
+        if db <= 0:
+            low.append(b)
+        if db >= 0:
+            high.append(b)
+        a, da = b, db
+    return low, high
+
+
+def _subtract_triangle(part, cutter):
+    """Retain the portions outside a counterclockwise asphalt triangle."""
+    for (x, y), (u, v) in zip(cutter, cutter[1:]+cutter[:1]):
+        outside, part = _split_polygon(part, lambda a, b: (u-x)*(b-y) - (v-y)*(a-x))
+        if len(outside) >= 3:
+            yield outside
+        if len(part) < 3:
+            return
+
+
+def _junction_parts(tri, paved, asphalt):
+    # Clip gravel against asphalt before draping. Otherwise two different
+    # materials occupy exactly the same plane at every connecting junction.
+    xs, ys = zip(*tri)
+    box = min(xs), min(ys), max(xs), max(ys)
+    cells = [(i, j) for i in range(math.floor(box[0]/12), math.floor(box[2]/12)+1)
+             for j in range(math.floor(box[1]/12), math.floor(box[3]/12)+1)]
+    if paved:
+        if ue_normal_z(*tri) > 0:
+            tri = tri[::-1]
+        if abs(ue_normal_z(*tri)) > 1e-8:
+            for cell in cells:
+                asphalt[cell].append((box, tri))
+        return [tri]
+    parts = [tri]
+    seen = set()
+    for cell in cells:
+        for (w, s, e, n), cutter in asphalt.get(cell, ()):
+            if w >= box[2] or s >= box[3] or e <= box[0] or n <= box[1] or cutter in seen:
+                continue
+            seen.add(cutter)
+            parts = [p for part in parts for p in _subtract_triangle(part, cutter)]
+    return parts
+
+
+def _split_cells(poly, hf):
+    """Cut a convex ribbon triangle on grid columns, rows and NW-SE diagonals.
+
+    In raster space the three families of boundaries are x, y, x-y integer.
+    A triangle inside one such cell is parallel to the terrain everywhere.
+    """
+    pieces = [poly]
+    for axis, offset in ((lambda x, y: x, hf.w), (lambda x, y: y, hf.n),
+                         (lambda x, y: x+y, hf.w+hf.n)):
+        values = [(axis(*p)-offset)/hf.step for p in poly]
+        for k in range(math.floor(min(values))+1, math.ceil(max(values))):
+            line = offset+k*hf.step
+            result = []
+            for part in pieces:
+                low, high = _split_polygon(part, lambda x, y: axis(x, y)-line)
+                result.extend(p for p in (low, high) if len(p) >= 3)
+            pieces = result
+    return pieces
+
+
+def _ribbon_edges(points, half):
+    normals = []
+    for (x, y), (u, v) in zip(points, points[1:]):
+        length = math.hypot(u-x, v-y)
+        normals.append(((y-v)/length, (u-x)/length))
+    for k, (x, y) in enumerate(points):
+        ax, ay = normals[max(0, k-1)]
+        bx, by = normals[min(k, len(normals)-1)]
+        # Limit the miter at hairpins.
+        factor = half / max(.5, 1+ax*bx+ay*by)
+        dx, dy = (ax+bx)*factor, (ay+by)*factor
+        yield ((x+dx, y+dy), (x-dx, y-dy))
+
+
+def road_ribbons(roads, hf):
+    batches = {key: dict(vertices=[], triangles=[], ids=[], surface=key, name=f"Roads_{key}")
+               for key in ("asphalt", "gravel")}
+    asphalt = defaultdict(list)
+    for road in sorted(roads, key=lambda r: road_width(r["kind"]) == 2.2):
+        width = road_width(road["kind"])
+        batch = batches["gravel" if width == 2.2 else "asphalt"]
+        vertices, faces = batch["vertices"], batch["triangles"]
+        start = len(faces)
+        indices = {}
+
+        def vertex(x, y):
+            key = round(x, 5), round(y, 5)
+            if key not in indices:
+                indices[key] = len(vertices)
+                vertices.append(to_ue(x, y, hf.sample(x, y)+.14))
+            return indices[key]
+
+        edges = list(_ribbon_edges(list(road_samples(road)), width/2))
+        for (a, b), (c, d) in zip(edges, edges[1:]):
+            for tri in ((a, b, d), (a, d, c)):
+                parts = _junction_parts(tri, width != 2.2, asphalt)
+                for part in (piece for poly in parts for piece in _split_cells(poly, hf)):
+                    if not inside((sum(x for x, y in part)/len(part), sum(y for x, y in part)/len(part)),
+                                  hf.bounds):
+                        continue
+                    ids = [vertex(*p) for p in part]
+                    for i, j in zip(ids[1:], ids[2:]):
+                        z = ue_normal_z(vertices[ids[0]], vertices[i], vertices[j])
+                        if abs(z) > .01:
+                            faces.append((ids[0], i, j) if z > 0 else (ids[0], j, i))
+        if len(faces) == start:
+            raise PilotImportError(f"No ribbon for {road['id']}")
+        batch["ids"].append(road["id"])
+    return batches
+
+
+# ------------------------------------------------------------- placement in east/north metres
+
+class Exclusions:
+    """Spatial index of expanded boxes, including long/narrow footprints."""
+
+    def __init__(self):
+        self.cells = defaultdict(list)
+
+    def add(self, points, margin):
+        xs, ys = zip(*points)
+        box = min(xs)-margin, min(ys)-margin, max(xs)+margin, max(ys)+margin
+        for i in range(math.floor(box[0]/32), math.floor(box[2]/32)+1):
+            for j in range(math.floor(box[1]/32), math.floor(box[3]/32)+1):
+                self.cells[i, j].append(box)
+
+    def blocked(self, p):
+        return any(inside(p, box) for box in self.cells.get((p[0]//32, p[1]//32), ()))
+
+
+def building_clearance(rows, margin=6):
+    boxes = Exclusions()
+    for row in rows:
+        boxes.add(row["footprint"][0], margin)
+    return boxes
+
+
+def road_clearance(roads, margin):
+    boxes = Exclusions()
+    for road in roads:
+        pts = list(road_samples(road))
+        for a, b in zip(pts, pts[1:]):
+            boxes.add((a, b), road_width(road["kind"])/2 + margin)
+    return boxes
+
+
+def _along(p, direction, forward, lateral=0):
+    x, y = p
+    u, v = direction
+    return x+forward*u-lateral*v, y+forward*v+lateral*u
+
+
+def village_start(rows, roads, hf):
+    centers = [tuple(statistics.mean(axis) for axis in zip(*r["footprint"][0])) for r in rows]
+    center = tuple(statistics.median(axis) for axis in zip(*centers))
+    clear = building_clearance(rows)
+    near = building_clearance(rows, 1)
+    frontage = building_clearance(rows, 18)
+    best = None
+    for road in roads:
+        if road_width(road["kind"]) < 5:
+            continue
+        points = list(road_samples(road))
+        for k, p in enumerate(points):
+            dist = math.dist(center, p)
+            if dist > 360 or clear.blocked(p):
+                continue
+            for sign in (-1, 1):
+                ahead = points[k::sign]
+                q = next((q for q in ahead if math.dist(p, q) >= 24), None)
+                if q is None:
+                    continue
+                d = math.dist(p, q)
+                direction = ((q[0]-p[0])/d, (q[1]-p[1])/d)
+                if direction[0] < .25:  # face the eastern Sainte-Baume slopes
+                    continue
+                if any(abs((x-p[0])*direction[1]-(y-p[1])*direction[0]) > 1.6
+                       for x, y in ahead[:ahead.index(q)]):
+                    continue
+                lane = [_along(p, direction, i, side) for i in range(1, 24) for side in (-1, 0, 1)]
+                if any(near.blocked(pt) for pt in lane):
+                    continue
+                grade = max(abs(hf.sample(*pt)-hf.sample(*p)) for pt in lane)
+                if grade > 2:
+                    continue
+                view = sum(frontage.blocked(_along(p, direction, i)) for i in (0, 15, 30, 45))
+                horizon = max(hf.sample(*_along(p, direction, i)) for i in (500, 1000, 1800, 2600))
+                sightline = next((i for i in range(24, 90, 2)
+                                  if near.blocked(_along(p, direction, i))), 90)
+                score = view*25 + 40*direction[0] + horizon*.1 - dist*.32 - grade*15 + sightline
+                if best is None or score > best[0]:
+                    best = score, p, direction
+    if not best:
+        raise PilotImportError("No unobstructed village street for PlayerStart")
+    _, xy, direction = best
+    return dict(xy=xy, direction=direction, center=center,
+                yaw=ue_yaw(math.degrees(math.atan2(direction[1], direction[0]))),
+                location=to_ue(*xy, hf.sample(*xy)+1.15))
+
+
+def gameplay_plan(rows, roads, ecology, waterways, hf, start):
+    """Fixed placement IDs are independent of class availability and spawn order."""
+    origin, center = start["xy"], start["center"]
+    blocked = building_clearance(rows, 1.2)
+    verges = road_clearance(roads, .55)
+    used = [origin]
+    out = []
+
+    def free(p, spacing=3):
+        return (inside(p, hf.bounds) and not blocked.blocked(p)
+                and all(math.dist(p, q) >= spacing for q in used))
+
+    def place(cls, uid, p, lift=0, **extra):
+        used.append(p)
+        out.append(dict(cls=cls, uid=uid, location=to_ue(*p, hf.sample(*p)+lift), **extra))
+
+    def loot(k, p):
+        kind = ("weapon", "medical", "food", "ammo", "water")[k%5]
+        place("SurvivalLootContainerActor", 10000+k, p, .4, kind=kind)
+
+    for k, lateral in enumerate((-1.25, 1.35, -.55, .4)):
+        loot(k, _along(origin, start["direction"], 9+4*k, lateral))
+
+    # Anchor power and both benches to one open site beside a central shelter.
+    def distance(item):
+        return math.dist(center, item["xy"])
+
+    offsets = [(0, 0), (-2.4, 0), (2.4, 0)]
+    sites = ((x+dx, y+dy) for item in sorted(ecology["shelter_clusters"], key=distance)
+             for x, y in [item["xy"]] for dx in range(-16, 17, 2) for dy in range(-16, 17, 2))
+    home = next(((x, y) for x, y in sites if all(
+        free((x+i, y+j), 6) and not verges.blocked((x+i, y+j)) for i, j in offsets)), None)
+    if not home:
+        raise PilotImportError("No clear shelter site")
+    place("SurvivalShelterPowerActor", 11000, home)
+    for k, (dx, dy) in enumerate(offsets[1:]):
+        place("SurvivalWorkbenchActor", 11100+k, (home[0]+dx, home[1]+dy), shelter=11000)
+
+    water = [tuple(p) for way in waterways for p in way["geometry"]["coordinates"]]
+    water.extend(tuple(node["xy"]) for node in ecology["water_nodes"])
+    stations = []
+    for p in sorted(water, key=lambda p: math.dist(p, center)):
+        if (free(p) and not verges.blocked(p) and all(math.dist(p, q)>100 for q in stations)
+                and inside(p, tuple(v+d for v, d in zip(hf.bounds, (5, 5, -5, -5))))):
+            place("SurvivalWaterStationActor", 11200+len(stations), p)
+            stations.append(p)
+            if len(stations) == 3:
+                break
+
+    rng = random.Random(551)
+    candidates = []
+    for road in roads:
+        width = road_width(road["kind"])
+        points = list(road_samples(road))
+        for p, q in zip(points, points[1:]):
+            if math.dist(p, center) > 1250:
+                continue
+            length = math.dist(p, q)
+            direction = ((q[0]-p[0])/length, (q[1]-p[1])/length)
+            candidates.append(_along(p, direction, 0, rng.choice((-1, 1))*(width/2+1.6)))
+    rng.shuffle(candidates)
+    frontage = building_clearance(rows, 25)
+    spots = []
+    for p in candidates:
+        if (math.dist(p, center)<780 and math.dist(p, origin)>30 and frontage.blocked(p)
+                and free(p, 26) and not verges.blocked(p)):
+            loot(4+len(spots), p)
+            spots.append(p)
+            if len(spots) == 41:
+                break
+    enemies = 0
+    for p in candidates:
+        if math.dist(p, origin) < 45 or not free(p, 6) or verges.blocked(p):
+            continue
+        if enemies < 10 and not any(math.dist(p, q)<30 for q in spots):
+            continue
+        if enemies >= 20 and math.dist(p, center) < 700:
+            continue
+        place("SurvivalInfectedEnemy", 12000+enemies, p, .95)
+        enemies += 1
+        if enemies == 30:
+            break
+    if (len(stations), len(spots), enemies) != (3, 41, 30):
+        raise PilotImportError("Insufficient clear gameplay placements")
+    return out
+
+
+def scatter_foliage(rows, roads, masks, grid, hf, start, count=3600):
+    clear = building_clearance(rows)
+    routes = road_clearance(roads, 4)
+    occupied = Exclusions()
+    rng = random.Random(552)
+    w, s, e, n = hf.bounds
+    last = math.isqrt(len(masks["forest"]))-1
+    plants = []
+    for attempt in range(count*60):
+        # Reserve a small share for village margins so the first view isn't barren.
+        local = len(plants) < 16 and attempt < 3000
+        if local or len(plants) < count//12:
+            radius = 70 if local else 350
+            p = _along(start["xy"], (1, 0), rng.uniform(-radius, radius), rng.uniform(-radius, radius))
+            if not inside(p, hf.bounds):
+                continue
+        else:
+            p = rng.uniform(w, e), rng.uniform(s, n)
+        if (math.dist(p, start["xy"]) < 10 or clear.blocked(p) or routes.blocked(p)
+                or occupied.blocked(p)):
+            continue
+        x, y = p
+        i = round((n-y)*last/(n-s))*(last+1) + round((x-w)*last/(e-w))
+        zone = zone_at(grid, x, y)
+        forest = masks["forest"][i] or zone == "F"
+        if zone in "AGS" or masks["slope"][i] > 126:
+            continue
+        if not local and not forest and rng.random() > (.34 if zone == "P" else .08):
+            continue
+        kind = rng.choices(("pine", "cypress", "scrub"),
+                           (7, 1, 2) if forest else (2, 3, 5))[0]
+        scale = rng.uniform(.75, 1.45)
+        occupied.add([p], 2.8*scale)
+        plants.append((kind, to_ue(x, y, hf.sample(x, y)), rng.uniform(-180, 180), scale))
+        if len(plants) == count:
+            return plants
+    raise PilotImportError(f"Only {len(plants)} clear vegetation sites")
 
 
 # ---------------------------------------------------------------- plan
@@ -378,6 +886,10 @@ class _Editor:
         lib = ue.SubobjectDataBlueprintFunctionLibrary
         spline = lib.get_object(lib.get_data(handle))
         spline.set_spline_points([ue.Vector(*p) for p in points], ue.SplineCoordinateSpace.WORLD, True)
+        # Standalone metadata imports may still request editable guides.
+        for method, value in (("set_visibility", False), ("set_hidden_in_game", True)):
+            if hasattr(spline, method):
+                getattr(spline, method)(value)
         return spline
 
     def rollback(self):
@@ -404,8 +916,8 @@ def apply_plan(plan, unreal_mod, replace_existing=False, landscape_importer=None
     if previous and not replace_existing:
         raise PilotImportError(f"{len(previous)} actors tagged {TAG!r} already in level; "
                                "pass replace_existing=True to replace them")
-    cube = ue.EditorAssetLibrary.load_asset(CUBE_MESH)
-    if cube is None:
+    cube = ue.EditorAssetLibrary.load_asset(CUBE_MESH) if plan["buildings"] else None
+    if plan["buildings"] and cube is None:
         raise PilotImportError(f"Missing engine mesh {CUBE_MESH}")
     try:
         editor.spawn(plan["marker"]).set_editor_property("text", f"{TAG} import · aoi={plan['aoi']}")

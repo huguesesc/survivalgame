@@ -9,7 +9,7 @@ public class SurvivalGame : ModuleRules
         CppStandard = CppStandardVersion.Cpp20;
         bEnableExceptions = true;
         PublicDependencyModuleNames.AddRange(new[] { "Core", "CoreUObject", "Engine", "EnhancedInput" });
-        PrivateDependencyModuleNames.Add("InputCore");
+        PrivateDependencyModuleNames.AddRange(new[] { "InputCore", "Slate", "SlateCore" });
 
         // Same VS 2022 x64 toolset and release CRT as the Development targets.
         // See unreal/README.md for the CMake step. Never link the Linux archive.

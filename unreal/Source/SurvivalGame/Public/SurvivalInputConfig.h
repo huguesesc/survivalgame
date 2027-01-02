@@ -18,6 +18,10 @@ enum class ESurvivalButton : uint8
     EnterExitVehicle, QuickHeal, SaveSnapshot, TogglePerspective
 };
 
+// Host-only actions have no entry in the core Action enum.
+UENUM(BlueprintType)
+enum class EPilotCommand : uint8 { Jump, LoadSnapshot, Respawn, CycleWeapon };
+
 // Same semantic action for both devices (D-003).
 survival_core::Action ToCoreAction(ESurvivalButton Button);
 
@@ -37,6 +41,9 @@ struct SURVIVALGAME_API FSurvivalInputSet
 
     UPROPERTY(EditAnywhere, Category="Actions")
     TMap<ESurvivalButton, TObjectPtr<UInputAction>> Buttons;
+
+    UPROPERTY(EditAnywhere, Category="Actions")
+    TMap<EPilotCommand, TObjectPtr<UInputAction>> Pilot;
 };
 
 /** Distinct action assets identify the source. Mapping contexts own physical keys. */

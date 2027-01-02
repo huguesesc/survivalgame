@@ -6,6 +6,10 @@
 #include "SurvivalSoundCue.h"
 #include "SurvivalSimulationSubsystem.generated.h"
 
+class ASurvivalInfectedEnemy;
+class ASurvivalCharacter;
+DECLARE_MULTICAST_DELEGATE_OneParam(FSurvivalNotice, const FString&);
+
 namespace SurvivalUnits
 {
 // Core metres share UE's X and Y axes, so headings match UE yaw without a sign change.
@@ -25,6 +29,20 @@ public:
     virtual void Deinitialize() override;
     virtual void Tick(float DeltaTime) override;
     virtual TStatId GetStatId() const override;
+
+    float Stamina() const { return Energy; }
+    bool CanSprint() const { return !bExhausted; }
+    bool SpendJump();
+    bool IsDead() const;
+    bool IsCleared(uint64 Patient) const;
+    void Melee();
+    void Respawn(ASurvivalCharacter* Player);
+    void QuickAction(int32 Slot);
+    void CycleWeapon();
+    FString Prompt() const;
+    bool TryInteraction();
+    survival_core::EntityId Nearby(const FVector& Eye, const FVector& Aim, const AActor* Viewer) const;
+    FSurvivalNotice OnNotice;
 
     /** Command boundary. Null before begin play, after a failed setup or off the game thread. */
     survival_core::SliceCoordinator* Slice() const;
@@ -67,7 +85,20 @@ protected:
     virtual bool DoesSupportWorldType(const EWorldType::Type WorldType) const override;
 
 private:
+    void NotifyRestore();
+    void Resume();
+    void SavePoses() const;
+    void RestorePoses();
+    FString PoseFolder;
+    // Non-owning host command access, rebound only on validated session adoption.
+    survival_core::Session* Authority = nullptr;
+    std::unique_ptr<survival_core::Session> Pending;
     std::unique_ptr<survival_core::SliceCoordinator> Coordinator;
+    TArray<TWeakObjectPtr<ASurvivalInfectedEnemy>> Enemies;
+    float Energy = 100;
+    float Grace = 0;
+    float NeedDamage = 0;
+    bool bExhausted = false;
     survival_core::GuestReplica Replica;
     TMap<uint64, TWeakObjectPtr<AActor>> Interactables;
 };

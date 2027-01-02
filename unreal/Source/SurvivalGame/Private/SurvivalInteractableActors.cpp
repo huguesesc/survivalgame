@@ -6,6 +6,7 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "SurvivalSimulationSubsystem.h"
+#include "SurvivalFigure.h"
 #include "UObject/ConstructorHelpers.h"
 
 namespace sc = survival_core;
@@ -20,6 +21,53 @@ ASurvivalInteractableActor::ASurvivalInteractableActor()
     Mesh->SetStaticMesh(Cube.Object);
     Mesh->SetRelativeLocation(FVector(0, 0, 50));
     Interactable = CreateDefaultSubobject<USurvivalInteractableComponent>(TEXT("Interactable"));
+}
+
+void ASurvivalInteractableActor::BeginPlay()
+{
+    Super::BeginPlay();
+    using namespace SurvivalVisual;
+    const FLinearColor Iron(.055f,.064f,.067f);
+    if (Interactable->Kind == ESurvivalInteractableKind::WaterStation)
+    {
+        Mesh->SetRelativeLocation({0,0,60});
+        Mesh->SetRelativeScale3D({.44,.44,1.2});
+        Paint(Mesh,{.028f,.19f,.32f});
+        Part(Pivot,{0,0,125},{56,56,10},Iron);
+        Part(Pivot,{0,0,7},{62,62,14},Iron);
+        Part(Pivot,{31,0,90},{7,7,24},Iron,TEXT("Cylinder"),FRotator(90,0,0));
+        Part(Pivot,{41,0,86},{8,8,14},Iron,TEXT("Cylinder"));
+        Part(Pivot,{31,0,100},{16,16,5},{.07f,.63f,.85f},TEXT("Cylinder"));
+        Part(Pivot,{22,0,56},{2,5,40},{.09f,.69f,.88f});
+    }
+    else if (Interactable->Kind == ESurvivalInteractableKind::Workbench)
+    {
+        const FLinearColor Timber(.35f,.19f,.09f);
+        Mesh->SetRelativeLocation({0,0,91});
+        Mesh->SetRelativeScale3D({1.45,.76,.10});
+        Paint(Mesh,Timber);
+        for (double X : {-62.,62.})
+            for (double Y : {-30.,30.})
+                Part(Pivot,{X,Y,43},{8,8,86},Iron);
+        Part(Pivot,{0,0,26},{128,65,6},Timber);
+        Part(Pivot,{-39,13,106},{44,24,20},{.39f,.045f,.021f});
+        Part(Pivot,{-39,13,119},{19,6,6},Iron);
+        Part(Pivot,{28,-3,98},{55,39,4},{.066f,.135f,.108f});
+        Part(Pivot,{28,-3,102},{38,5,4},Iron,TEXT("Cube"),FRotator(0,28,0));
+    }
+    else if (Interactable->Kind == ESurvivalInteractableKind::ShelterPower)
+    {
+        Mesh->SetRelativeLocation({0,0,38});
+        Mesh->SetRelativeScale3D({1.06,.68,.76});
+        Paint(Mesh,{.52f,.29f,.043f});
+        for (double Side : {-1.,1.})
+        {
+            for (int32 I=0; I<8; ++I)
+                Part(Pivot,{-36.+I*7,Side*34,38},{4,3,44},Iron);
+            Part(Pivot,{34,Side*34,50},{22,4,19},Iron);
+        }
+        Part(Pivot,{0,0,79},{112,71,7},Iron);
+    }
 }
 
 sc::SliceCoordinator* ASurvivalInteractableActor::Slice() const
@@ -152,4 +200,87 @@ ASurvivalWaterStationActor::ASurvivalWaterStationActor()
 ASurvivalMedicalStationActor::ASurvivalMedicalStationActor()
 {
     Interactable->Kind = ESurvivalInteractableKind::MedicalStation;
+}
+
+FString ASurvivalLootContainerActor::KindName() const
+{
+    for (FName Tag : Tags)
+    {
+        FString Name = Tag.ToString().ToLower();
+        if (Name.RemoveFromStart(TEXT("loot_kind="))) return Name;
+    }
+    return TEXT("food");
+}
+
+FString ASurvivalLootContainerActor::Label() const
+{
+    const FString Kind = KindName();
+    if (Kind == TEXT("weapon")) return TEXT("Weapon Case");
+    if (Kind == TEXT("medical")) return TEXT("Medical Kit");
+    if (Kind == TEXT("water")) return TEXT("Water Can");
+    if (Kind == TEXT("ammo")) return TEXT("Ammo Tin");
+    return TEXT("Ration Crate");
+}
+
+void ASurvivalLootContainerActor::BeginPlay()
+{
+    Super::BeginPlay();
+    using namespace SurvivalVisual;
+    const auto Kind = KindName();
+    FVector Size(66,46,42);
+    Tint = {.42f,.255f,.102f};
+    if (Kind == TEXT("weapon")) { Size = {108,42,24}; Tint = {.16f,.21f,.07f}; }
+    if (Kind == TEXT("ammo")) { Size = {42,29,32}; Tint = {.055f,.116f,.065f}; }
+    if (Kind == TEXT("medical")) { Size = {48,36,32}; Tint = {.8f,.8f,.74f}; }
+    if (Kind == TEXT("water")) { Size = {33,25,48}; Tint = {.024f,.19f,.5f}; }
+    Height = Size.Z;
+    Mesh->SetRelativeLocation({0,0,Height/2});
+    Mesh->SetRelativeScale3D(Size/100.);
+    Mesh->SetCollisionProfileName(TEXT("BlockAllDynamic"));
+    if (const auto* WorldHost = GetWorld()->GetSubsystem<USurvivalSimulationSubsystem>())
+    {
+        const FVector Origin = GetActorLocation();
+        const FVector Ground = WorldHost->GroundAt(SurvivalUnits::ToCore(Origin),Origin.Z);
+        if (FMath::Abs(Origin.Z-Ground.Z) < 120) SetActorLocation(Ground);
+    }
+    Paint(Mesh,Tint);
+    Lid = Part(Pivot,{0,0,Height+3},{Size.X+2,Size.Y+2,6},Tint*1.35f);
+    const FLinearColor Trim(.045f,.055f,.05f);
+    for (double Sign : {-1.,1.})
+    {
+        if (Kind == TEXT("medical"))
+        {
+            const FLinearColor Red(.72f,.016f,.012f);
+            Part(Pivot,{0,Sign*18.5,17},{6,2,21},Red);
+            Part(Pivot,{0,Sign*18.5,17},{21,2,6},Red);
+            Part(Pivot,{Sign*24.5,0,17},{2,6,21},Red);
+            Part(Pivot,{Sign*24.5,0,17},{2,21,6},Red);
+        }
+        else if (Kind == TEXT("water"))
+        {
+            Part(Pivot,{Sign*9,0,57},{4,6,9},Trim);
+        }
+        else
+        {
+            Part(Pivot,{Sign*Size.X*.34,0,Height*.5},{5,Size.Y+1,Height},Trim);
+            Part(Pivot,{0,Sign*Size.Y*.5,Height*.8},{10,3,7},{.64f,.48f,.21f});
+        }
+    }
+    if (Kind == TEXT("water")) Part(Pivot,{0,0,62},{22,6,4},Trim);
+    if (auto* Simulation = GetWorld()->GetSubsystem<USurvivalSimulationSubsystem>())
+        Simulation->OnSessionRestored.AddUObject(this,&ASurvivalLootContainerActor::RefreshLid);
+    RefreshLid();
+}
+
+void ASurvivalLootContainerActor::RefreshLid()
+{
+    const auto* Live = Slice();
+    if (!Live || !Lid || Interactable->ShelterId) return;
+    const auto Load = Live->session().inventory.load(sc::container_for(Interactable->CoreId()));
+    const bool Empty = Load && !Load->slots;
+    const double Depth = Lid->GetRelativeScale3D().Y * 50;
+    Lid->SetRelativeLocationAndRotation(Empty ? FVector(0,Depth,Height+Depth) : FVector(0,0,Height+3),
+                                        FRotator(0,0,Empty ? 85 : 0));
+    SurvivalVisual::Paint(Mesh,Tint * (Empty ? .25f : 1.f));
+    SurvivalVisual::Paint(Lid,Tint * (Empty ? .28f : 1.35f));
 }

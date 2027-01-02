@@ -2,9 +2,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Character.h"
+#include "survival_core/input.hpp"
 #include "SurvivalCharacter.generated.h"
 
 class UStaticMeshComponent;
+class USurvivalFigure;
+class USpotLightComponent;
+class UPointLightComponent;
 class USurvivalBodycamComponent;
 class USurvivalCombatComponent;
 class USurvivalSpringArm;
@@ -20,6 +24,10 @@ class SURVIVALGAME_API ASurvivalCharacter : public ACharacter
 public:
     ASurvivalCharacter();
     virtual void Tick(float DeltaSeconds) override;
+
+    virtual void Jump() override;
+    void Fire(survival_core::InputDevice Device);
+    FVector SpawnPoint() const { return InitialPosition; }
 
     /** Core axes after focus gating. X is right, Y is forward. */
     void ApplyMove(const FVector2D& Axes);
@@ -44,11 +52,22 @@ protected:
     UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Combat")
     TObjectPtr<USurvivalCombatComponent> Combat;
 
-    /** Placeholder body. Hidden from its owner in first person and when a wall pulls the camera in. */
-    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category="Survival|Body")
-    TObjectPtr<UStaticMeshComponent> Body;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<USurvivalFigure> Body;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<USceneComponent> Weapon;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<USpotLightComponent> Light;
+    UPROPERTY(VisibleAnywhere) TObjectPtr<UPointLightComponent> Flash;
 
 private:
+    UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FirstPersonParts;
+    void AssembleWeapon();
+    void PresentWeapon(const survival_core::SliceCoordinator& Slice, float Seconds, bool Close);
+    FVector InitialPosition = FVector::ZeroVector;
+    float Kick = 0;
+    float FlashTime = 0;
+    float AimBlend = 0;
+    float WalkPhase = 0;
+    float FireDelay = 0;
+
     USurvivalSimulationSubsystem* Host() const;
     void SyncSeat(survival_core::SliceCoordinator& Slice);
     void LeaveSeat(const FVector& Feet);
