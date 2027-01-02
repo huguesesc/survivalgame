@@ -216,8 +216,28 @@ def main():
     if not created:
         raise RuntimeError(f"Failed to create level {MAP_PATH}")
 
+    manifest = gp_core.load_manifest(bundle)
+    terrain_holder = {}
+
+    def _commandlet_landscape_importer(spec, ue_mod):
+        ue_mod.log_warning(
+            f"GemenosPilot: commandlet mode uses walkable DynamicMesh terrain proxy; for native UE Landscape import "
+            f"{spec['heightmap']} ({spec['resolution']}x{spec['resolution']}) via Landscape Mode > Import with "
+            f"location {spec['location']} and scale {spec['scale']}."
+        )
+        actor, hf_local, info_local = _spawn_terrain_mesh(manifest, bundle, AOI, actors_subsys)
+        terrain_holder["hf"] = hf_local
+        terrain_holder["info"] = info_local
+        return actor
+
     unreal.log(f"GemenosPilot: running import_gemenos_pilot(aoi={AOI!r})")
-    pilot_res = gp.import_gemenos_pilot(aoi=AOI, bundle=bundle, replace_existing=True, unreal_mod=unreal)
+    pilot_res = gp.import_gemenos_pilot(
+        aoi=AOI,
+        bundle=bundle,
+        replace_existing=True,
+        unreal_mod=unreal,
+        landscape_importer=_commandlet_landscape_importer,
+    )
     unreal.log(f"GemenosPilot: pilot import result = {pilot_res}")
 
     plan_json = os.environ.get("GEMENOS_SHELLS_PLAN_JSON")
@@ -237,8 +257,8 @@ def main():
             if _enable_mesh_collision(a):
                 shell_col_count += 1
 
-    manifest = gp_core.load_manifest(bundle)
-    _, hf, terrain_info = _spawn_terrain_mesh(manifest, bundle, AOI, actors_subsys)
+    hf = terrain_holder["hf"]
+    terrain_info = terrain_holder["info"]
     ps_loc = _spawn_lighting_and_player_start(actors_subsys, hf, shell_plan)
     slope_stats = _analyze_slope_roof_edges(bundle)
 
