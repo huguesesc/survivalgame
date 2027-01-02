@@ -85,7 +85,7 @@ void ASurvivalWorldDirector::Tick(float DeltaSeconds)
     Moon->SetWorldRotation(FRotator(Elevation,Hour*15.-90.,0));
     Moon->SetIntensity(.17f*(1.f-Day)*(1.f-.54f*Cloud));
     if (Sky) Sky->SetIntensity(.10f + Day*(1.95f + .15f*High + .2f*Cloud));
-    if (Fog) Fog->SetFogDensity(static_cast<float>(.007+.012*Weather.cloud+.031*Weather.rain+.083*Weather.fog));
+    if (Fog) Fog->SetFogDensity(static_cast<float>(.0006+.004*Weather.cloud+.018*Weather.rain+.045*Weather.fog));
     Wind.Feed(.13f + .12f*Cloud);
     // Cicadas sing in dry daylight and stop for rain.
     Cicadas.Feed(.045f*Day*(1.f - FMath::Min(1.f,static_cast<float>(Weather.rain)*3.f)));
