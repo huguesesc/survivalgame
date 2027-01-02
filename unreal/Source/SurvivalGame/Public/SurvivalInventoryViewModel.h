@@ -134,7 +134,7 @@ class SURVIVALGAME_API USurvivalInventoryViewModel final : public UObject
     GENERATED_BODY()
 
 public:
-    void Bind(USurvivalSimulationSubsystem* InHost) { Host = InHost; }
+    void Bind(USurvivalSimulationSubsystem* InHost);
 
     UPROPERTY(BlueprintAssignable, Category="Inventory")
     FSurvivalInventoryChanged OnChanged;

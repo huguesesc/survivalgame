@@ -14,15 +14,23 @@
         {
             "Name": "PythonScriptPlugin",
             "Enabled": true,
-            "TargetAllowList": [ "Editor" ]
+            "TargetAllowList": [
+                "Editor"
+            ]
         },
         {
             "Name": "EditorScriptingUtilities",
             "Enabled": true,
-            "TargetAllowList": [ "Editor" ]
+            "TargetAllowList": [
+                "Editor"
+            ]
         },
         {
             "Name": "EnhancedInput",
+            "Enabled": true
+        },
+        {
+            "Name": "GeometryScripting",
             "Enabled": true
         }
     ]

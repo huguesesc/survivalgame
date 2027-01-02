@@ -17,6 +17,11 @@ uint64 ParseId(const FString& Text)
 double Thousandths(uint64 Units) { return static_cast<double>(Units) / 1000.0; }
 }
 
+void USurvivalInventoryViewModel::Bind(USurvivalSimulationSubsystem* InHost)
+{
+    Host = InHost;
+}
+
 void USurvivalInventoryViewModel::Refresh()
 {
     const auto* Slice = Host.IsValid() ? Host->Slice() : nullptr;
