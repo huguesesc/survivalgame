@@ -259,8 +259,10 @@ def _instance(name, parent, maps, force, tint=(1., 1., 1.), scale=1.):
     EDIT.set_material_instance_parent(mi, parent)
     for role, param in (("Diffuse", "BaseColor"), ("Normal", "Normal"), ("Rough", "Roughness"),
                         ("AO", "AO"), ("Alpha", "Opacity"), ("Metal", "Metallic")):
-        if role in maps and not EDIT.set_material_instance_texture_parameter_value(mi, param, maps[role]):
-            raise RuntimeError(f"{name}: failed to set {param}")
+        if role in maps:
+            EDIT.set_material_instance_texture_parameter_value(mi, param, maps[role])
+            if EDIT.get_material_instance_texture_parameter_value(mi, param) != maps[role]:
+                raise RuntimeError(f"{name}: failed to set {param}")
     for key, value in {"UVScale": scale, "RoughnessMult": 1., "PackedRoughness": float("arm" in maps),
                        "MetallicMult": float("Metal" in maps)}.items():
         EDIT.set_material_instance_scalar_parameter_value(mi, key, value)
