@@ -374,9 +374,15 @@ def _model(source, asset, instances, force):
         }.get(asset, (1., .48, .18, .07))
         lods = [unreal.StaticMeshReductionSettings(percent_triangles=p, screen_size=s)
                 for p, s in zip(fractions, (1., .48, .18, .055))]
-        if editor.set_lods(mesh, unreal.StaticMeshReductionOptions(
-                auto_compute_lod_screen_size=False, reduction_settings=lods)) <= 0:
-            raise RuntimeError(f"Failed to generate foliage LODs for {asset}")
+        opts = unreal.StaticMeshReductionOptions(
+            auto_compute_lod_screen_size=False, reduction_settings=lods)
+        if editor is not None:
+            if editor.set_lods(mesh, opts) <= 0:
+                raise RuntimeError(f"Failed to generate foliage LODs for {asset}")
+        elif hasattr(unreal, "EditorStaticMeshLibrary"):
+            unreal.EditorStaticMeshLibrary.set_lods(mesh, opts)
+        else:
+            unreal.log_warning(f"StaticMeshEditorSubsystem unavailable in commandlet for {asset}; using default LOD0")
     return _save(mesh)
 
 
