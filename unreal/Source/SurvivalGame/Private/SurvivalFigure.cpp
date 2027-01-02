@@ -217,7 +217,7 @@ void USurvivalFigure::Pose(float Seconds, double Speed, double Flinch, double Re
     if (bInfected && bRed != (Flinch > .55))
     {
         bRed = !bRed;
-        Paint(Chest, bRed ? FLinearColor(.94f,.03f,.02f) : FLinearColor(.29f,.024f,.018f));
+        if (Chest) SurvivalVisual::Paint(Chest, bRed ? FLinearColor(.94f,.03f,.02f) : FLinearColor(.29f,.024f,.018f));
     }
 }
 
