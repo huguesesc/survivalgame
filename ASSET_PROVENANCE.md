@@ -23,7 +23,7 @@ Package 1 began with candidate sources only. Package 2 acquired the IGN-ALT and 
 
 ## Package 2 · M0 / GEO-01 · 2026-12-18
 
-The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of this inventory. Its five input rows preserve the complete request URLs and parameters, SHA-256, bytes, source IDs and UTC retrieval dates. Artifact rows identify dependencies and checksums for all 15 payload files. See [bounds, transforms and processing](tools/world_compiler/README.md). Local raw responses, sidecars and archived license texts live under ignored `data/raw/`. No bulk inputs, Python wheels or font files are part of the review bundle.
+The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of this inventory. Its five input rows preserve the complete request URLs and parameters, SHA-256, bytes, source IDs and UTC retrieval dates. Artifact rows identify dependencies and checksums for the original 15 payload files and the Package 12 gameplay layer. On 2026-12-25 the offline compiler derived `building_templates.json` from the OSM geometry and metadata already in `buildings.json`. The importer joins the original IGN elevation by source ID. No additional acquisition or third-party scripts. Keep the OSM notice and the existing distribution review in force. See [bounds, transforms and processing](tools/world_compiler/README.md). Local raw responses, sidecars and archived license texts live under ignored `data/raw/`. No bulk inputs, Python wheels or font files are part of the review bundle.
 
 | Source | Acquisition and credit | Scope and unresolved evidence |
 |---|---|---|
@@ -31,6 +31,10 @@ The [machine-readable batch record](data/gemenos_pilot/manifest.json) is part of
 | OSM | © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), [copyright and attribution](https://www.openstreetmap.org/copyright). GET `https://overpass.openstreetmap.fr/api/interpreter`, 3,443,092 bytes, OSM base 2026-12-18T00:42:21Z. `https://overpass-api.de/api/interpreter` failed to connect and `https://overpass.kumi.systems/api/interpreter` returned a server error document. | Projected and clipped vector records, D-022 metadata, forest and managed-land masks, previews. Retain the ODbL notice on the OSM-derived data. Classify combined layers and provide appropriate attribution, derivative database access and share-alike terms before public use. |
 
 Offline processing uses the tool versions in the manifest. The map uses Matplotlib's bundled DejaVu Sans for rendered labels. No third-party generator scripts used. License texts cached from [Etalab](https://raw.githubusercontent.com/etalab/licence-ouverte/master/LO.md) and [Open Data Commons](https://opendatacommons.org/licenses/odbl/1-0/) on 2026-12-18. Until the open items and release inventory are reconciled, keep the outputs for project review.
+
+## Package 10 · Headless scenario · 2026-12-25
+
+[headless_slice.cpp](core/survival_core/tools/headless_slice.cpp) embeds 11 feature positions and a 34-point road route derived from the GEO-01 batch above. Positions come from OSM (ODbL 1.0) and heights from IGN RGE ALTI (Etalab 2.0). The trace file repeats both credits. No new downloads.
 
 ## Package 4 · Graybox viewer · 2026-12-18
 
@@ -49,3 +53,23 @@ The [import map](tools/graybox_viewer/index.html) pins `three@0.170.0` and its a
 2. Link outputs back to inputs. Record source IDs, tool versions, changes, output paths and package IDs. For maps also record tile IDs, extent, CRS, vertical datum, transforms and source update date. Keep IGN and OSM provenance separate. Store raw downloads and caches outside Git. Only small reviewed fixtures and manifests belong here.
 3. Before distribution compare the actual cooked inventory, loose files, code dependencies and generated content to those records. Check credits and license copies in the deliverable. Exclude all offline tools and references. Block unknown rights, incomplete entries, unresolved placeholders or missing obligations. Record reviewer, revision, inventory location and counts in the [scorecard](roadmap/KPI_SCORECARD.md).
 4. K19 target is **100%** of distributed third-party assets and datasets covered by complete records, including inputs to derivatives. Count covered items against the full inventory, not the number of source rows. With no package or zero applicable items, report no measurement and the reason.
+
+## Package 14 · Derived ecology · 2026-12-25
+
+[Ecology zones](data/gemenos_pilot/ecology_zones.json) reuse the GEO-01 batch above. IGN-ALT supplies height and slope. OSM supplies forest, land use, waterways, the named spring, roads, footprints and derived D-022 kit identities. The [manifest](data/gemenos_pilot/manifest.json) lists the twelve local dependencies and their hashes. [Classification rules](tools/world_compiler/ecology.py) generate fictional gameplay metadata. No new downloads, libraries or audio assets. Retain both credits and the existing distribution review for the combined layer.
+
+## Package 15 · Derived DataTable CSVs · 2026-12-25
+
+The [four CSVs](data/gemenos_pilot/ue_datatables/) use only the GEO-01 inputs above. Buildings join OSM-derived D-022 assignments to the existing IGN elevation and the outdoor material at the pivot. The other rows project the ecology anchors and their material. The [manifest](data/gemenos_pilot/manifest.json) records direct dependencies, both source IDs, row counts, bytes and hashes. The browser uses the existing Three.js pin. No new library, audio asset, source acquisition or distribution clearance.
+
+## Package 22 · BD TOPO and Overture building attributes · 2026-12-29
+
+[buildings_3d.json](data/gemenos_pilot/buildings_3d.json) derives from the GEO-01 OSM footprints and IGN RGE ALTI heightmap plus two new extracts cached outside Git in `/workspace/data-cache/gemenos_buildings/`:
+
+| Input | SHA-256 | Licence |
+|---|---|---|
+| `bdtopo_batiment_gemenos.geojson` (IGN BD TOPO V3 bâtiment, WFS, 2026-12-29) | `506dd74f6c0a350bcfebe7d3298eb916dd1d964c59915cb9028029c1b9225408` | Licence Ouverte Etalab 2.0 · "Source IGN, BD TOPO®" |
+| `overture_building_gemenos.geojson` (Overture 2026-12-16.0) | `0df6b1aa341b0da433c31cc136883d227715c251d0b19ee37f2b63d547bc28f6` | ODbL 1.0 |
+| `overture_building_part_gemenos.geojson` (Overture 2026-12-16.0, empty) | `f8b514580bfef4a12a62c2802a49ed36de1dc53c4c7b3706fa95f63da7638ce6` | ODbL 1.0 |
+
+The manifest records these input hashes under `buildings_3d_inputs` and adds both credits. Distribution review remains open.

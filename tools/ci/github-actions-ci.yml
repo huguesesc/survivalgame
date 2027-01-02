@@ -1,0 +1,45 @@
+name: Offline QA
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+# UE5 Editor, MSVC and packaged Windows/Lenovo verification remain separate
+# manual or self-hosted checks. These jobs exercise only the standalone code.
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        build: [Release, Debug]
+    steps:
+      - uses: actions/checkout@v6
+      - name: Configure C++20 (ASan and UBSan in Debug)
+        run: |
+          cmake -S core/survival_core -B build \
+            -DCMAKE_BUILD_TYPE=${{ matrix.build }} \
+            -DCMAKE_CXX_FLAGS_DEBUG="-g -fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer -fno-pie" \
+            -DCMAKE_EXE_LINKER_FLAGS_DEBUG=-no-pie
+      - run: cmake --build build --parallel 4
+      - run: ctest --test-dir build --output-on-failure
+      - name: Smoke test benchmark JSON
+        if: matrix.build == 'Release'
+        run: |
+          ./build/survival_bench --json > build/benchmark.json
+          python3 -m json.tool build/benchmark.json
+
+  tools:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - run: python3 -m pip install './tools/world_compiler[test]'
+      - run: pytest -q
+      - run: python3 tools/context_lint.py
+      - run: node tools/graybox_viewer/tests/logic.js

@@ -16,6 +16,8 @@ struct Vehicle {
     double heading{};
 };
 
+double vehicle_noise_db(VehicleKind kind, double speed_mps); // Moving source at 1 m.
+
 // The session owns one inventory for the lifetime of this fleet.
 class VehicleWorld {
 public:

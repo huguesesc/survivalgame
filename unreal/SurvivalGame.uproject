@@ -12,7 +12,29 @@
     ],
     "Plugins": [
         {
+            "Name": "PythonScriptPlugin",
+            "Enabled": true,
+            "TargetAllowList": [
+                "Editor"
+            ]
+        },
+        {
+            "Name": "EditorScriptingUtilities",
+            "Enabled": true,
+            "TargetAllowList": [
+                "Editor"
+            ]
+        },
+        {
             "Name": "EnhancedInput",
+            "Enabled": true
+        },
+        {
+            "Name": "ControlRig",
+            "Enabled": true
+        },
+        {
+            "Name": "GeometryScripting",
             "Enabled": true
         }
     ]

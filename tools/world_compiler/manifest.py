@@ -9,11 +9,15 @@ import rasterio
 import shapely
 
 from . import AOI, CENTER, compact
+from .ecology import ECOLOGY_FILE, INPUTS, build_ecology, ecology_stats
 from .fetch import IGN, OVERPASS, digest, query, tiles
-from .templates import LIBRARY
+from .templates import LIBRARY, TEMPLATE_FILE
 from .terrain import FOREST, MANAGED
-from .vectors import LABELS
+from .vectors import LABELS, template_layer
 
+TRANSFORMS = dict(project="EPSG:4326 lon,lat -> EPSG:2154 east,north (always_xy)",
+                  subtract_origin_m=CENTER, local="east,north (m)", png="NW first, rows south",
+                  gltf="east,elevation,-north (m)", ue="east,-north,elevation (cm after x100)")
 CREDITS = {
     "IGN-ALT": {
         "attribution": "Source IGN, RGE ALTI® (France métropolitaine), Licence Ouverte Etalab 2.0",
@@ -33,7 +37,7 @@ CREDITS = {
 def sources(raw):
     records = {}
     for name, params in [*tiles(), ("osm.json", {"data": query()})]:
-        record = json.loads((raw / (name+".json")).read_text())
+        record = json.loads((raw / (name+".json")).read_text(encoding="utf-8"))
         urls = OVERPASS if name == "osm.json" else [IGN]
         if (record["params"] != params or record["url"].split("?")[0] not in urls
                 or record["bytes"] != (raw / name).stat().st_size
@@ -85,9 +89,42 @@ def write(out, records, layers, elevation):
                input_bytes=sum(r["bytes"] for r in records.values()), tools=tools,
                credits=CREDITS, elevation=elevation, templates=LIBRARY, map_labels=LABELS,
                masks=dict(forest=sorted(FOREST), landuse=sorted(MANAGED), slope="0..255 = 0..90 degrees"),
-               transforms=dict(project="EPSG:4326 lon,lat -> EPSG:2154 east,north (always_xy)",
-                               subtract_origin_m=CENTER, local="east,north (m)", png="NW first, rows south",
-                               gltf="east,elevation,-north (m)", ue="east,-north,elevation (cm after x100)"),
+               transforms=TRANSFORMS,
                **stats(layers))
+    write_templates(out, doc, layers["buildings"])
+    write_ecology(out, doc)
+
+
+def template_stats(layer):
+    rows = layer["buildings"]
+    return dict(schema=layer["schema"], count=len(rows),
+                archetype_counts=Counter(row["archetype"] for row in rows),
+                variant_counts=Counter(row["variant"] for row in rows),
+                doors=sum(len(r["barricade_slots"]["doors"]) for r in rows),
+                windows=sum(len(r["barricade_slots"]["windows"]) for r in rows),
+                loot_node_anchors=sum(len(r["loot_node_anchors"]) for r in rows))
+
+
+def write_templates(out, doc, buildings):
+    layer = template_layer(buildings)
+    path = out / TEMPLATE_FILE
+    path.write_text(compact(layer)+"\n", encoding="utf-8", newline="\n")
+    doc["building_templates"] = template_stats(layer)
+    doc["artifacts"][TEMPLATE_FILE] = dict(bytes=path.stat().st_size, sha256=digest(path),
+                                           inputs=["OSM"], derived_from="buildings.json")
+    write_manifest(out, doc)
+
+
+def write_ecology(out, doc):
+    layer = build_ecology(out)
+    path = out / ECOLOGY_FILE
+    path.write_bytes((compact(layer) + "\n").encode())
+    doc["ecology_zones"] = ecology_stats(layer)
+    doc["artifacts"][ECOLOGY_FILE] = dict(bytes=path.stat().st_size, sha256=digest(path),
+                                          inputs=["IGN-ALT", "OSM"], derived_from=list(INPUTS))
+    write_manifest(out, doc)
+
+
+def write_manifest(out, doc):
     (out / "manifest.json").write_text(json.dumps(doc, indent=2, sort_keys=True, allow_nan=False,
-                                                  ensure_ascii=False)+"\n")
+                                                  ensure_ascii=False)+"\n", encoding="utf-8", newline="\n")

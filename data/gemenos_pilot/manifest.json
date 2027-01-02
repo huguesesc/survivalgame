@@ -39,6 +39,14 @@
     }
   },
   "artifacts": {
+    "building_templates.json": {
+      "bytes": 1197205,
+      "derived_from": "buildings.json",
+      "inputs": [
+        "OSM"
+      ],
+      "sha256": "c51f98c904d6bdf1c952b858ddd6668dae1d76ae27d7eb0eb0197f5a6d5d48cf"
+    },
     "buildings.json": {
       "bytes": 1286542,
       "inputs": [
@@ -46,6 +54,21 @@
         "OSM"
       ],
       "sha256": "b4e67e1d807388f7a5dc0a4013194a4e0aefce58ca156e2c530368a6675a7c91"
+    },
+    "buildings_3d.json": {
+      "bytes": 1823853,
+      "derived_from": [
+        "buildings.json",
+        "building_templates.json",
+        "surround_height.png"
+      ],
+      "inputs": [
+        "OSM",
+        "IGN-ALT",
+        "IGN-BDTOPO",
+        "OVERTURE"
+      ],
+      "sha256": "38272b784b58442ae7985f2aec310430144e619b62c6bb8d8c8ee5215eaf1254"
     },
     "core_forest.png": {
       "bytes": 8221,
@@ -74,6 +97,28 @@
         "IGN-ALT"
       ],
       "sha256": "9e148b6f4ba57dbf04636b597d75951c11ef734da09f4ee9446c1dbbf701113d"
+    },
+    "ecology_zones.json": {
+      "bytes": 1058896,
+      "derived_from": [
+        "landuse.json",
+        "waterways.json",
+        "roads_trails.json",
+        "landmarks.geojson",
+        "buildings.json",
+        "building_templates.json",
+        "core_forest.png",
+        "core_height.png",
+        "core_slope.png",
+        "surround_forest.png",
+        "surround_height.png",
+        "surround_slope.png"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "sha256": "39ac192405f8e2c156a871db4a8191f466dc7c216ec37e94d080b99994d42870"
     },
     "landmarks.geojson": {
       "bytes": 16667,
@@ -143,6 +188,56 @@
       ],
       "sha256": "d64287a6c0b5786e3c29d621d7934612e0f8a52cd23687ae7b0c15b4b71b6d4a"
     },
+    "ue_datatables/DT_GemenosBuildings.csv": {
+      "bytes": 453144,
+      "derived_from": [
+        "ecology_zones.json",
+        "buildings.json",
+        "building_templates.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 2148,
+      "sha256": "66275965b2fbae1c1ed66e025d6f6eebc1e82b29b52d6e0fe82367df7f75eec0"
+    },
+    "ue_datatables/DT_GemenosChokepoints.csv": {
+      "bytes": 7570,
+      "derived_from": [
+        "ecology_zones.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 55,
+      "sha256": "4b4ceb4ad110161ffab48ca68e8a8fdd5d75107eeddef70113f71caf1d56dbfc"
+    },
+    "ue_datatables/DT_GemenosShelterClusters.csv": {
+      "bytes": 8365,
+      "derived_from": [
+        "ecology_zones.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 57,
+      "sha256": "6e84f6618f67b094196079d6a01da0f6cd45852cff3c6adcacb29ad780c4cbd0"
+    },
+    "ue_datatables/DT_GemenosWaterNodes.csv": {
+      "bytes": 2245,
+      "derived_from": [
+        "ecology_zones.json"
+      ],
+      "inputs": [
+        "IGN-ALT",
+        "OSM"
+      ],
+      "rows": 20,
+      "sha256": "40f95414ea78a6790860677095691ad05dc8fa07892558aabd14cf23de40a09d"
+    },
     "waterways.json": {
       "bytes": 5329,
       "inputs": [
@@ -150,6 +245,91 @@
         "OSM"
       ],
       "sha256": "f2489c230035849b2fac083c6d0fdd51eded0a9bdfe6d2d07dc1583f1d5e02f1"
+    }
+  },
+  "building_templates": {
+    "archetype_counts": {
+      "civic_industrial": 27,
+      "commercial": 39,
+      "residential": 843,
+      "ruin_shed": 1105,
+      "rural_agricultural": 134
+    },
+    "count": 2148,
+    "doors": 2223,
+    "loot_node_anchors": 3004,
+    "schema": 1,
+    "variant_counts": {
+      "apartment_block": 29,
+      "barn": 20,
+      "church": 3,
+      "depot": 9,
+      "farmhouse": 1,
+      "garage": 410,
+      "market": 1,
+      "municipal": 4,
+      "outbuilding": 113,
+      "ruin": 6,
+      "shopfront": 2,
+      "small_shed": 682,
+      "utility": 7,
+      "villa": 385,
+      "village_house": 429,
+      "warehouse": 11,
+      "workshop": 36
+    },
+    "windows": 4342
+  },
+  "buildings_3d": {
+    "bdtopo_matched": 1890,
+    "count": 2148,
+    "eave_references": {
+      "bdtopo_low_ground": 1579,
+      "dem_low_ground": 141,
+      "raised_above_uphill_ground": 428
+    },
+    "floor_sources": {
+      "bdtopo_nombre_d_etages": 1014,
+      "d022_estimate": 1134
+    },
+    "height_sources": {
+      "bdtopo_hauteur": 1882,
+      "d022_estimate": 260,
+      "overture_height": 6
+    },
+    "overture_building_parts_in_aoi": 0,
+    "overture_matched": 2143,
+    "roof_rise_sources": {
+      "bdtopo_roof_altitudes": 1149,
+      "flat_roof": 399,
+      "heuristic": 600
+    },
+    "roof_type_sources": {
+      "heuristic": 2147,
+      "overture_roof_shape": 1
+    },
+    "roof_types": {
+      "flat": 399,
+      "gabled": 748,
+      "hipped": 733,
+      "skillion": 268
+    },
+    "schema": 1,
+    "status": "R",
+    "usage_known": 1057
+  },
+  "buildings_3d_inputs": {
+    "bdtopo_batiment_gemenos.geojson": {
+      "bytes": 3052317,
+      "sha256": "506dd74f6c0a350bcfebe7d3298eb916dd1d964c59915cb9028029c1b9225408"
+    },
+    "overture_building_gemenos.geojson": {
+      "bytes": 2766046,
+      "sha256": "0df6b1aa341b0da433c31cc136883d227715c251d0b19ee37f2b63d547bc28f6"
+    },
+    "overture_building_part_gemenos.geojson": {
+      "bytes": 81,
+      "sha256": "f8b514580bfef4a12a62c2802a49ed36de1dc53c4c7b3706fa95f63da7638ce6"
     }
   },
   "core_anchor_counts": {
@@ -167,11 +347,52 @@
       "update": "2024 product update cutoff per IGN. Individual WMS tile vintage unknown.",
       "vertical": "metres, NGF-IGN69 expected for mainland France, not encoded in tile CRS"
     },
+    "IGN-BDTOPO": {
+      "attribution": "Source IGN, BD TOPO® (bâtiment), Licence Ouverte Etalab 2.0",
+      "license": "https://www.etalab.gouv.fr/licence-ouverte-open-licence/",
+      "source": "https://data.geopf.fr/wfs (BDTOPO_V3:batiment)"
+    },
     "OSM": {
       "attribution": "© OpenStreetMap contributors, Open Database License (ODbL) 1.0",
       "license": "https://opendatacommons.org/licenses/odbl/1-0/",
       "source": "https://www.openstreetmap.org/copyright"
+    },
+    "OVERTURE": {
+      "attribution": "Overture Maps Foundation, buildings theme, © OpenStreetMap contributors and Microsoft, ODbL 1.0",
+      "license": "https://opendatacommons.org/licenses/odbl/1-0/",
+      "source": "https://overturemaps.org"
     }
+  },
+  "ecology_zones": {
+    "cell_m": 4,
+    "cells": 1000000,
+    "chokepoint_kinds": {
+      "road_cut": 33,
+      "water_crossing": 22
+    },
+    "chokepoints": 55,
+    "forage_pockets": 3,
+    "high_shelters": 257,
+    "ridge_zones": 247,
+    "schema": 1,
+    "shelter_clusters": 57,
+    "singletons": 18,
+    "surface_counts": {
+      "asphalt": 9419,
+      "forest_floor": 243825,
+      "gravel_trail": 35144,
+      "limestone_scree": 300698,
+      "pine_garrigue": 359433,
+      "stream_bank": 2603,
+      "urban_paved": 48878
+    },
+    "vehicle_chokepoints": 34,
+    "water_kinds": {
+      "river": 9,
+      "spring": 1,
+      "stream": 10
+    },
+    "water_nodes": 20
   },
   "elevation": {
     "actor_z_cm": 44799.2604187063,
