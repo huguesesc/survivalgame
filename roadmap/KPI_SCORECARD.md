@@ -5,7 +5,7 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | KPI | Metric / method | Proposed acceptance target | Gate | Observed |
 |---|---|---|---|---|
 | K01 | Clean build/package; command exit, launch | Reproducible successful install/build/launch | M0+ | Unified Win64 MSVC, UE 5.5 Editor build and pilot launch passed. Packaged launch pending |
-| K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | Packaged route NOT RUN. Wave 2 short capture pending |
+| K02 | Packaged FPS, 1% low, frame times; 3×5 min identical route | ≥60 avg, ≥30 1% low at 1080p balanced; report hitches | M1+ | Packaged route NOT RUN. Wave 2 `-game` 1600×900 RTX 5070 short capture (`dee1431`): **106.1 FPS avg**, **9.10 ms p50**, **11.93 ms p95** (1,016 frames; raw avg 97.3 FPS) |
 | K03 | Peak RAM/VRAM, disk used via profiler | ≤26 GB RAM, ≤7.2 GB VRAM as planning budget, no paging/crash; disk budget measured | M0+ | NOT RUN |
 | K04 | Map geometry QA, seam tests and counts | 10 reference points ≤5m horizontal (proposed); zero visible tile gaps, documented elevation tolerance | M0/M1 | Offline consistency checked. Independent controls and UE seams NOT RUN |
 | K05 | Input completion + motion comfort | 100% core movement/interact actions on both inputs; no trapped interaction in 20 trial cases; subjective owner check | M1 | Linux input parity and camera comfort checks passed. Physical devices NOT RUN. Both views share one toggle action |
@@ -31,7 +31,7 @@ Evidence format: date, commit, test ID, exact command/scenario, hardware/setting
 
 **Wave 1 baseline.** Hugues reports a clean UE 5.5 build, `/Game/Maps/Gemenos_Pilot` and five real RTX 5070 Laptop GPU captures on the Lenovo. The world includes HUD, combat, loot, infected AI, day/night and weather. No reliable steady-state FPS baseline was supplied.
 
-**Wave 2 observations.** Linux working tree based on `1adb8f9`. Release rebuild passed. `/tmp/sg-venv/bin/pytest -q tools/ue_importer/tests/` passed 89/89 in 33.32 s. `ctest --test-dir build/linux-release --output-on-failure` passed 26/26 in 45.04 s. `/tmp/sg-venv/bin/python tools/context_lint.py` passed. Coverage includes editor mocks, real bundle geometry and a single-frame return to first person.
+**Wave 2 observations (`dee1431`).** Linux: Release rebuild passed, `/tmp/sg-venv/bin/pytest -q tools/ue_importer/tests/` 89/89 passed, `ctest --test-dir build/linux-release` 26/26 passed, `context_lint.py` passed. Windows Lenovo (`LAPTOP-COVG0P3C`, RTX 5070 Laptop GPU, UE 5.5): MSVC Win64 Release CTest 26/26 passed, `SurvivalGameEditor Win64 Development` compiled cleanly, `/Game/Maps/Gemenos_Pilot` rebuilt with `M_SurvivalTint` and `M_GemenosTerrain`, and `-game -windowed -ResX=1600 -ResY=900 -AutoVerifyShots` exited 0 with 5 verified screenshots and **106.14 FPS avg** (`9.10 ms p50`, `11.93 ms p95`, `1,016` frames, 5 capture frames excluded; `97.34 FPS` raw avg).
 
 A temporary Linux C++ harness exercised the controller’s timing and filter logic with synthetic 10 ms frames and five 100 ms capture intervals. It retained 1,000 frames and excluded exactly five. No renderer was involved.
 

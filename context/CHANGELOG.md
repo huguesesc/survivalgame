@@ -4,7 +4,7 @@
 
 - Hugues reports that Wave 1 compiled in UE 5.5 on the Lenovo RTX 5070, built `/Game/Maps/Gemenos_Pilot` and produced five GPU screenshots. The playable world includes a HUD, combat, loot, infected AI, day/night, weather and `-AutoVerifyShots`.
 - Wave 2 replaces default mesh materials with a shared tint, adds ground detail, reduces sunlight and moves four starter pallets to the right curb. The camera previously blended inward at 10/s and hid the body below 80 cm. It now snaps to the eye on entry and hides the body in first person or below 85 cm.
-- [Linux checks](../roadmap/KPI_SCORECARD.md) passed. The revised capture starts sampling after six seconds and excludes one frame per screenshot. Wave 2 Lenovo visuals and FPS await a rebuild and capture. No decision status or gate changed.
+- [Linux and Lenovo RTX 5070 checks](../roadmap/KPI_SCORECARD.md) passed on `dee1431`: MSVC Win64 Release CTest 26/26 passed, UE 5.5 `SurvivalGameEditor` compiled cleanly, `/Game/Maps/Gemenos_Pilot` rebuilt, and `-game -windowed -ResX=1600 -ResY=900 -AutoVerifyShots` captured 5 verified screenshots at **106.1 FPS avg** (`9.10 ms p50`, `11.93 ms p95`, 1,016 frames). No decision status or gate changed.
 
 ## 2027-01-02 · Windows MSVC & UE 5.5 Lenovo build, Gémenos import, and headless smoke test
 
