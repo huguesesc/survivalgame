@@ -218,16 +218,37 @@ def wall_index(uid):
     return zlib.crc32(uid.encode("utf-8")) % 4
 
 
+def triangle_uv(a, b, c):
+    """Project local cm onto the face's contour and downhill axes, one repeat per metre."""
+    x, y, z = (v-u for u, v in zip(a, b))
+    i, j, k = (v-u for u, v in zip(a, c))
+    nx, ny, nz = y*k-z*j, z*i-x*k, x*j-y*i
+    horizontal = math.hypot(nx, ny)
+    length = math.hypot(horizontal, nz)
+    if horizontal < 1e-8:
+        return [(x/100, y/100) for x, y, _ in (a, b, c)]
+    dx, dy = nx/horizontal, ny/horizontal
+    return [((dy*x-dx*y)/100, ((dx*x+dy*y)*nz-horizontal*z)/(length*100))
+            for x, y, z in (a, b, c)]
+
+
 def _append_section(ue, mesh, vertices, faces, slot):
-    # Plans have positive mathematical volume. UE front faces use the
-    # opposite order. Reindex each section so it has no unused vertices.
-    indices = {}
-    tris = []
+    # A corner can have distinct coordinates on each side of a hip or wall.
+    # Split render vertices at UV seams without changing the closed source plan.
+    indices, points, uv, tris = {}, [], [], []
     for a, b, c in faces:
-        tris.append(ue.IntVector(*(indices.setdefault(i, len(indices)) for i in (a, c, b))))
+        tri = []
+        for i, coords in zip((a, b, c), triangle_uv(vertices[a], vertices[b], vertices[c])):
+            key = i, *coords
+            if key not in indices:
+                indices[key] = len(points)
+                points.append(ue.Vector(*vertices[i]))
+                uv.append(ue.Vector2D(*coords))
+            tri.append(indices[key])
+        # UE front faces use opposite winding to the positive-volume plan.
+        tris.append(ue.IntVector(tri[0], tri[2], tri[1]))
     buffers = ue.GeometryScriptSimpleMeshBuffers()
-    buffers.vertices = [vertices[i] for i in indices]
-    buffers.triangles = tris
+    buffers.vertices, buffers.triangles, buffers.uv0 = points, tris, uv
     ue.GeometryScript_MeshEdits.append_buffers_to_mesh(mesh, buffers, slot)
 
 
@@ -255,10 +276,12 @@ def apply_shells(plan, unreal_mod, replace_existing=False, materials=None, confi
             comp = actor.dynamic_mesh_component
             mesh = comp.get_dynamic_mesh()
             px, py, pz = pivot
-            verts = [ue.Vector(x-px, y-py, z-pz) for x, y, z in spec["vertices_cm"]]
+            verts = [(x-px, y-py, z-pz) for x, y, z in spec["vertices_cm"]]
             faces = spec["triangles"]
             if materials:
                 walls, roof = materials
+                if isinstance(roof, (list, tuple)):
+                    roof = roof[wall_index("roof/" + spec["id"]) % len(roof)]
                 slots = [walls[wall_index(spec["id"])], roof]
                 ue.GeometryScript_Materials.enable_material_i_ds(mesh)
                 split = len(faces) - spec["roof_count"]

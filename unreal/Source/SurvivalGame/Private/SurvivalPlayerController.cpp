@@ -1,7 +1,7 @@
 #include "SurvivalPlayerController.h"
 #include "Camera/CameraActor.h"
+#include "Camera/CameraComponent.h"
 #include "CollisionQueryParams.h"
-#include "Engine/Engine.h"
 #include "Engine/HitResult.h"
 #include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
@@ -13,6 +13,7 @@
 #include "Misc/Paths.h"
 #include "SurvivalGameModule.h"
 #include "SurvivalInfectedEnemy.h"
+#include "SurvivalInteractableActors.h"
 #include "UnrealClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Misc/CommandLine.h"
@@ -54,7 +55,11 @@ void ASurvivalPlayerController::BeginPlay()
     Super::BeginPlay();
     if (!IsLocalController()) return;
     bVerifyShots = FParse::Param(FCommandLine::Get(),TEXT("AutoVerifyShots"));
-    if (bVerifyShots && GEngine) GEngine->Exec(GetWorld(), TEXT("DisableAllScreenMessages"));
+    if (bVerifyShots)
+    {
+        ConsoleCommand(TEXT("DisableAllScreenMessages"));
+        ConsoleCommand(TEXT("r.SetRes 1600x900w"));
+    }
     InventoryViewModel = NewObject<USurvivalInventoryViewModel>(this);
     InventoryViewModel->Bind(Host());
     SetInputMode(FInputModeGameOnly());
@@ -247,6 +252,184 @@ void ASurvivalPlayerController::SyncPrompt(const sc::SliceCoordinator& Live)
     OnPromptChanged(Verb, bAvailable, bGamepadGlyphs);
 }
 
+namespace
+{
+struct FVerifyShot { double Time; const TCHAR* Name; };
+constexpr FVerifyShot VerifyShots[] = {
+    {8.5, TEXT("01_3p_village_spawn.png")},
+    {11.5, TEXT("02_1p_weapon_street.png")},
+    {14.5, TEXT("03_1p_ads_carbine.png")},
+    {18.0, TEXT("04_infected_closeup.png")},
+    {22.0, TEXT("05_provence_hills_nature.png")},
+    {26.0, TEXT("06_golden_hour_overview.png")}
+};
+constexpr int32 VerifyShotCount = static_cast<int32>(UE_ARRAY_COUNT(VerifyShots));
+constexpr double VerifyWarmup = 6, VerifyFinish = 27.5;
+constexpr double StageLead = 1.8;    // Time for TSR, Lumen and texture streaming to settle.
+constexpr double InfectedLead = .65; // The subject keeps running until the capture.
+
+bool FindGround(const UWorld* World, const FVector& Near, double Up, double Down, FHitResult& Ground)
+{
+    return World->LineTraceSingleByObjectType(Ground,Near+FVector(0,0,Up),Near-FVector(0,0,Down),
+        FCollisionObjectQueryParams(ECC_WorldStatic),FCollisionQueryParams(SCENE_QUERY_STAT(VerifyGround),false));
+}
+}
+
+void ASurvivalPlayerController::StageCamera(const FVector& Location, const FRotator& Facing)
+{
+    if (auto* Display = GetHUD()) Display->bShowHUD = false;
+    auto* Camera = GetWorld()->SpawnActor<ACameraActor>(Location,Facing);
+    if (!Camera) return;
+    Camera->GetCameraComponent()->SetFieldOfView(72.f);
+    SetViewTarget(Camera);
+}
+
+void ASurvivalPlayerController::StageShot(ASurvivalCharacter& Survivor, sc::SliceCoordinator& Live)
+{
+    constexpr auto Keys = sc::InputDevice::KeyboardMouse;
+    const FVector Ahead = FRotator(0,Street.Yaw,0).Vector();
+    const FVector Right = FVector::CrossProduct(FVector::UpVector,Ahead);
+    const double Lift = Survivor.GetCapsuleComponent()->GetScaledCapsuleHalfHeight() + 3;
+    bInfectedStaged = true; // Only two shots need a subject.
+    switch (VerifyStage)
+    {
+        case 0:
+        case 1:
+            if (VerifyStage == 0 && !Host()->TakeFirstWeaponCase())
+                UE_LOG(LogSurvival,Warning,TEXT("No carbine for the verification shots"));
+            if ((Live.perspective() == sc::CameraMode::FirstPersonBodycam) == (VerifyStage == 0))
+            {
+                (void)Live.button(Keys,sc::Action::TogglePerspective,true);
+                (void)Live.button(Keys,sc::Action::TogglePerspective,false);
+            }
+            SetControlRotation(Street);
+            break;
+        case 2:
+        {
+            (void)Live.button(Keys,sc::Action::SecondaryAction,true);
+            const FVector Eye = Survivor.GetBodycam()->GetEyeLocation();
+            const FCollisionQueryParams Query(SCENE_QUERY_STAT(VerifySight),false,&Survivor);
+            for (const double Distance : {1450., 1250., 1650., 1050.})
+                for (const double Side : {0., 150., -150.})
+                {
+                    FHitResult Ground;
+                    if (!bInfectedStaged) break;
+                    if (!FindGround(GetWorld(),Village+Ahead*Distance+Right*Side,350,650,Ground)) continue;
+                    const FVector Spot = FVector(Ground.ImpactPoint)+FVector(0,0,95);
+                    if (GetWorld()->LineTraceTestByChannel(Eye,Spot,ECC_Visibility,Query)) continue;
+                    SubjectSpot = Spot;
+                    SetControlRotation((Spot-Eye).Rotation());
+                    bInfectedStaged = false;
+                }
+            break;
+        }
+        case 3:
+        {
+            (void)Live.button(Keys,sc::Action::SecondaryAction,false);
+            Host()->CycleWeapon(); // Show the sidearm once.
+            const AActor* Crate = nullptr;
+            for (TActorIterator<ASurvivalLootContainerActor> It(GetWorld()); It; ++It)
+                if (!Crate || FVector::DistSquared(It->GetActorLocation(),Village) < FVector::DistSquared(Crate->GetActorLocation(),Village))
+                    Crate = *It;
+            if (!Crate) break;
+            // Stand in the street with the crates on the right and the subject walking in beside them.
+            const FVector Loot = Crate->GetActorLocation();
+            FHitResult Ground;
+            if (!FindGround(GetWorld(),Loot-Ahead*430-Right*170,350,650,Ground)) break;
+            const FVector Stand = FVector(Ground.ImpactPoint)+FVector(0,0,Lift);
+            if (!Survivor.TeleportTo(Stand,FRotator(0,Street.Yaw,0))) break;
+            SetControlRotation((Loot-Right*75+FVector(0,0,55)-(Stand+FVector(0,0,73))).Rotation());
+            if (!FindGround(GetWorld(),Loot+Ahead*230-Right*150,350,650,Ground)) break;
+            SubjectSpot = FVector(Ground.ImpactPoint)+FVector(0,0,95);
+            bInfectedStaged = false;
+            break;
+        }
+        case 4:
+        {
+            if (Subject.IsValid()) Subject->SetActorTickEnabled(false); // Spare the unattended survivor.
+            // Look for high, steep open ground around the village.
+            FHitResult Best;
+            double Score = -TNumericLimits<double>::Max();
+            for (int32 Ring=0; Ring<5; ++Ring)
+                for (int32 I=0; I<24; ++I)
+                {
+                    FHitResult Ground;
+                    const FVector Point = Village+FRotator(0,15*I,0).Vector()*(30000+15000*Ring);
+                    if (!FindGround(GetWorld(),Point,80000,60000,Ground) || !Ground.GetActor()) continue;
+                    const auto& Labels = Ground.GetActor()->Tags;
+                    if (!Labels.Contains(FName(TEXT("surface=rock"))) && !Labels.Contains(FName(TEXT("surface=dirt"))) &&
+                        !Labels.Contains(FName(TEXT("surface=grass")))) continue;
+                    const double Value = Ground.ImpactPoint.Z + 12000*(1-Ground.ImpactNormal.Z);
+                    if (Value > Score) { Score = Value; Best = Ground; }
+                }
+            if (!Best.GetActor())
+            {
+                UE_LOG(LogSurvival,Warning,TEXT("No hillside found for the nature shot"));
+                break;
+            }
+            const FVector Slope = Best.ImpactPoint;
+            FVector Camera = Slope+(Village-Slope).GetSafeNormal2D()*6000;
+            FHitResult Below;
+            Camera.Z = (FindGround(GetWorld(),Camera,20000,30000,Below) ? Below.ImpactPoint.Z : Slope.Z)+1300;
+            for (int32 Raise=0; Raise<4 && GetWorld()->LineTraceTestByChannel(Camera,Slope+FVector(0,0,300),ECC_Visibility); ++Raise)
+                Camera.Z += 900;
+            StageCamera(Camera,(Slope+FVector(0,0,300)-Camera).Rotation());
+            break;
+        }
+        default:
+        {
+            FVector Camera = Village-Ahead*6000;
+            FHitResult Below;
+            if (FindGround(GetWorld(),Camera,20000,30000,Below)) Camera.Z = FMath::Max<double>(Village.Z,Below.ImpactPoint.Z);
+            StageCamera(Camera+FVector(0,0,3000),FRotator(-16,Street.Yaw,0));
+        }
+    }
+}
+
+void ASurvivalPlayerController::StageInfected(ASurvivalCharacter& Survivor)
+{
+    bInfectedStaged = true;
+    if (!Subject.IsValid())
+    {
+        double Best = TNumericLimits<double>::Max();
+        for (TActorIterator<ASurvivalInfectedEnemy> It(GetWorld()); It; ++It)
+        {
+            const double Distance = It->GetDistanceTo(&Survivor);
+            if (!It->IsDead() && Distance < Best) { Best = Distance; Subject = *It; }
+        }
+    }
+    const double Yaw = (Survivor.GetActorLocation()-SubjectSpot).Rotation().Yaw;
+    if (!Subject.IsValid() || !Subject->TeleportTo(SubjectSpot,FRotator(0,Yaw,0)))
+        UE_LOG(LogSurvival,Warning,TEXT("Could not place an infected for the verification shot"));
+}
+
+void ASurvivalPlayerController::FinishVerification(const FString& Folder)
+{
+    if (VerifyStage != VerifyShotCount || FScreenshotRequest::IsScreenshotRequested())
+        UE_LOG(LogSurvival,Error,TEXT("Incomplete verification capture, %d of %d shots"),VerifyStage,VerifyShotCount);
+    FrameTimes.Sort();
+    const int32 Count = FrameTimes.Num();
+    double Total = 0;
+    for (const double Ms : FrameTimes) Total += Ms;
+    const auto Quantile = [&](double Fraction)
+    {
+        return Count ? FrameTimes[static_cast<int32>(FMath::CeilToInt(Fraction*Count))-1] : 0.;
+    };
+    const FString Json = FString::Printf(
+        TEXT("{\"avg_fps\":%.3f,\"p50_ms\":%.3f,\"p95_ms\":%.3f,\"min_fps\":%.3f,")
+        TEXT("\"min_ms\":%.3f,\"max_ms\":%.3f,")
+        TEXT("\"frame_count\":%d,\"raw_avg_fps\":%.3f,\"excluded_frames\":%d,\"shots\":%d}"),
+        Total ? Count*1000./Total : 0.,Quantile(.50),Quantile(.95),Count ? 1000./FrameTimes.Last() : 0.,
+        Count ? FrameTimes[0] : 0.,Count ? FrameTimes.Last() : 0.,
+        Count,RawFrameSeconds ? RawFrameCount/RawFrameSeconds : 0.,RawFrameCount-Count,VerifyStage);
+    // verify_fps.json is the earlier name. Existing scripts still read it.
+    for (const TCHAR* Name : {TEXT("verify_metrics.json"),TEXT("verify_fps.json")})
+        if (!FFileHelper::SaveStringToFile(Json,*(Folder/Name),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
+            UE_LOG(LogSurvival,Error,TEXT("Failed to write %s"),Name);
+    bVerifyShots = false;
+    FGenericPlatformMisc::RequestExit(false);
+}
+
 void ASurvivalPlayerController::VerifyFrame()
 {
     auto* Survivor = GetPawn<ASurvivalCharacter>();
@@ -258,13 +441,13 @@ void ASurvivalPlayerController::VerifyFrame()
     {
         VerifyStart = PreviousTime = Now;
         IFileManager::Get().MakeDirectory(*Dir,true);
+        Village = Survivor->GetActorLocation();
+        Street = FRotator(-5,GetControlRotation().Yaw,0); // PlayerStart follows the street.
     }
-    constexpr double Warmup = 6.0;
-    constexpr double Finish = 16.5;
     const double T = Now - VerifyStart;
     // Count complete intervals only. Capture/readback occurs after the request
     // tick, so discard exactly the next interval before checking pending shots.
-    if (PreviousTime >= VerifyStart + Warmup && Now > PreviousTime && T <= Finish)
+    if (PreviousTime >= VerifyStart + VerifyWarmup && Now > PreviousTime && T <= VerifyFinish)
     {
         ++RawFrameCount;
         RawFrameSeconds += Now - PreviousTime;
@@ -272,111 +455,25 @@ void ASurvivalPlayerController::VerifyFrame()
     }
     bSkipCaptureFrame = false;
     PreviousTime = Now;
-    if (T < Warmup) return;
-
-    struct FShot { double Time; const TCHAR* Name; };
-    static constexpr FShot Shots[] = {
-        {6.5, TEXT("shot_01_3p_village.png")},
-        {9.0, TEXT("shot_02_1p_street.png")},
-        {11.5, TEXT("shot_03_enemy_hud.png")},
-        {13.5, TEXT("shot_04_inventory.png")},
-        {15.5, TEXT("shot_05_overview.png")}
-    };
-    constexpr int32 ShotCount = static_cast<int32>(UE_ARRAY_COUNT(Shots));
-    const auto Press = [Live](sc::Action Action)
+    if (T >= VerifyFinish)
     {
-        (void)Live->button(sc::InputDevice::KeyboardMouse,Action,true);
-        (void)Live->button(sc::InputDevice::KeyboardMouse,Action,false);
-    };
-    if (T >= Finish)
-    {
-        if (VerifyStage != ShotCount || FScreenshotRequest::IsScreenshotRequested())
-            UE_LOG(LogSurvival,Error,TEXT("Incomplete verification capture at %.2f s"),T);
-        FrameTimes.Sort();
-        const int32 Count = FrameTimes.Num();
-        double Total = 0;
-        for (const double Ms : FrameTimes) Total += Ms;
-        const auto Quantile = [&](double Fraction)
-        {
-            return Count ? FrameTimes[static_cast<int32>(FMath::CeilToInt(Fraction*Count))-1] : 0.;
-        };
-        const FString Json = FString::Printf(
-            TEXT("{\"avg_fps\":%.3f,\"p50_ms\":%.3f,\"p95_ms\":%.3f,\"min_fps\":%.3f,")
-            TEXT("\"frame_count\":%d,\"raw_avg_fps\":%.3f,\"excluded_frames\":%d}"),
-            Total ? Count*1000./Total : 0.,Quantile(.50),Quantile(.95),Count ? 1000./FrameTimes.Last() : 0.,
-            Count,RawFrameSeconds ? RawFrameCount/RawFrameSeconds : 0.,RawFrameCount-Count);
-        if (!FFileHelper::SaveStringToFile(Json,*(Dir/TEXT("verify_fps.json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
-            UE_LOG(LogSurvival,Error,TEXT("Failed to write verification metrics"));
-        bVerifyShots = false;
-        FGenericPlatformMisc::RequestExit(false);
+        FinishVerification(Dir);
         return;
     }
-    if (VerifyStage == ShotCount || FScreenshotRequest::IsScreenshotRequested()) return;
-    const FShot& Shot = Shots[VerifyStage];
+    if (T < VerifyWarmup || VerifyStage == VerifyShotCount || FScreenshotRequest::IsScreenshotRequested()) return;
+    const FVerifyShot& Shot = VerifyShots[VerifyStage];
     if (!bPendingShot)
     {
-        if (T < Shot.Time - .5) return;
-        if (VerifyStage < 2)
-        {
-            if ((Live->perspective() == sc::CameraMode::FirstPersonBodycam) == (VerifyStage == 0))
-                Press(sc::Action::TogglePerspective);
-            if (!VerifyStage)
-            {
-                Village = Survivor->GetActorLocation();
-                // PlayerStart follows the street. The loot is off to its right.
-                Street = FRotator(-9,GetControlRotation().Yaw,0);
-            }
-            SetControlRotation(Street);
-        }
-        else if (VerifyStage == 2)
-        {
-            ASurvivalInfectedEnemy* Nearest = nullptr;
-            double Best = TNumericLimits<double>::Max();
-            for (TActorIterator<ASurvivalInfectedEnemy> It(GetWorld()); It; ++It)
-            {
-                const double Dist = It->GetDistanceTo(Survivor);
-                if (!It->IsDead() && Dist < Best) { Best = Dist; Nearest = *It; }
-            }
-            bool Positioned = false;
-            if (Nearest)
-            {
-                FCollisionQueryParams Query(SCENE_QUERY_STAT(VerifyPose),false,Survivor);
-                Query.AddIgnoredActor(Nearest);
-                const FVector Centre = Nearest->GetActorLocation();
-                for (int32 I=0; I<16 && !Positioned; ++I)
-                {
-                    const FVector Point = Centre + Nearest->GetActorForwardVector().RotateAngleAxis(22.5*I,FVector::UpVector)*1400.;
-                    FHitResult Ground;
-                    if (!GetWorld()->LineTraceSingleByObjectType(Ground,Point+FVector(0,0,350),Point-FVector(0,0,650),
-                         FCollisionObjectQueryParams(ECC_WorldStatic),Query) || Ground.ImpactNormal.Z < .75) continue;
-                    const FVector Spot = FVector(Ground.ImpactPoint) +
-                        FVector(0,0,Survivor->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+3);
-                    const FVector Eye = Spot+FVector(0,0,73);
-                    if (GetWorld()->LineTraceTestByChannel(Eye,Centre,ECC_Visibility,Query)) continue;
-                    const FRotator Facing = (Centre + FVector(0,0,26) - Eye).Rotation();
-                    Positioned = Survivor->TeleportTo(Spot,FRotator(0,Facing.Yaw,0));
-                    if (Positioned) SetControlRotation(Facing);
-                }
-            }
-            if (!Positioned) UE_LOG(LogSurvival,Warning,TEXT("No safe verification pose near a live infected"));
-        }
-        else if (VerifyStage == 3)
-        {
-            if (Live->focus() == sc::UiFocus::Gameplay) Press(sc::Action::ToggleInventory);
-        }
-        else
-        {
-            if (Live->focus() == sc::UiFocus::Inventory) Press(sc::Action::ToggleInventory);
-            if (auto* Display = GetHUD()) Display->bShowHUD = false;
-            const FVector Offset = FRotator(0,Street.Yaw,0).Vector()*-1900 + FVector(0,0,3500);
-            if (auto* Camera = GetWorld()->SpawnActor<ACameraActor>(Village+Offset,FRotator(-39,Street.Yaw,0)))
-                SetViewTarget(Camera);
-        }
+        if (T < Shot.Time - StageLead) return;
+        StageShot(*Survivor,*Live);
         bPendingShot = true;
         return;
     }
+    if (!bInfectedStaged && T >= Shot.Time - InfectedLead) StageInfected(*Survivor);
+    if (VerifyStage == 2 && bInfectedStaged && Subject.IsValid())
+        SetControlRotation((Subject->GetActorLocation()+FVector(0,0,35)-Survivor->GetBodycam()->GetEyeLocation()).Rotation());
     if (T < Shot.Time) return;
-    FScreenshotRequest::RequestScreenshot(Dir/Shot.Name,VerifyStage != 4,false);
+    FScreenshotRequest::RequestScreenshot(Dir/Shot.Name,VerifyStage < 4,false);
     bSkipCaptureFrame = true;
     ++VerifyStage;
     bPendingShot = false;

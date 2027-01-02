@@ -14,7 +14,6 @@
 #include "SurvivalInteractableActors.h"
 #include "SurvivalInfectedEnemy.h"
 #include "SurvivalCharacter.h"
-#include "SurvivalFigure.h"
 #include "SurvivalPilotRules.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerStart.h"
@@ -143,7 +142,9 @@ void USurvivalSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
         Authority = Out.get();
         return {};
     };
-    if (!SurvivalPilot::Initialize(Seed,Patients,Pending) ||
+    const bool bVerify = FParse::Param(FCommandLine::Get(),TEXT("AutoVerifyShots"));
+    // Verification shots use low evening sun. Play still starts in the morning.
+    if (!SurvivalPilot::Initialize(Seed,Patients,Pending,bVerify ? 16.9 : 9.5) ||
         !sc::SliceCoordinator::create(std::move(Seed),std::move(Hooks),Coordinator) || !Coordinator->load())
     {
         UE_LOG(LogSurvival, Error, TEXT("Cannot initialize pilot. Check level IDs, stock and shelter links."));
@@ -152,7 +153,7 @@ void USurvivalSimulationSubsystem::OnWorldBeginPlay(UWorld& InWorld)
         return;
     }
     // Resume the current generation so the atomic writer never overwrites a newer save.
-    if (InWorld.GetNetMode() == NM_Standalone && !FParse::Param(FCommandLine::Get(),TEXT("AutoVerifyShots")))
+    if (InWorld.GetNetMode() == NM_Standalone && !bVerify)
     {
         InWorld.GetTimerManager().SetTimerForNextTick(this,&USurvivalSimulationSubsystem::Resume);
     }
@@ -206,8 +207,7 @@ void USurvivalSimulationSubsystem::Tick(float DeltaTime)
             for (const auto& Weak : Enemies)
                 if (Weak.IsValid()) Weak->Hear(Origin, Shot ? 8500. : 3000.);
         }
-        if (Player && Step) SurvivalVisual::Sound(Player,.095f,110.f,Running ? .13f : .052f,.58f);
-        if (Player && Event.kind == sc::AudioEventKind::Reload) SurvivalVisual::Sound(Player,.16f,790.f,.3f,.62f);
+        if (Player && Step) Player->PlayStep(Running);
         const auto Data = sc::route_audio(Event, Listener, Weather);
         FSurvivalSoundCue Sound;
         Sound.Cue = FName(UTF8_TO_TCHAR(Data.cue.c_str()));
@@ -423,6 +423,19 @@ void USurvivalSimulationSubsystem::CycleWeapon()
     if (!Next) Next = First;
     if (Next && Next != Current)
         (void)Slice()->submit(sc::Equip{sc::slice_rig,1,Next},Authority->inventory.revision());
+}
+
+bool USurvivalSimulationSubsystem::TakeFirstWeaponCase()
+{
+    if (!Slice()) return false;
+    for (const auto& Entry : Interactables)
+    {
+        const auto* Box = Cast<ASurvivalLootContainerActor>(Entry.Value.Get());
+        SurvivalPilot::FContents Items;
+        if (Box && Box->KindName() == TEXT("weapon") &&
+            SurvivalPilot::TakeCase(*Authority,sc::container_for({Entry.Key}),Items)) return true;
+    }
+    return false;
 }
 
 sc::EntityId USurvivalSimulationSubsystem::Nearby(const FVector& Eye, const FVector& Aim, const AActor* Viewer) const

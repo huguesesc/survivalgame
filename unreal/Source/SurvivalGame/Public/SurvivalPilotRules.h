@@ -51,12 +51,12 @@ inline void Stock(sc::SliceSeed& Seed, sc::Placement& Place, std::string_view Ki
 }
 
 inline sc::Result Initialize(sc::SliceSeed Seed, const std::vector<sc::EntityId>& Enemies,
-                             std::unique_ptr<sc::Session>& Out)
+                             std::unique_ptr<sc::Session>& Out, double Hour = 9.5)
 {
     if (auto R = sc::build_session(std::move(Seed), Out); !R) return R;
     for (auto Id : Enemies)
         if (auto R = Out->combat.add_patient(Id); !R) return R;
-    if (auto R = Out->simulation.configure_clock(24, 9.5); !R) return R;
+    if (auto R = Out->simulation.configure_clock(24, Hour); !R) return R;
     return Out->weather.start(17, sc::WeatherState::Clear, Out->simulation);
 }
 

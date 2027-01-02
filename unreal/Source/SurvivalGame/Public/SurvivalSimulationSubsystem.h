@@ -41,6 +41,8 @@ public:
     void CycleWeapon();
     FString Prompt() const;
     bool TryInteraction();
+    /** Equips a carbine from any level weapon case for -AutoVerifyShots. */
+    bool TakeFirstWeaponCase();
     survival_core::EntityId Nearby(const FVector& Eye, const FVector& Aim, const AActor* Viewer) const;
     FSurvivalNotice OnNotice;
 

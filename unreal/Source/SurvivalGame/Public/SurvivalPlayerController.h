@@ -6,6 +6,8 @@
 #include "SurvivalInteractable.h"
 #include "SurvivalPlayerController.generated.h"
 
+class ASurvivalCharacter;
+class ASurvivalInfectedEnemy;
 class USurvivalInventoryViewModel;
 class USurvivalSimulationSubsystem;
 namespace survival_core { class SliceCoordinator; }
@@ -46,6 +48,10 @@ protected:
 private:
     void HandlePilot(const FInputActionValue& Value, EPilotCommand Command, bool bPressed);
     void VerifyFrame();
+    void StageShot(ASurvivalCharacter& Survivor, survival_core::SliceCoordinator& Live);
+    void StageInfected(ASurvivalCharacter& Survivor);
+    void StageCamera(const FVector& Location, const FRotator& Facing);
+    void FinishVerification(const FString& Folder);
     TSet<EPilotCommand> HeldCommands;
     TSet<int32> HeldButtons;
     double VerifyStart = 0;
@@ -53,6 +59,9 @@ private:
     int32 VerifyStage = 0;
     bool bVerifyShots = false;
     bool bPendingShot = false;
+    bool bInfectedStaged = false;
+    TWeakObjectPtr<ASurvivalInfectedEnemy> Subject;
+    FVector SubjectSpot = FVector::ZeroVector;
     bool bSkipCaptureFrame = false;
     int32 RawFrameCount = 0;
     double RawFrameSeconds = 0;

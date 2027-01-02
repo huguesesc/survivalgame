@@ -2,13 +2,28 @@
 
 Run with --ue-root "C:\\Epic Games\\UE_5.5" --project-root unreal/
 This is a file copy only. Package references retain their original mount paths.
-Use the editor to migrate/remap dependencies before using relocated assets.
+Native sources go under Content. Legacy staging remains under ExternalAssets.
 No downloads, archive extraction, or changes to the engine installation.
 """
 import argparse
 import json
 import shutil
 from pathlib import Path
+
+
+def _native_sources(engine):
+    templates = engine / "Templates"
+    resources = templates / "TemplateResources"
+    characters = resources / "High/Characters/Content"
+    for name in ("Mannequins", "Mannequin_UE4"):
+        yield characters / name, Path("Characters") / name
+    for tier in ("High", "Standard"):
+        base = resources / tier / "StarterContent"
+        for path in (base / "Content/StarterContent", base / "Content", base):
+            if path.is_dir():
+                yield path, Path("StarterContent")
+                break
+    yield templates / "TP_FirstPerson/Content/FirstPerson", Path("FirstPerson")
 
 
 def _sources(engine):
@@ -36,7 +51,20 @@ def sync_assets(ue_root, project_root):
         raise ValueError(f"Refusing redirected destination {destination}")
     result = dict(ue_root=str(engine), destination=str(destination), sources=[], copied=[],
                   skipped=[], bytes_copied=0, warnings=[])
-    for source, folder in _sources(engine):
+    result["native"] = dict(destination=str(destination.parent), sources=[], copied=[],
+                            skipped=[], bytes_copied=0)
+    _stage(engine, destination.parent, _native_sources(engine), result["native"])
+    _stage(engine, destination, _sources(engine), result)
+    for group in (result, result["native"]):
+        group["copied_count"] = len(group["copied"])
+        group["skipped_count"] = len(group["skipped"])
+    if not any(group["copied"] or group["skipped"] for group in (result, result["native"])):
+        result["warnings"].append("No loose assets found. Packed .upack files require the Unreal Editor.")
+    return result
+
+
+def _stage(engine, destination, sources, result):
+    for source, folder in sources:
         if not source.is_dir() or not source.resolve().is_relative_to(engine):
             continue
         if folder.name == "StarterContent" and (source / "StarterContent").is_dir():
@@ -61,11 +89,6 @@ def sync_assets(ue_root, project_root):
                     raise
             result["copied"].append(relative.as_posix())
             result["bytes_copied"] += target.stat().st_size
-    if not result["copied"] and not result["skipped"]:
-        result["warnings"].append("No loose assets found. Packed .upack files require the Unreal Editor.")
-    result["copied_count"] = len(result["copied"])
-    result["skipped_count"] = len(result["skipped"])
-    return result
 
 
 def main():

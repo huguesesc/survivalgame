@@ -1,4 +1,5 @@
 #include "SurvivalWorldDirector.h"
+#include "Components/AudioComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/SceneComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -59,6 +60,8 @@ void ASurvivalWorldDirector::BeginPlay()
     }
     Sky = PilotLight<ASkyLight,USkyLightComponent>(GetWorld(),TEXT("GemenosPilot_SkyLight"));
     Fog = PilotLight<AExponentialHeightFog,UExponentialHeightFogComponent>(GetWorld(),TEXT("GemenosPilot_HeightFog"));
+    Beds.Add(Wind.Start(this,false));
+    Beds.Add(Cicadas.Start(this,true));
 }
 
 void ASurvivalWorldDirector::Tick(float DeltaSeconds)
@@ -80,10 +83,13 @@ void ASurvivalWorldDirector::Tick(float DeltaSeconds)
         Sun->SetWorldRotation(FRotator(-Elevation,Hour*15.-270.,0));
         const auto Warm = FMath::Lerp(FLinearColor::MakeFromColorTemperature(3100.f), NoonColor, High);
         Sun->SetLightColor(FMath::Lerp(FLinearColor(.29f,.42f,.74f),Warm,Day));
-        Sun->SetIntensity(NoonIntensity * Day * (.18f + .82f*High) * (1.f-.78f*Cloud));
+        Sun->SetIntensity(NoonIntensity * Day * (.42f + .58f*High) * (1.f-.78f*Cloud));
     }
     Moon->SetWorldRotation(FRotator(Elevation,Hour*15.-90.,0));
     Moon->SetIntensity(.17f*(1.f-Day)*(1.f-.54f*Cloud));
-    if (Sky) Sky->SetIntensity(.10f + Day*(.82f + .24f*Cloud));
+    if (Sky) Sky->SetIntensity(.10f + Day*(.56f + .26f*High + .24f*Cloud));
     if (Fog) Fog->SetFogDensity(static_cast<float>(.007+.012*Weather.cloud+.031*Weather.rain+.083*Weather.fog));
+    Wind.Feed(.13f + .12f*Cloud);
+    // Cicadas sing in dry daylight and stop for rain.
+    Cicadas.Feed(.045f*Day*(1.f - FMath::Min(1.f,static_cast<float>(Weather.rain)*3.f)));
 }

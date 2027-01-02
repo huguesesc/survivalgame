@@ -15,5 +15,10 @@ public:
     virtual void DrawHUD() override;
 private:
     void Notice(const FString& Message);
+    void ForgetPain();
     TArray<TPair<FString,double>> Notices;
+    /** Own health last frame. Negative after a restore, so loading never flashes. */
+    double LastHealth = -1;
+    float Pain = 0;
+    float Gap = 0;
 };

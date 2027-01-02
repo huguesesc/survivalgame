@@ -2,8 +2,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "SurvivalAudio.h"
 #include "SurvivalWorldDirector.generated.h"
 
+class UAudioComponent;
 class UDirectionalLightComponent;
 class USkyLightComponent;
 class UExponentialHeightFogComponent;
@@ -19,6 +21,8 @@ public:
     virtual void Tick(float DeltaSeconds) override;
 private:
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
+    SurvivalAudio::FBed Wind, Cicadas;
+    UPROPERTY() TArray<TObjectPtr<UAudioComponent>> Beds;
     float NoonIntensity = 0;
     FLinearColor NoonColor = FLinearColor::White;
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;

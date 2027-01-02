@@ -1,5 +1,6 @@
 """Package 22 roofed shell extrusion and mock-unreal application."""
 import json
+import math
 from collections import Counter
 from pathlib import Path
 
@@ -156,6 +157,7 @@ class MockActors:
 
 class MockUnreal:
     Vector = staticmethod(lambda *v: tuple(v))
+    Vector2D = staticmethod(lambda *v: tuple(v))
     IntVector = staticmethod(lambda *v: tuple(v))
     DynamicMeshActor = "DynamicMeshActor"
     EditorActorSubsystem = "EditorActorSubsystem"
@@ -206,3 +208,17 @@ def test_editor_entry_point_plans_without_unreal():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     assert len(module.plan_shells("core")["shells"]) == 42
+
+
+@pytest.mark.parametrize("roof", ["flat", "gabled", "hipped", "pyramidal", "skillion"])
+def test_wall_and_roof_uv_preserve_metres_across_seams(roof):
+    spec = bs.shell_mesh(row(roof), ue=True)
+    ue = MockUnreal()
+    mesh = MockMesh()
+    bs._append_section(ue, mesh, spec["vertices"], spec["triangles"], 0)
+    buffers = mesh.buffers
+    assert len(buffers.uv0) == len(buffers.vertices) > len(spec["vertices"])
+    for a, b, c in buffers.triangles:
+        for i, j in ((a, b), (a, c), (b, c)):
+            length = math.dist(buffers.vertices[i], buffers.vertices[j])
+            assert math.dist(buffers.uv0[i], buffers.uv0[j]) == pytest.approx(length / 100)

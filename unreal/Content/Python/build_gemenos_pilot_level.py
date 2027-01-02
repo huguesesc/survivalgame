@@ -9,6 +9,7 @@ import hashlib
 import json
 import math
 import os
+import random
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
@@ -21,6 +22,9 @@ if str(ROOT / "tools") not in sys.path:
 
 from ue_importer import building_shells as bs, import_gemenos_pilot as gp  # noqa: E402
 
+from assets import fetch_free_assets as ph  # noqa: E402
+
+FREE = "/Game/FreeAssets"
 MAP_PATH = "/Game/Maps/Gemenos_Pilot"
 ASSETS = "/Game/GemenosPilot"
 AOI = "surround"
@@ -29,6 +33,9 @@ WALLS = ("Wall_Ochre", "Wall_Cream", "Wall_Limestone", "Wall_PaleTerracotta")
 PALETTE = {
     "Wall_Ochre": ("D4A86A", .85), "Wall_Cream": ("E6DCC8", .85),
     "Wall_Limestone": ("CFC6B4", .85), "Wall_PaleTerracotta": ("C99778", .85),
+    "Shutter": ("29443D", .73), "ShutterBlue": ("37485A", .73),
+    "Joinery": ("473225", .81), "Frame": ("D4C7AA", .76),
+    "Pane": ("263537", .22), "Stone": ("A4957E", .91), "Kerb": ("AAA291", .87),
     "Roof_Terracotta": ("A65438", .78),
     "Road_Asphalt": ("36383B", .82), "Road_Gravel": ("9B8D78", .92),
     "Foliage_Pine": ("2D4A28", .88), "Foliage_Bark": ("5A4332", .9),
@@ -161,7 +168,7 @@ def _material(key, rgb=None, roughness=.68, texture=None):
         if not mat:
             raise RuntimeError(f"Cannot create {path}")
     mat.set_editor_property("two_sided", False)
-    if key.startswith("Foliage") or key == "Timber":
+    if key in PALETTE:
         _optional(mat, "used_with_instanced_static_meshes", True)
 
     def node(kind, x, y, **properties):
@@ -283,6 +290,9 @@ def _surface_mesh(actors, spec, material, folder):
     buffers.triangles = [unreal.IntVector(*t) for t in spec["triangles"]]
     if "uv" in spec:
         buffers.uv0 = [unreal.Vector2D(*p) for p in spec["uv"]]
+    else:
+        buffers.uv0 = [unreal.Vector2D(x/100, y/100) for x, y, _ in spec["vertices"]]
+    if "normals" in spec:
         buffers.normals = [unreal.Vector(*v) for v in spec["normals"]]
     unreal.GeometryScript_MeshEdits.append_buffers_to_mesh(mesh, buffers)
     if "normals" not in spec:
@@ -347,31 +357,326 @@ def _pallets(placements):
                                    scale=unreal.Vector(width/100, .12, .05))
 
 
-def _spawn_instances(actors, plants, materials, loot):
-    # Instance components added through the subobject subsystem persist in the map.
+def _free(path):
+    path = FREE + "/" + path
+    lib = unreal.EditorAssetLibrary
+    return lib.load_asset(path) if lib.does_asset_exist(path) else None
+
+
+def _road_sections(ribbons, roads):
+    """Reuse the clipped junction triangulation. Redistribute faces without overlap."""
+    yield "gravel", ribbons["gravel"]
+    asphalt = ribbons["asphalt"]
+    service = gp.road_clearance([r for r in roads if r["kind"] == "service"], .05)
+    sections = {key: dict(vertices=[], triangles=[], surface="asphalt", name="Roads_"+key)
+                for key in ("asphalt", "patched")}
+    indices = defaultdict(dict)
+    for tri in asphalt["triangles"]:
+        x, y, _ = (sum(axis)/3 for axis in zip(*(asphalt["vertices"][i] for i in tri)))
+        key = "patched" if service.blocked((x/100, -y/100)) else "asphalt"
+        section, index = sections[key], indices[key]
+        for i in tri:
+            if i not in index:
+                index[i] = len(index)
+                section["vertices"].append(asphalt["vertices"][i])
+        section["triangles"].append(tuple(index[i] for i in tri))
+    for key, section in sections.items():
+        if section["triangles"]:
+            yield key, section
+
+
+def _world_materials(masks, grid):
+    def instance(key):
+        return _free("Materials/MI_" + key)
+
+    preferred = {key: key for key in WALLS}
+    preferred.update(Roof_Terracotta="clay_roof_tiles", Road_Asphalt="asphalt_01",
+                     Road_Gravel="bicolour_gravel", Stone="byzantine_stone_wall")
+    mats = {}
+    for key, args in PALETTE.items():
+        mat = instance(preferred[key]) if key in preferred else None
+        mats[key] = mat or _material(key, *args)
+    mats["Roof_Weathered"] = instance("clay_roof_tiles_02") or mats["Roof_Terracotta"]
+    mats["Road_Patched"] = instance("asphalt_04") or mats["Road_Asphalt"]
+    terrain = _free("Materials/M_GemenosTerrain_Auto")
+    if not terrain:
+        terrain = _material("GemenosTerrain", texture=_texture(gp.terrain_albedo(masks, grid)))
+    return mats, terrain
+
+
+def _box(groups, key, xyz, size, yaw, pitch=0.):
+    groups[key].append(unreal.Transform(location=unreal.Vector(*xyz),
+                       rotation=unreal.Rotator(yaw=yaw, pitch=pitch),
+                       scale=unreal.Vector(*(side/100 for side in size))))
+
+
+def _facades(groups, shells, start, hf):
+    """Build trim from actual shell edges, including split gable ends and courtyards."""
+    for spec in shells:
+        vertices = spec["vertices_cm"]
+        n = len(vertices)//2
+        if min(math.dist(p[:2], start["location"][:2]) for p in vertices[:n]) > 22000:
+            continue
+        variant = bs.wall_index(spec["id"])
+        shutters = ("Shutter", "ShutterBlue")[variant % 2]
+        roof = ("Roof_Terracotta", "Roof_Weathered")[bs.wall_index("roof/"+spec["id"]) % 2]
+        edges = []
+        # The upward vertical edge precedes the second eave vertex in the
+        # positive-volume source triangles. Its left normal points outside.
+        for i, j, k in spec["triangles"]:
+            if i < n <= j and k >= n:
+                a, b = vertices[j], vertices[k]
+                edges.append((math.dist(a[:2], b[:2]), a, b))
+        door = chimney = False
+        for length, (x, y, z), (u, v, w) in sorted(edges, reverse=True):
+            if length < 30:
+                continue
+            dx, dy = (u-x)/length, (v-y)/length
+            yaw = math.degrees(math.atan2(dy, dx))
+
+            def block(key, along, out, height, width, depth, tall, pitch=0.):
+                _box(groups, key, (x+dx*along-dy*out, y+dy*along+dx*out, height),
+                     (width, depth, tall), yaw, pitch)
+
+            mid = length/2
+            block(roof, mid, 14, (z+w)/2-5, math.hypot(length, w-z)+28, 38, 13,
+                  math.degrees(math.atan2(w-z, length)))
+            if not chimney and length >= 400 and spec["roof_type"] != "flat":
+                top = max(p[2] for p in vertices[n:])
+                block("Stone", length*.34, -85, (min(z, w)+top)/2+22, 53, 49, top-min(z, w)+110)
+                block("Joinery", length*.34, -85, top+80, 65, 60, 10)
+                block(roof, length*.34, -85, top+90, 72, 67, 11)
+                chimney = True
+
+            # Short stone sections step with the grade and keep masonry at
+            # approximately the same texel density as on a one-metre cube.
+            segments = math.ceil(length/115)
+            for i in range(segments):
+                t = length*(i+.5)/segments
+                ground = 100*hf.sample((x+dx*t)/100, -(y+dy*t)/100)
+                block("Stone", t, 3, ground+7, length/segments, 16, 86)
+            if length < 235:
+                continue
+            bays = max(1, int(length/312))
+            for i in range(bays):
+                t = (i+.5)*length/bays
+                ground = 100*hf.sample((x+dx*t)/100, -(y+dy*t)/100)
+                ceiling = z+(w-z)*t/length
+                for floor in range(min(5, max(0, int((ceiling-ground+35)/285)))):
+                    base = ground + floor*285
+                    if not door and floor == 0:
+                        block("Frame", t, 9, base+110, 134, 12, 226)
+                        block("Joinery", t, 17, base+104, 108, 8, 208)
+                        block("Stone", t, 23, base+5, 147, 55, 16)
+                        block("Frame", t+38, 23, base+95, 12, 5, 5)
+                        door = True
+                        continue
+                    block("Frame", t, 4, base+149, 113, 12, 147)
+                    block("Pane", t, 11, base+149, 96, 5, 131)
+                    block("Frame", t, 15, base+149, 4, 4, 134)
+                    block("Frame", t, 15, base+165, 99, 4, 4)
+                    block("Frame", t, 10, base+73, 127, 28, 9)
+                    for sign in (-1, 1):
+                        block(shutters, t+sign*84, 6, base+149, 48, 10, 142)
+                        for hinge in (101, 196):
+                            block("Joinery", t+sign*84, 12, base+hinge, 44, 4, 5)
+
+
+def _fit(mesh, xyz, yaw, size, vertical=False, narrow=1.):
+    """Centre offset FBX pivots and ground the transformed bounds in UE cm."""
+    bounds = mesh.get_bounding_box()
+    lo, hi = bounds.min, bounds.max
+    extent = hi.z-lo.z if vertical else max(hi.x-lo.x, hi.y-lo.y)
+    if not vertical and hi.y-lo.y > hi.x-lo.x:
+        yaw += 90
+    scale = size/max(.01, extent)
+    sx = sy = scale*narrow
+    angle = math.radians(yaw)
+    c, s = math.cos(angle), math.sin(angle)
+    x, y = (lo.x+hi.x)*sx/2, (lo.y+hi.y)*sy/2
+    pos = xyz[0]-x*c+y*s, xyz[1]-x*s-y*c, xyz[2]-lo.z*scale
+    return unreal.Transform(location=unreal.Vector(*pos), rotation=unreal.Rotator(yaw=yaw),
+                            scale=unreal.Vector(sx, sy, scale))
+
+
+def _roadside(roads, start, hf, houses, occupied):
+    """Yield props and raised kerb segments. Leave gaps across intersecting roads."""
+    streets = []
+    for road in roads:
+        width = gp.road_width(road["kind"])
+        points = list(gp.road_samples(road))
+        if any(math.dist(p, start["xy"]) < 200 for p in points):
+            streets.append((width, points))
+    index = 0
+    for width, points in streets:
+        if width < 3.5:
+            continue
+        edges = list(gp._ribbon_edges(points, width/2+.1))
+        others = [(a, b, w/2) for w, pts in streets if pts is not points
+                  for a, b in zip(pts, pts[1:]) if math.dist(a, start["xy"]) < 200]
+
+        def junction(p, radius):
+            for (x, y), (u, v), half in others:
+                if abs(p[0]-x) > 13 or abs(p[1]-y) > 13:
+                    continue
+                dx, dy = u-x, v-y
+                t = max(0., min(1., ((p[0]-x)*dx+(p[1]-y)*dy)/(dx*dx+dy*dy)))
+                if math.hypot(p[0]-x-t*dx, p[1]-y-t*dy) < half+radius:
+                    return True
+            return False
+
+        for i, (a, b) in enumerate(zip(points, points[1:])):
+            if math.dist(a, start["xy"]) > 190:
+                continue
+            length = math.dist(a, b)
+            dx, dy = (b[0]-a[0])/length, (b[1]-a[1])/length
+            for side, sign in enumerate((1, -1)):
+                p, q = edges[i][side], edges[i+1][side]
+                edge = math.dist(p, q)
+                mid = ((p[0]+q[0])/2, (p[1]+q[1])/2)
+                if edge < .3 or math.dist(mid, start["xy"]) > 180 or junction(mid, edge*.45):
+                    continue
+                yaw = math.degrees(math.atan2(p[1]-q[1], q[0]-p[0]))
+                rise = hf.sample(*q)-hf.sample(*p)
+                yield "Kerb", gp.to_ue(*mid, hf.sample(*mid)+.105), yaw, (
+                    math.hypot(edge, rise)*100, 21, 32), math.degrees(math.atan2(rise, edge))
+                if (i+side*2) % 4:
+                    continue
+                key = ph.TOWN[index % len(ph.TOWN)]
+                index += 1
+                size = (490, 178, 295, 88, 435)[(index-1) % len(ph.TOWN)]
+                radius = .55 if key in ("street_lamp_01", "fire_hydrant") else size/190
+                pt = gp._along(mid, (dx, dy), 0, sign*(1.55 if key == "covered_car" else .85))
+                if (math.dist(pt, start["xy"]) > 180 or occupied.blocked(pt) or houses.blocked(pt)
+                        or junction(pt, radius)):
+                    continue
+                ends = [gp._along(pt, (dx, dy), d) for d in (-radius, radius)]
+                if any(houses.blocked(e) or occupied.blocked(e) or
+                       abs(hf.sample(*pt)-hf.sample(*e)) > .2 for e in ends):
+                    continue
+                occupied.add([pt], radius+1.)
+                yield key, gp.to_ue(*pt, hf.sample(*pt)-.03), yaw+180*side, size, 0.
+
+
+def _understory(start, rows, roads, grid, hf, occupied):
+    rng = random.Random(554)
+    houses = gp.building_clearance(rows, .65)
+    routes = gp.road_clearance(roads, .35)
+    for count, reach, kinds in (
+            (1800, 100, ("grass_medium_01", "grass_medium_01", "fern_02", "didelta_spinosa")),
+            (2300, 270, ("grass_medium_01", "didelta_spinosa", *ph.ROCKS)),
+            (3300, 950, ph.ROCKS)):
+        for _ in range(count):
+            angle = rng.uniform(-math.pi, math.pi)
+            r = rng.uniform(5, reach)
+            x, y = p = gp._along(start["xy"], (math.cos(angle), math.sin(angle)), r)
+            if (not gp.inside(p, hf.bounds) or houses.blocked(p) or routes.blocked(p)
+                    or occupied.blocked(p) or gp.zone_at(grid, x, y) in "AGS"):
+                continue
+            slope = math.hypot(hf.sample(x+1, y)-hf.sample(x-1, y),
+                               hf.sample(x, y+1)-hf.sample(x, y-1)) / 2
+            key = rng.choice(kinds)
+            if key in ph.ROCKS:
+                if slope < rng.uniform(.04, .36) and r > 100:
+                    continue
+                size = rng.uniform(45, 122 if r < 100 else 320)
+                occupied.add([p], size/120)
+                yield key, gp.to_ue(x, y, hf.sample(x, y)-size*.002), rng.uniform(-180, 180), size
+            elif slope < .65:
+                for _ in range(4 if key == "grass_medium_01" else 2):
+                    q = x+rng.uniform(-.6, .6), y+rng.uniform(-.6, .6)
+                    if houses.blocked(q) or routes.blocked(q) or occupied.blocked(q):
+                        continue
+                    width = 94 if key == "didelta_spinosa" else 56
+                    yield key, gp.to_ue(*q, hf.sample(*q)-.025), rng.uniform(-180, 180), width*rng.uniform(.6, 1.4)
+
+
+def _dressing(plants, loot, shells, rows, roads, grid, hf, start):
+    groups = defaultdict(list)
+    models = {key: mesh for key in ph.MODELS if (mesh := _free(f"Models/{key}/SM_{key}"))}
+    _facades(groups, shells, start, hf)
+    occupied = gp.Exclusions()
+    occupied.add([start["xy"]], 5)
+    houses = gp.building_clearance(rows, .8)
+    routes = gp.road_clearance(roads, .1)
+    groups["Timber"].extend(_pallets(loot))
+    for spec in loot:
+        if "kind" not in spec:
+            continue
+        x, y, _ = spec["location"]
+        p = x/100, -y/100
+        occupied.add([p], 1.55)
+        # Keep the interactive actor's procedural lid, collision and ID clear.
+        key = {"ammo": "ammo_box", "weapon": "old_military_crate"}.get(spec["kind"], "plastic_crate_01")
+        if key in models:
+            choices = ((r, a) for r in (1.15, 1.65, 2.15) for a in range(0, 360, 30))
+            for distance, angle in choices:
+                a = math.radians(angle)
+                q = gp._along(p, (math.cos(a), math.sin(a)), distance)
+                if not houses.blocked(q) and not routes.blocked(q) and math.dist(q, start["xy"]) > 4:
+                    groups[key].append(_fit(models[key], gp.to_ue(*q, hf.sample(*q)), angle, 63))
+                    occupied.add([q], .7)
+                    break
+    for key, pos, yaw, size, pitch in _roadside(roads, start, hf, houses, occupied):
+        if key == "Kerb":
+            _box(groups, key, pos, size, yaw, pitch)
+        elif key in models:
+            groups[key].append(_fit(models[key], pos, yaw, size, key in ("street_lamp_01", "fire_hydrant")))
+    fallback = []
+    for i, (kind, pos, yaw, scale) in enumerate(plants):
+        key = {"pine": "island_tree_01" if i % 3 == 0 else "fir_tree_01",
+               "cypress": "fir_sapling_medium", "scrub": "didelta_spinosa"}[kind]
+        if key not in models:
+            fallback.append((kind, pos, yaw, scale))
+            continue
+        height = {"pine": 1020, "cypress": 880, "scrub": 100}[kind]
+        groups[key].append(_fit(models[key], pos, yaw, height*scale, True, .55 if kind == "cypress" else 1.))
+        occupied.add([(pos[0]/100, -pos[1]/100)], .6)
+    if fallback:
+        groups.update(_foliage_transforms(fallback))
+    if models:
+        for key, pos, yaw, size in _understory(start, rows, roads, grid, hf, occupied):
+            if key in models:
+                groups[key].append(_fit(models[key], pos, yaw, size))
+    return groups, models
+
+
+def _spawn_instances(actors, groups, models, materials):
     host = _spawn(actors, unreal.Actor, "Vegetation", "Foliage")
     subsystem = unreal.get_engine_subsystem(unreal.SubobjectDataSubsystem)
     root = subsystem.k2_gather_subobject_data_for_instance(host)[0]
     lib = unreal.SubobjectDataBlueprintFunctionLibrary
     counts = {}
-    groups = _foliage_transforms(plants)
-    if loot:
-        groups["Timber"] = list(_pallets(loot))
     for key, transforms in groups.items():
-        params = unreal.AddNewSubobjectParams(parent_handle=root, new_class=unreal.InstancedStaticMeshComponent)
+        if not transforms:
+            continue
+        params = unreal.AddNewSubobjectParams(parent_handle=root, new_class=unreal.HierarchicalInstancedStaticMeshComponent)
         handle, failure = subsystem.add_new_subobject(params)
         if str(failure):
             raise RuntimeError(f"Cannot create {key} instances: {failure}")
         comp = lib.get_object(lib.get_data(handle))
-        shape = {"Bark": "Cylinder", "Timber": "Cube"}.get(key, "Sphere")
-        mesh = unreal.EditorAssetLibrary.load_asset(f"/Engine/BasicShapes/{shape}.{shape}")
+        mesh = models.get(key)
         if not mesh:
-            raise RuntimeError(f"Missing engine {shape}")
+            shape = {"Bark": "Cylinder", "Pine": "Sphere", "Scrub": "Sphere"}.get(key, "Cube")
+            mesh = unreal.EditorAssetLibrary.load_asset(f"/Engine/BasicShapes/{shape}.{shape}")
+        if not mesh:
+            raise RuntimeError(f"Missing mesh {key}")
         comp.set_static_mesh(mesh)
-        comp.set_material(0, materials[key if key == "Timber" else "Foliage_"+key])
-        comp.set_collision_profile_name("BlockAll" if key in {"Bark", "Timber"} else "NoCollision")
-        if key == "Scrub" and hasattr(comp, "set_cull_distances"):
-            comp.set_cull_distances(35000, 45000)
+        if key not in models:
+            comp.set_material(0, materials[key if key in materials else "Foliage_"+key])
+        solid = key in ("Bark", "Timber", "covered_car", "painted_wooden_bench") or key in ph.ROCKS
+        comp.set_collision_profile_name("BlockAll" if solid else "NoCollision")
+        end = 800 if key in (*ph.FOLIAGE[:3], "Pine", "Bark") else 300
+        if key in ("grass_medium_01", "fern_02"):
+            end = 80
+            comp.set_cast_shadow(False)
+        elif key in ("didelta_spinosa", "Scrub"):
+            end = 180
+        elif key in ph.ROCKS:
+            end = 550
+        elif key in ("Frame", "Shutter", "ShutterBlue", "Joinery", "Pane"):
+            end = 160
+        comp.set_cull_distances(end*80, end*100)
         comp.add_instances(transforms, False, True, False)
         counts[key] = comp.get_instance_count()
         if counts[key] != len(transforms):
@@ -384,10 +689,10 @@ def _lighting(actors, z):
         return _spawn(actors, cls, name, "Lighting", (0, 0, height),
                       tags=("GemenosPilot_"+name,), **angles)
 
-    sun = light(unreal.DirectionalLight, "Sun", 50000, pitch=-38., yaw=-42.).light_component
+    sun = light(unreal.DirectionalLight, "Sun", 50000, pitch=-18., yaw=-42.).light_component
     sun.set_mobility(unreal.ComponentMobility.MOVABLE)
     sun.set_intensity(5.2)
-    sun.set_light_color(unreal.LinearColor(1., .95, .86, 1.))
+    sun.set_light_color(unreal.LinearColor(1., .74, .48, 1.))
     sun.set_editor_property("atmosphere_sun_light", True)
     sun.set_editor_property("cast_shadows", True)
     light(unreal.SkyAtmosphere, "SkyAtmosphere")
@@ -405,14 +710,24 @@ def _lighting(actors, z):
     fog.set_mobility(unreal.ComponentMobility.MOVABLE)
     fog.set_editor_property("fog_density", .008)
     fog.set_editor_property("start_distance", 5000.)
-    _optional(fog, "fog_inscattering_luminance", unreal.LinearColor(.49, .45, .40, 1.))
+    _optional(fog, "fog_inscattering_luminance", unreal.LinearColor(.68, .49, .30, 1.))
+    _optional(fog, "volumetric_fog", True)
+    _optional(fog, "volumetric_fog_scattering_distribution", .5)
     volume = light(unreal.PostProcessVolume, "PostProcess", z)
     volume.set_editor_property("unbound", True)
     settings = volume.get_editor_property("settings")
-    for field, value in (("auto_exposure_min_brightness", .4), ("auto_exposure_max_brightness", 1.6)):
+    grading = dict(auto_exposure_min_brightness=.4, auto_exposure_max_brightness=1.6,
+                   auto_exposure_bias=0., white_temp=6950., film_slope=.88, film_toe=.55,
+                   film_shoulder=.26, vignette_intensity=.22, bloom_intensity=.31,
+                   color_saturation=unreal.Vector4(1.02, 1., .97, 1.045),
+                   dynamic_global_illumination_method=unreal.DynamicGlobalIlluminationMethod.LUMEN,
+                   reflection_method=unreal.ReflectionMethod.LUMEN)
+    for field, value in grading.items():
         settings.set_editor_property(field, value)
         settings.set_editor_property("override_"+field, True)
     volume.set_editor_property("settings", settings)
+    if not unreal.SystemLibrary.get_console_variable_int_value("r.Shadow.Virtual.Enable"):
+        unreal.log_warning("Virtual Shadow Maps disabled by project or scalability settings")
 
 
 def _spawn_gameplay(actors, start, placements):
@@ -506,9 +821,7 @@ def main():
     masks = gp.terrain_masks(bundle, manifest)
     plants = gp.scatter_foliage(rows, roads, masks, grid, hf, start)
     ribbons = gp.road_ribbons(roads, hf)
-    texture = _texture(gp.terrain_albedo(masks, grid))
-    materials = {name: _material(name, *args) for name, args in PALETTE.items()}
-    terrain_material = _material("GemenosTerrain", texture=texture)
+    materials, terrain_material = _world_materials(masks, grid)
     _material("SurvivalTint")
 
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
@@ -535,14 +848,16 @@ def main():
     # Keep tables, landmarks and metadata. No OBB cubes or debug splines.
     pilot = gp.apply_plan(dict(plan, buildings=[], roads=[]), unreal, True, landscape)
     terrain = _spawn_terrain_mesh(actors, hf, grid, terrain_material)
-    for surface, ribbon in ribbons.items():
+    for surface, ribbon in _road_sections(ribbons, roads):
         _surface_mesh(actors, ribbon, materials["Road_"+surface.title()], "Roads")
     shell_info = bs.apply_shells(shells, unreal, materials=(
-        [materials[key] for key in WALLS], materials["Roof_Terracotta"]), configure=_configure_mesh)
+        [materials[key] for key in WALLS], [materials["Roof_Terracotta"], materials["Roof_Weathered"]]),
+        configure=_configure_mesh)
     _lighting(actors, start["location"][2]-115)
     counts = _spawn_gameplay(actors, start, gameplay)
-    instances = _spawn_instances(actors, plants, materials,
-                                 gameplay if counts.get("SurvivalLootContainerActor") else [])
+    loot = gameplay if counts.get("SurvivalLootContainerActor") else []
+    groups, models = _dressing(plants, loot, shells["shells"], rows, roads, grid, hf, start)
+    instances = _spawn_instances(actors, groups, models, materials)
     if not levels.save_current_level():
         raise RuntimeError(f"Cannot save {MAP_PATH}")
     summary = dict(map_path=MAP_PATH, aoi=AOI, pilot_import=pilot, building_shells=shell_info,

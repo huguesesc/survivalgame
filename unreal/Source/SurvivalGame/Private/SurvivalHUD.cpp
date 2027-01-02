@@ -4,6 +4,7 @@
 #include "Engine/Font.h"
 #include "Engine/World.h"
 #include "GameFramework/PlayerController.h"
+#include "SurvivalCharacter.h"
 #include "SurvivalPilotRules.h"
 #include "SurvivalSimulationSubsystem.h"
 
@@ -11,13 +12,14 @@ namespace sc = survival_core;
 
 namespace
 {
-const FLinearColor SlatePanel(.008f,.017f,.025f,.85f);
-const FLinearColor Ink(.88f,.94f,.95f);
-const FLinearColor Soft(.48f,.63f,.68f);
-const FLinearColor Accent(.97f,.61f,.16f);
-const FLinearColor Aqua(.14f,.79f,.91f);
-const FLinearColor Danger(.95f,.16f,.12f);
-const FLinearColor Track(.08f,.13f,.15f,.84f);
+const FLinearColor SlatePanel(.006f,.008f,.009f,.52f);
+const FLinearColor Edge(.75f,.80f,.78f,.13f);
+const FLinearColor Ink(.86f,.88f,.85f);
+const FLinearColor Soft(.50f,.54f,.53f);
+const FLinearColor Accent(.86f,.56f,.20f);
+const FLinearColor Aqua(.42f,.64f,.70f);
+const FLinearColor Danger(.78f,.10f,.07f);
+const FLinearColor Track(.32f,.35f,.34f,.22f);
 
 const TCHAR* WeatherName(sc::WeatherState Weather)
 {
@@ -48,7 +50,16 @@ void ASurvivalHUD::BeginPlay()
 {
     Super::BeginPlay();
     if (auto* Simulation = GetWorld()->GetSubsystem<USurvivalSimulationSubsystem>())
+    {
         Simulation->OnNotice.AddUObject(this,&ASurvivalHUD::Notice);
+        Simulation->OnSessionRestored.AddUObject(this,&ASurvivalHUD::ForgetPain);
+    }
+}
+
+void ASurvivalHUD::ForgetPain()
+{
+    LastHealth = -1;
+    Pain = 0;
 }
 
 void ASurvivalHUD::Notice(const FString& Message)
@@ -69,6 +80,14 @@ void ASurvivalHUD::DrawHUD()
     const auto Box = [&](float X,float Y,float Width,float Height,FLinearColor Color)
     {
         DrawRect(Color,X*S,Y*S,Width*S,Height*S);
+    };
+    const auto Panel = [&](float X,float Y,float Width,float Height)
+    {
+        Box(X,Y,Width,Height,SlatePanel);
+        Box(X,Y,Width,1,Edge);
+        Box(X,Y+Height-1,Width,1,Edge);
+        Box(X,Y+1,1,Height-2,Edge);
+        Box(X+Width-1,Y+1,1,Height-2,Edge);
     };
     // Size from measured font metrics for consistent alignment across editor and packaged fonts.
     const auto Text = [&](const FString& Value,float X,float Y,float Height,FLinearColor Color,
@@ -94,12 +113,12 @@ void ASurvivalHUD::DrawHUD()
         Box(0,0,W,H,{.048f,.001f,.004f,.73f});
         for (int32 I=0; I<30; ++I)
         {
-            const float Edge = I*4.f;
+            const float At = I*4.f;
             const FLinearColor Red(.19f,.004f,.004f,.48f*(1-I/30.f));
-            Box(Edge,Edge,W-2*Edge,4,Red);
-            Box(Edge,H-Edge-4,W-2*Edge,4,Red);
-            Box(Edge,Edge,4,H-2*Edge,Red);
-            Box(W-Edge-4,Edge,4,H-2*Edge,Red);
+            Box(At,At,W-2*At,4,Red);
+            Box(At,H-At-4,W-2*At,4,Red);
+            Box(At,At,4,H-2*At,Red);
+            Box(W-At-4,At,4,H-2*At,Red);
         }
         Text(TEXT("YOU DIED"),CX,CY-72,70,Ink,.5f);
         Box(CX-34,CY+15,68,3,Danger);
@@ -108,53 +127,85 @@ void ASurvivalHUD::DrawHUD()
         return;
     }
 
+    const double Hp = SurvivalPilot::Health(Session);
+    const float Step = GetWorld()->GetDeltaSeconds();
+    // Only the player's own sudden loss. Slow bleeding stays on the health bar.
+    if (LastHealth >= 0 && LastHealth-Hp > 2) Pain = 1;
+    LastHealth = Hp;
+    Pain = FMath::Max(0.f,Pain-Step*1.9f);
+    if (Pain > 0)
+        for (int32 I=0; I<18; ++I)
+        {
+            const float At = I*7.f;
+            const FLinearColor Red(.24f,.008f,.006f,.42f*Pain*FMath::Square(1-I/18.f));
+            Box(At,At,W-2*At,7,Red);
+            Box(At,H-At-7,W-2*At,7,Red);
+            Box(At,At+7,7,H-2*At-14,Red);
+            Box(W-At-7,At+7,7,H-2*At-14,Red);
+        }
+
     // Pilot coordinates are +X east and -Y north.
     const float Yaw = static_cast<float>(FRotator::ClampAxis(PlayerOwner->GetControlRotation().Yaw + 90.));
     const auto& Sim = Session.simulation;
     const int32 Minutes = static_cast<int32>(Sim.clock().hour()*60.);
-    Box(CX-232,20,464,71,SlatePanel);
+    Panel(CX-250,18,500,36);
     constexpr const TCHAR* Points[] = {TEXT("N"),TEXT("NE"),TEXT("E"),TEXT("SE"),TEXT("S"),TEXT("SW"),TEXT("W"),TEXT("NW")};
     const int32 Bearing = FMath::RoundToInt(Yaw/5.f);
-    for (int32 I=Bearing-16; I<=Bearing+16; ++I)
+    for (int32 I=Bearing-17; I<=Bearing+17; ++I)
     {
-        const float X = CX+(I*5-Yaw)*2.65f;
+        const float X = CX+(I*5-Yaw)*2.75f;
         const int32 Tick = (I+72)%72;
-        if (Tick%9 == 0) Text(Points[Tick/9],X,28,17,Tick ? Ink : Accent,.5f);
-        else Box(X,35,1,Tick%3 ? 5 : 10,Soft);
+        const float Fade = FMath::Clamp((250.f-FMath::Abs(X-CX))/70.f,0.f,1.f); // Dissolve toward both ends.
+        if (Fade <= 0) continue;
+        if (Tick%9 == 0)
+        {
+            const bool bCardinal = Tick%18 == 0;
+            const FLinearColor Shade = Tick == 0 ? Accent : bCardinal ? Ink : Soft;
+            Text(Points[Tick/9],X,bCardinal ? 25.f : 27.f,bCardinal ? 17.f : 13.f,Shade.CopyWithNewOpacity(Fade),.5f);
+        }
+        else
+        {
+            const float Long = Tick%3 ? 5.f : 10.f;
+            Box(X,47-Long,1,Long,Soft.CopyWithNewOpacity(.75f*Fade));
+        }
     }
-    Box(CX-1,46,2,8,Accent);
-    Text(FString::Printf(TEXT("Gémenos — Provence     /     %02d:%02d     /     %s"),Minutes/60,Minutes%60,
-                         WeatherName(Sim.weather())),CX,62,17,Ink,.5f,432);
+    Box(CX-1,18,2,6,Accent);
+    Box(CX-1,48,2,6,Accent);
+    Text(FString::Printf(TEXT("Gémenos  ·  Provence  ·  %02d:%02d  ·  %s"),Minutes/60,Minutes%60,
+                         WeatherName(Sim.weather())),CX,61,14,Ink.CopyWithNewOpacity(.8f),.5f,500);
 
-    const float Base = H-203;
-    Box(28,Base,317,127,SlatePanel);
-    auto Bar = [&](int32 Index,const TCHAR* Name,double Amount,FLinearColor Color)
+    const float Base = H-146;
+    Panel(28,Base,232,104);
+    const auto Bar = [&](int32 Index,const TCHAR* Name,double Amount,FLinearColor Color)
     {
-        const float Y = Base+12+Index*28;
-        Text(Name,44,Y,16,Ink);
-        Box(134,Y+5,150,7,Track);
-        Box(134,Y+5,150*static_cast<float>(FMath::Clamp(Amount/100.,0.,1.)),7,Color);
-        Text(FString::FromInt(static_cast<int32>(FMath::CeilToInt(Amount))),328,Y,16,Ink,1);
+        const float Y = Base+11+Index*22;
+        const float Part = static_cast<float>(FMath::Clamp(Amount/100.,0.,1.));
+        const FLinearColor Shade = Part < .2f ? Danger : Part < .45f ? Accent : Color;
+        Box(40,Y+2,3,11,Shade);
+        Text(Name,50,Y+1,13,Part < .45f ? Shade : Soft);
+        Box(100,Y+5,114,5,Track);
+        Box(100,Y+5,114*Part,5,Shade);
+        Box(100,Y+4,114,1,Edge);
+        Box(100,Y+10,114,1,Edge);
+        Text(FString::FromInt(FMath::CeilToInt(static_cast<float>(Amount))),250,Y+1,13,Ink,1);
     };
-    const double Hp = SurvivalPilot::Health(Session);
-    Bar(0,TEXT("HEALTH"),Hp,Hp < 45 ? Danger : FLinearColor(.24f,.84f,.47f));
-    Bar(1,TEXT("STAMINA"),Host->Stamina(),Accent);
-    Bar(2,TEXT("HUNGER"),100*(1-Session.physiology.inspect().hunger),{.97f,.37f,.10f});
-    Bar(3,TEXT("THIRST"),100*(1-Session.physiology.inspect().thirst),Aqua);
+    Bar(0,TEXT("HP"),Hp,{.66f,.70f,.66f});
+    Bar(1,TEXT("STAM"),Host->Stamina(),{.62f,.66f,.52f});
+    Bar(2,TEXT("FOOD"),100*(1-Session.physiology.inspect().hunger),{.58f,.50f,.36f});
+    Bar(3,TEXT("WATER"),100*(1-Session.physiology.inspect().thirst),Aqua);
     if (Hud.health.bleeding)
     {
-        Box(28,Base-39,215,32,{.45f,.012f,.008f,.91f});
-        Text(Pad ? TEXT("BLEEDING   Hold [Y]") : TEXT("BLEEDING   [H] Heal"),43,Base-32,17,Ink);
+        Panel(28,Base-32,232,26);
+        Box(28,Base-32,3,26,Danger);
+        Text(Pad ? TEXT("BLEEDING   Hold [Y]") : TEXT("BLEEDING   [H] Bandage"),41,Base-26,14,Ink);
     }
-    Box(28,H-68,748,38,SlatePanel);
-    Text(Pad ? TEXT("[A] Jump    Hold [A] View    [X] Search    [Y] Reload    Hold [Y] Heal    [Menu] Pack") :
-         TEXT("[P] View    [Tab] Pack    [F] Search    [L] Light    [R] Reload    [H] Heal    [X] Weapon    [F5] Save    [F9] Load"),
-         43,H-57,16,Ink,0,718);
+    Text(Pad ? TEXT("[A] Jump   Hold [A] View   [X] Search   [Y] Reload   Hold [Y] Heal   [Menu] Pack") :
+         TEXT("[P] View   [Tab] Pack   [F] Search   [L] Light   [R] Reload   [H] Heal   [X] Weapon   [F5] Save   [F9] Load"),
+         29,H-29,12,Soft.CopyWithNewOpacity(.62f),0,760);
 
     const auto Gun = Live->weapon();
     const auto& Gear = Session.inventory.physical();
     const bool Rifle = Gun.definition == "carbine";
-    const TCHAR* Model = Rifle ? TEXT("CARBINE   /   5.56") : TEXT("SIDEARM   /   9 mm");
     int32 Reserve = 0;
     for (const auto& [Id,Item] : Gear.items)
     {
@@ -163,48 +214,71 @@ void ASurvivalHUD::DrawHUD()
             Gear.containers.at(Item.location).kind != sc::ContainerKind::Pouch)
             Reserve += static_cast<int32>(Item.count);
     }
-    const float X0 = W-314;
-    Box(X0,H-181,286,151,SlatePanel);
-    Text(Model,X0+17,H-166,19,Ink);
+    const float X0 = W-260, Y0 = H-146;
+    Panel(X0,Y0,232,104);
+    Text(Rifle ? TEXT("CARBINE") : TEXT("SIDEARM"),X0+13,Y0+11,15,Ink);
+    Text(Rifle ? TEXT("5.56x45") : TEXT("9x19"),X0+92,Y0+12,13,Soft);
     const bool First = Live->perspective() == sc::CameraMode::FirstPersonBodycam;
-    Text(First ? TEXT("1P") : TEXT("3P"),W-46,H-166,18,Aqua,1);
-    Text(FString::Printf(TEXT("%02u"),Gun.rounds),X0+16,H-139,51,Gun.rounds ? Ink : Danger);
-    Text(FString::Printf(TEXT("/   %d"),Reserve),X0+105,H-119,24,Soft,0,95);
-    Box(X0+17,H-82,251,4,Track);
+    Box(X0+191,Y0+9,29,18,Track);
+    Text(First ? TEXT("1P") : TEXT("3P"),X0+205.5f,Y0+12,13,Ink,.5f);
+    Text(FString::FromInt(static_cast<int32>(Gun.rounds)),X0+12,Y0+31,42,Gun.rounds ? Ink : Danger);
+    Text(FString::Printf(TEXT("/ %d"),Reserve),X0+72,Y0+48,20,Soft,0,90);
+    const bool Lit = Sim.actor()->flashlight;
+    Box(X0+177,Y0+56,6,6,Lit ? Accent : Track);
+    Text(TEXT("LIGHT"),X0+219,Y0+53,12,Lit ? Ink : Soft,1);
     const bool Busy = Gun.step != sc::HandlingStep::None;
-    if (Busy) Box(X0+17,H-82,251*ReloadFraction(Session,Gun),4,Accent);
-    FString Status = FString::Printf(TEXT("COND   %d%%"),FMath::RoundToInt(static_cast<float>(Gun.condition*100)));
+    const float Wear = static_cast<float>(FMath::Clamp(Gun.condition,0.,1.));
+    Box(X0+13,Y0+80,206,2,Track);
+    Box(X0+13,Y0+80,206*(Busy ? ReloadFraction(Session,Gun) : Wear),2,Busy ? Accent : Wear < .35f ? Danger : Soft);
+    FString Status = FString::Printf(TEXT("COND %d%%"),FMath::RoundToInt(Wear*100));
     if (Busy) Status = Gun.state.jam == sc::Jam::None ? TEXT("RELOADING") : TEXT("CLEARING");
     else if (Gun.state.jam != sc::Jam::None) Status = Pad ? TEXT("[Y] CLEAR JAM") : TEXT("[R] CLEAR JAM");
     else if (!Gun.rounds) Status = Pad ? TEXT("[Y] RELOAD") : TEXT("[R] RELOAD");
-    Text(Status,X0+17,H-64,17,Busy || !Gun.rounds ? Accent : Soft,0,135);
-    const bool Lit = Sim.actor()->flashlight;
-    Text(Lit ? TEXT("LIGHT ON") : TEXT("LIGHT OFF"),W-46,H-64,17,Lit ? Aqua : Soft,1);
+    Text(Status,X0+13,Y0+86,11,Busy || !Gun.rounds || Gun.state.jam != sc::Jam::None ? Accent : Soft,0,160);
 
     if (Live->focus() == sc::UiFocus::Gameplay)
     {
-        DrawRect(Ink,Canvas->SizeX*.5f-1,Canvas->SizeY*.5f-1,2,2);
+        // Shows where the weapon points and how steady it is. Never what a shot did (D-008).
+        const auto* Survivor = Cast<ASurvivalCharacter>(PlayerOwner->GetPawn());
+        const float Alpha = Survivor ? .8f*FMath::Square(1.f-Survivor->AimAlpha()) : .8f;
+        Gap = FMath::FInterpTo(Gap,5.f + 15.f*(Survivor ? Survivor->Unsteadiness() : 0.f),Step,14.f);
+        if (Alpha > .02f)
+        {
+            const FLinearColor Mark = Ink.CopyWithNewOpacity(Alpha), Rim(0,0,0,.35f*Alpha);
+            const auto Dash = [&](float X,float Y,float Width,float Height)
+            {
+                Box(X-1,Y-1,Width+2,Height+2,Rim);
+                Box(X,Y,Width,Height,Mark);
+            };
+            Dash(CX-Gap-6,CY-.75f,6,1.5f);
+            Dash(CX+Gap,CY-.75f,6,1.5f);
+            Dash(CX-.75f,CY+Gap,1.5f,6);
+            Dash(CX-.75f,CY-.75f,1.5f,1.5f);
+        }
         const FString Hint = Host->Prompt();
         if (!Hint.IsEmpty())
         {
-            Box(CX-194,CY+68,388,42,SlatePanel);
+            Panel(CX-150,CY+72,300,32);
             const FString Key = Hint == TEXT("Empty") ? TEXT("") : Pad ? TEXT("[X]   ") : TEXT("[F]   ");
-            Text(Key+Hint,CX,CY+79,19,Ink,.5f,362);
+            Text(Key+Hint,CX,CY+80,16,Ink,.5f,280);
         }
     }
     else
     {
-        Box(0,0,W,H,{.004f,.009f,.015f,.58f});
-        const float Left = CX-339, Top = CY-303;
-        Box(Left,Top,678,606,{.009f,.019f,.028f,.97f});
-        Box(Left,Top,678,3,Accent);
-        Text(TEXT("FIELD PACK"),Left+32,Top+28,31,Ink);
+        Box(0,0,W,H,{.003f,.004f,.005f,.5f});
+        const float Left = CX-320, Top = CY-268;
+        Box(Left,Top,640,536,{.006f,.008f,.009f,.66f});
+        Panel(Left,Top,640,536);
+        Box(Left,Top,640,2,Accent);
+        Text(TEXT("FIELD PACK"),Left+28,Top+22,24,Ink);
         const auto Load = Session.inventory.load(sc::slice_rig);
-        Text(FString::Printf(TEXT("%.1f / 45 kg"),Load ? static_cast<double>(Load->weight_grams)/1000. : 0.),
-             Left+646,Top+37,19,Aqua,1);
-        Text(TEXT("CARRIED"),Left+33,Top+88,15,Soft);
-        Text(TEXT("QTY"),Left+485,Top+88,15,Soft,1);
-        Text(TEXT("WEIGHT"),Left+645,Top+88,15,Soft,1);
+        const float Kilos = Load ? static_cast<float>(Load->weight_grams)/1000.f : 0.f;
+        Text(FString::Printf(TEXT("%.1f / 45 kg"),Kilos),Left+612,Top+25,16,Ink,1);
+        Box(Left+452,Top+46,160,3,Track);
+        Box(Left+452,Top+46,160*FMath::Clamp(Kilos/45.f,0.f,1.f),3,Kilos > 36 ? Accent : Soft);
+        Text(TEXT("CARRIED"),Left+28,Top+74,12,Soft);
+        Text(TEXT("QTY"),Left+470,Top+74,12,Soft,1);
+        Text(TEXT("WEIGHT"),Left+612,Top+74,12,Soft,1);
         constexpr const char* Keys[] = {"cooked_food","water","bandage","medkit","cloth","ammo","ammo_556x45","sidearm","carbine"};
         constexpr const TCHAR* Labels[] = {TEXT("Rations"),TEXT("Water"),TEXT("Bandages"),TEXT("Medkits"),TEXT("Cloth"),
             TEXT("9 mm rounds"),TEXT("5.56 mm rounds"),TEXT("Sidearm"),TEXT("Carbine")};
@@ -212,7 +286,7 @@ void ASurvivalHUD::DrawHUD()
         {
             int32 Quantity = 0;
             int32 Grams = 0;
-            const float Y = Top+116+I*38;
+            const float Y = Top+94+I*34;
             for (const auto& [Id,Item] : Gear.items)
                 if (Item.definition == Keys[I] && sc::contains(Gear,sc::slice_rig,Item.location))
                 {
@@ -220,19 +294,22 @@ void ASurvivalHUD::DrawHUD()
                     Grams += static_cast<int32>(Item.count*Gear.definitions.at(Item.definition).weight_grams);
                 }
             const bool Equipped = Gun.definition == Keys[I];
-            const auto Shade = Equipped ? Accent : Quantity ? Ink : Soft;
-            Box(Left+32,Y,614,1,Track);
-            Text(Labels[I],Left+34,Y+9,18,Shade);
-            if (Equipped) Text(TEXT("IN HAND"),Left+248,Y+10,15,Accent);
-            Text(FString::FromInt(Quantity),Left+485,Y+9,18,Shade,1);
-            Text(FString::Printf(TEXT("%.2f kg"),Grams*.001),Left+646,Y+9,18,Shade,1);
+            const auto Shade = Quantity ? Ink : Soft.CopyWithNewOpacity(.55f);
+            if (I%2 == 0) Box(Left+20,Y,600,34,{.5f,.55f,.53f,.045f});
+            if (Equipped) Box(Left+20,Y,2,34,Accent);
+            Text(Labels[I],Left+32,Y+9,16,Shade);
+            if (Equipped) Text(TEXT("IN HAND"),Left+230,Y+11,12,Accent);
+            Text(FString::FromInt(Quantity),Left+470,Y+9,16,Shade,1);
+            Text(FString::Printf(TEXT("%.2f kg"),Grams*.001),Left+612,Y+9,16,Shade,1);
         }
-        Box(Left+32,Top+469,614,1,Track);
+        Box(Left+28,Top+416,584,1,Edge);
+        Text(TEXT("FIELD ACTIONS"),Left+28,Top+428,12,Soft);
         Text(Pad ? TEXT("[Up] Eat    [Right] Drink    [Down] Treat    [Left] Craft bandage") :
              TEXT("[1] Eat food      [2] Drink water      [3] Treat wounds      [4] Craft bandage"),
-             CX,Top+492,18,Accent,.5f,614);
-        Text(TEXT("Bandage requires 2 cloth     /     Ammo totals include loaded rounds"),CX,Top+529,16,Soft,.5f,614);
-        Text(Pad ? TEXT("Hold [Left] Cycle weapon     /     [Menu] Close") : TEXT("[X] Cycle weapon     /     [Tab] Close"),CX,Top+565,16,Ink,.5f);
+             Left+28,Top+448,15,Accent,0,584);
+        Text(TEXT("A bandage needs 2 cloth. Ammo totals include loaded rounds."),Left+28,Top+474,13,Soft,0,584);
+        Text(Pad ? TEXT("Hold [Left] Cycle weapon   [Menu] Close") : TEXT("[X] Cycle weapon   [Tab] Close"),
+             Left+612,Top+505,13,Ink,1);
     }
 
     const double Now = GetWorld()->GetTimeSeconds();
@@ -240,9 +317,9 @@ void ASurvivalHUD::DrawHUD()
     for (int32 I=0; I<Notices.Num(); ++I)
     {
         const float Alpha = FMath::Clamp(static_cast<float>((3.5+Notices[I].Value-Now)*2),0.f,1.f);
-        const float Y = 40+I*46;
-        Box(W-440,Y,412,39,SlatePanel.CopyWithNewOpacity(.87f*Alpha));
-        Box(W-440,Y,3,39,Accent.CopyWithNewOpacity(Alpha));
-        Text(Notices[I].Key,W-423,Y+10,18,Ink.CopyWithNewOpacity(Alpha),0,380);
+        const float Y = 22+I*36;
+        Box(W-348,Y,320,30,SlatePanel.CopyWithNewOpacity(.6f*Alpha));
+        Box(W-348,Y,2,30,Accent.CopyWithNewOpacity(Alpha));
+        Text(Notices[I].Key,W-336,Y+8,14,Ink.CopyWithNewOpacity(Alpha),0,300);
     }
 }

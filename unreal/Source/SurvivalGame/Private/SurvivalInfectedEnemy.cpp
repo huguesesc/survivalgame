@@ -8,9 +8,11 @@
 #include "Kismet/GameplayStatics.h"
 #include "SurvivalCharacter.h"
 #include "SurvivalFigure.h"
+#include "SurvivalMannequin.h"
 #include "SurvivalSimulationSubsystem.h"
 
-ASurvivalInfectedEnemy::ASurvivalInfectedEnemy()
+ASurvivalInfectedEnemy::ASurvivalInfectedEnemy(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<USurvivalMannequin>(ACharacter::MeshComponentName))
 {
     PrimaryActorTick.bCanEverTick = true;
     AutoPossessAI = EAutoPossessAI::Disabled;
@@ -30,8 +32,10 @@ void ASurvivalInfectedEnemy::BeginPlay()
 {
     Super::BeginPlay();
     Host = GetWorld()->GetSubsystem<USurvivalSimulationSubsystem>();
-    GetMesh()->AttachToComponent(Figure, FAttachmentTransformRules::SnapToTargetNotIncludingScale);
     Figure->Build(this,true);
+    GetMesh()->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+    GetMesh()->AddTickPrerequisiteActor(this);
+    StandUp();
     Home = GetActorLocation();
     if (Host)
     {
@@ -49,6 +53,45 @@ bool ASurvivalInfectedEnemy::IsDead() const
     return Mode == EMode::Dead;
 }
 
+void ASurvivalInfectedEnemy::StandUp()
+{
+    auto* Person = Figure->Mannequin();
+    GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+    if (!Person) return;
+    if (Person->bLimp)
+    {
+        Person->SetSimulatePhysics(false);
+        Person->SetAllBodiesSimulatePhysics(false);
+        Person->bBlendPhysics = false;
+        Person->bPauseAnims = false;
+        Person->bLimp = false;
+        Person->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
+        // Simulation detached the mesh from the capsule.
+        Person->AttachToComponent(GetCapsuleComponent(),FAttachmentTransformRules::SnapToTargetNotIncludingScale);
+    }
+    Person->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Person->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
+}
+
+void ASurvivalInfectedEnemy::GoLimp()
+{
+    GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    auto* Person = Figure->Mannequin();
+    if (!Person || !Person->GetPhysicsAsset()) return;
+    const FVector Carried = GetVelocity();
+    Person->bLimp = true;
+    Person->VisibilityBasedAnimTickOption = EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+    Person->SetCollisionProfileName(TEXT("Ragdoll"));
+    Person->SetAllBodiesSimulatePhysics(true);
+    Person->SetSimulatePhysics(true);
+    Person->bBlendPhysics = true;
+    Person->bPauseAnims = true;
+    Person->WakeAllRigidBodies();
+    Person->SetAllPhysicsLinearVelocity(Carried);
+    if (!LastPush.IsNearlyZero())
+        Person->AddImpulseAtLocation(LastPush,LastPoint,Person->FindClosestBone(LastPoint,nullptr,0.f,true));
+}
+
 void ASurvivalInfectedEnemy::Restore()
 {
     Mode = EMode::Roam;
@@ -57,7 +100,8 @@ void ASurvivalInfectedEnemy::Restore()
     Cooldown = 1.3f;
     bVisiblePlayer = false;
     SetActorTickEnabled(true);
-    SetActorEnableCollision(true);
+    LastPush = FVector::ZeroVector;
+    StandUp();
     GetCharacterMovement()->SetMovementMode(MOVE_Walking);
     GetCharacterMovement()->StopMovementImmediately();
     TeleportTo(Home,GetActorRotation());
@@ -74,9 +118,11 @@ void ASurvivalInfectedEnemy::Hear(const FVector& Origin, double RadiusCm)
     Memory = 24;
 }
 
-void ASurvivalInfectedEnemy::React()
+void ASurvivalInfectedEnemy::React(const FVector& Push, const FVector& Point)
 {
     Flinch = .26f;
+    LastPush = Push;
+    LastPoint = Point;
     GetCharacterMovement()->StopMovementImmediately();
     SurvivalVisual::Sound(this,.18f,96.f,.24f,.45f);
 }
@@ -90,15 +136,21 @@ void ASurvivalInfectedEnemy::Tick(float DeltaSeconds)
     if (!IsDead() && Host->IsCleared(PatientId))
     {
         Mode = EMode::Dead;
+        GoLimp(); // Reads the velocity, so it runs before movement stops.
         Move->StopMovementImmediately();
         Move->DisableMovement();
-        SetActorEnableCollision(false);
     }
     if (IsDead())
     {
+        if (const auto* Person = Figure->Mannequin(); Person && Person->bLimp)
+        {
+            SetActorTickEnabled(false); // Physics finishes the fall.
+            return;
+        }
         Collapse = FMath::Min(1.f,Collapse + DeltaSeconds * 2.4f);
         const double Fall = Collapse * Collapse;
         Figure->Pose(DeltaSeconds,0);
+        if (Figure->Mannequin()) GetMesh()->SetRelativeRotation(FRotator(0,-90,-88 * Fall)); // No physics asset.
         Figure->SetRelativeLocationAndRotation({0,0,-92 + 16 * Fall},FRotator(-88 * Fall,0,9 * Fall));
         if (Collapse >= 1) SetActorTickEnabled(false);
         return;
@@ -149,8 +201,23 @@ void ASurvivalInfectedEnemy::Tick(float DeltaSeconds)
     }
     const bool Attack = Mode == EMode::Attack;
     const float Lunge = Attack ? FMath::Clamp((Cooldown - .92f) / .38f,0.f,1.f) : 0.f;
-    Figure->Pose(DeltaSeconds,GetVelocity().Size2D(),Flinch/.26,Lunge);
-    Figure->SetRelativeRotation(FRotator(-4 - Lunge*14 + Flinch*60,0,0));
+    const double Speed = GetVelocity().Size2D();
+    Gait += DeltaSeconds * static_cast<float>(2.1 + Speed*.011);
+    if (auto* Person = Figure->Mannequin())
+    {
+        // Uneven lurch on top of the walk and run clips, thrown back by a shot.
+        const bool bHunting = Mode == EMode::Chase || Attack;
+        Arms = FMath::FInterpTo(Arms,Attack ? .7f + .3f*Lunge : Mode == EMode::Chase ? .5f : 0.f,DeltaSeconds,6.f);
+        Person->Pose.Reach = Arms;
+        Person->Pose.StoopDegrees = (bHunting ? 20.f : 13.f) + 5.f*FMath::Sin(Gait) + 20.f*Lunge - 130.f*Flinch;
+        Person->SetRelativeRotation(FRotator(0,-90 + 5*FMath::Sin(Gait*.5f),0));
+        Person->Locomote(Speed,Move->IsFalling());
+    }
+    else
+    {
+        Figure->Pose(DeltaSeconds,Speed,Lunge);
+        Figure->SetRelativeRotation(FRotator(-4 - Lunge*14 + Flinch*60,0,0));
+    }
     if (Flinch > 0) return;
     if (Attack)
     {
@@ -158,6 +225,7 @@ void ASurvivalInfectedEnemy::Tick(float DeltaSeconds)
         if (Cooldown <= 0)
         {
             Cooldown = 1.3f;
+            if (Range > 125) Move->AddImpulse(ToPlayer.GetSafeNormal2D()*260,true); // Lunge into the swing.
             Host->Melee();
             SurvivalVisual::Sound(this,.29f,79.f,.55f,.52f);
         }

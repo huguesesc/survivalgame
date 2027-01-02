@@ -301,9 +301,9 @@ def test_lighting_adapter_keeps_runtime_tags_and_rotation(editor):
     actors.spawn_actor_from_class.side_effect = spawn
     builder._lighting(actors, 14000)
     sun = spawned[ue.DirectionalLight]
-    assert sun.rotation == {"roll":0, "pitch":-38, "yaw":-42}
+    assert sun.rotation == {"roll":0, "pitch":-18, "yaw":-42}
     sun.light_component.set_intensity.assert_called_once_with(5.2)
-    ue.LinearColor.assert_any_call(1., .95, .86, 1.)
+    ue.LinearColor.assert_any_call(1., .74, .48, 1.)
     sun.light_component.set_light_color.assert_called_once_with(ue.LinearColor.return_value)
     sun.light_component.set_editor_property.assert_any_call("atmosphere_sun_light", True)
     spawned[ue.SkyLight].light_component.set_editor_property.assert_any_call("real_time_capture", True)
@@ -335,3 +335,68 @@ def test_mesh_adapter_passes_uv_normals_collision_and_tag(world, editor):
     comp.configure_material_set.assert_called_once_with(["albedo"])
     comp.enable_complex_as_simple_collision.assert_called_once_with()
     assert "surface="+tile["surface"] in actor.set_editor_property.call_args.args[1]
+
+
+def test_native_template_mounts_and_no_overwrite(tmp_path):
+    project, engine = tmp_path / "unreal", tmp_path / "UE_5.5"
+    project.mkdir()
+    sources = {
+        "TemplateResources/High/Characters/Content/Mannequins/Rigs/Manny.uasset": "Characters/Mannequins/Rigs/Manny.uasset",
+        "TemplateResources/High/Characters/Content/Mannequin_UE4/Walk.uexp": "Characters/Mannequin_UE4/Walk.uexp",
+        "TemplateResources/High/StarterContent/Content/StarterContent/Chair.uasset": "StarterContent/Chair.uasset",
+        "TemplateResources/Standard/StarterContent/Content/StarterContent/Table.ubulk": "StarterContent/Table.ubulk",
+        "TP_FirstPerson/Content/FirstPerson/Hands.uasset": "FirstPerson/Hands.uasset",
+    }
+    for source in sources:
+        path = engine / "Templates" / source
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source)
+    (path.parent / "bad.py").write_text("never")
+    result = sync_engine_assets.sync_assets(engine, project)["native"]
+    assert sorted(result["copied"]) == sorted(sources.values())
+    for source, target in sources.items():
+        assert (project / "Content" / target).read_text() == source
+    hands = project / "Content/FirstPerson/Hands.uasset"
+    hands.write_text("custom")
+    assert sync_engine_assets.sync_assets(engine, project)["native"]["skipped_count"] == len(sources)
+    assert hands.read_text() == "custom"
+
+
+def test_real_asset_placement_coverage_and_bounds(world, editor, monkeypatch):
+    from assets import fetch_free_assets as ph
+    builder, ue = editor
+    ue.Vector = lambda *values: values
+    ue.Transform = lambda **values: values
+    bounds = SimpleNamespace(min=SimpleNamespace(x=-40, y=-50, z=-10), max=SimpleNamespace(x=40, y=50, z=90))
+    monkeypatch.setattr(builder, "_free", lambda path: SimpleNamespace(get_bounding_box=lambda: bounds))
+    plants = gp.scatter_foliage(world.rows, world.roads, world.masks, world.grid, world.hf, world.start)
+    groups, models = builder._dressing(plants, world.gameplay, [], world.rows, world.roads,
+                                       world.grid, world.hf, world.start)
+    assert all(groups.get(key) for key in ph.MODELS)
+    assert not {"Pine", "Bark", "Scrub"}.intersection(groups)
+    assert sum(len(groups[k]) for k in ph.LOOT) == 45
+    for key in (*ph.TOWN, "Kerb"):
+        for t in groups[key]:
+            assert math.dist(t["location"][:2], world.start["location"][:2]) <= 18000
+    assert len(models) == 17
+
+
+def test_shell_trim_follows_edge_and_skips_distant_buildings(world, editor):
+    from collections import defaultdict
+    from ue_importer.tests.test_building_shells import row
+    builder, ue = editor
+    ue.Vector = lambda *values: values
+    ue.Transform = lambda **values: values
+    shell = bs.shell_mesh(row(), ue=True)
+    spec = dict(shell, vertices_cm=shell["vertices"])
+    groups = defaultdict(list)
+    hf = SimpleNamespace(sample=lambda x, y: 100)
+    builder._facades(groups, [spec], world.start, hf)
+    assert not groups
+    builder._facades(groups, [spec], {"location": (0, 0, 10000)}, hf)
+    assert all(groups[k] for k in ("Joinery", "Pane", "Frame", "Stone"))
+    assert groups["Shutter"] or groups["ShutterBlue"]
+    assert groups["Roof_Terracotta"] or groups["Roof_Weathered"]
+    for pane in groups["Pane"]:
+        x, y, _ = pane["location"]
+        assert x < 0 or x > 1200 or y < -600 or y > 0
