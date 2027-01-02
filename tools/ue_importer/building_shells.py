@@ -9,9 +9,11 @@ import math
 from collections import Counter
 from pathlib import Path
 
-import shapely
-from shapely.geometry import Polygon
-from shapely.geometry.polygon import orient
+def _shapely():
+    import shapely
+    from shapely.geometry import Polygon
+    from shapely.geometry.polygon import orient
+    return shapely, Polygon, orient
 
 FILE = "buildings_3d.json"
 
@@ -24,6 +26,7 @@ def load_buildings_3d(bundle):
 
 
 def _polygon(rings):
+    shapely, Polygon, orient = _shapely()
     poly = Polygon(rings[0], rings[1:])
     if not poly.is_valid:
         poly = shapely.make_valid(poly)
@@ -84,11 +87,13 @@ def roof_break_lines(row, poly, frame, half_length, half_width):
         for su in (-1, 1):
             for sv in (-1, 1):
                 segments.append(((su * end, 0), (su * (end + span), sv * span)))
+    shapely, _, _ = _shapely()
     return [shapely.LineString([pt(*a), pt(*b)]) for a, b in segments]
 
 
 def shell_mesh(row, ue=False):
     """Return dict(vertices, triangles, roof_triangles) for one buildings_3d row."""
+    shapely, _, orient = _shapely()
     poly = _polygon(row["footprint"])
     frame = _frame(poly, row["ridge_yaw_deg"])
     coords = list(poly.minimum_rotated_rectangle.exterior.coords)

@@ -10,6 +10,7 @@ Usage (headless):
     UnrealEditor-Cmd.exe unreal/SurvivalGame.uproject -run=pythonscript -script=unreal/Content/Python/build_gemenos_pilot_level.py -unattended -nop4 -nosplash
 """
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -219,8 +220,13 @@ def main():
     pilot_res = gp.import_gemenos_pilot(aoi=AOI, bundle=bundle, replace_existing=True, unreal_mod=unreal)
     unreal.log(f"GemenosPilot: pilot import result = {pilot_res}")
 
-    unreal.log(f"GemenosPilot: planning & applying building shells (aoi={AOI!r})")
-    shell_plan = bs.plan_shells(aoi=AOI, bundle=bundle)
+    plan_json = os.environ.get("GEMENOS_SHELLS_PLAN_JSON")
+    if plan_json and Path(plan_json).is_file():
+        unreal.log(f"GemenosPilot: loading precomputed building shells plan from {plan_json}")
+        shell_plan = json.loads(Path(plan_json).read_text(encoding="utf-8"))
+    else:
+        unreal.log(f"GemenosPilot: planning & applying building shells (aoi={AOI!r})")
+        shell_plan = bs.plan_shells(aoi=AOI, bundle=bundle)
     shell_res = bs.apply_shells(shell_plan, replace_existing=True, unreal_mod=unreal)
     unreal.log(f"GemenosPilot: shell import result = {shell_res}")
 
