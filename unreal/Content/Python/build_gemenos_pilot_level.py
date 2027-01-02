@@ -184,9 +184,9 @@ def _analyze_slope_roof_edges(bundle):
     max_slope_span = 0.0
     min_wall_h = 1e9
     for b in rows:
-        gmin = b.get("ground_min_m", 0.0)
-        gmax = b.get("ground_max_m", gmin)
-        span = gmax - gmin
+        gmin = b.get("ground_min_z_m", b.get("base_z_m", 0.0))
+        gmax = b.get("ground_max_z_m", gmin)
+        span = max(0.0, gmax - gmin)
         if span > 0.5:
             sloped += 1
         if span > max_slope_span:
@@ -195,7 +195,7 @@ def _analyze_slope_roof_edges(bundle):
         uphill_wall = eave - gmax
         if uphill_wall < min_wall_h:
             min_wall_h = uphill_wall
-        if b.get("eave_raised_for_slope") or abs(uphill_wall - 2.2) < 1e-3:
+        if gmax > gmin and abs(uphill_wall - 2.2) < 0.05:
             raised_eave += 1
     return {
         "total_buildings_3d": len(rows),
@@ -211,6 +211,9 @@ def main():
     level_subsys = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors_subsys = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)
 
+    if unreal.EditorAssetLibrary.does_asset_exist(MAP_PATH):
+        unreal.log(f"GemenosPilot: removing previous level {MAP_PATH} before rebuild")
+        unreal.EditorAssetLibrary.delete_asset(MAP_PATH)
     unreal.log(f"GemenosPilot: creating fresh level {MAP_PATH}")
     created = level_subsys.new_level(MAP_PATH)
     if not created:

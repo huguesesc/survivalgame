@@ -23,9 +23,20 @@ Proposed target conditions: packaged Windows build on RTX 5070 Laptop GPU 8GB + 
 | K17 | Network reliability | Test 50/100/150ms artificial latency and packet loss; no state corruption; establish tick/traffic budgets from benchmark | M8 | NOT RUN. In-process deltas survived 20% random frame loss. No latency test |
 | K18 | Map scalability | GB/km² by urban/rural cell, shared asset bytes, import time, streamed VRAM/RAM and FPS; expand only if core target sustained | M1/M7 | Offline size comparison below. UE benchmarks NOT RUN |
 | K19 | Asset provenance | 100% distributed third-party assets/data with source, license/attribution, retrieval date/revision | All | Two data sources and viewer CDN modules recorded. No distribution inventory |
-| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Package 20 Linux 24/24 CTest in Release and sanitizer builds, pytest 29 passed and 3 skipped. Windows Package 8 8/8 CTest, compiler 17 passed and 3 skipped. Engine suites NOT RUN |
+| K20 | Regression discipline | All core invariant suites pass, build evidence and test settings recorded before merge | All | Unified UE 5.5 (`integration/ue55-unified`): Linux 26/26 Release CTest, 272/272 pytest, 12/12 JS, context lint pass; Windows Lenovo (`LAPTOP-COVG0P3C`) 26/26 MSVC Release CTest, UE 5.5 `SurvivalGameEditor` compile, headless Gémenos import, and `-game -nullrhi` map load smoke pass. Rendered FPS / interactive PIE NOT RUN |
 
 Evidence format: date, commit, test ID, exact command/scenario, hardware/settings, observed values, pass/fail, artifact location and reviewer. Baselines can be revised with owner; retain historical measurements. Performance improvement is not demonstrated by spec alone.
+
+## 2027-01-02 · Unified UE 5.5 Lenovo Win64 build & smoke test · K20
+
+Tested `integration/ue55-unified` on target hardware `LAPTOP-COVG0P3C` (AMD Ryzen 9 8940HX, 31.3 GiB RAM, NVIDIA GeForce RTX 5070 Laptop GPU 8 GB, Windows, VS 2022 17.14 / MSVC 19.44.35230, Unreal Engine 5.5 at `C:\Users\Hugues Esclapez\Epic Games\UE_5.5`).
+
+**NOT RUN:** Rendered GPU FPS / frame-time measurement, interactive PIE playtest, native Landscape Mode GUI heightmap import, packaged shipping build.
+
+- **Win64 Core CMake + CTest (Release):** `cmake -S core\survival_core -B build\core-win64 -G "Visual Studio 17 2022" -A x64 -DBUILD_TESTING=ON && cmake --build build\core-win64 --config Release --parallel && ctest --test-dir build\core-win64 -C Release --output-on-failure` -> **26/26 passed** (57.60 s, 0 failures).
+- **UE 5.5 Editor Compile:** `Build.bat SurvivalGameEditor Win64 Development -Project="C:\src\survivalgame\unreal\SurvivalGame.uproject" -WaitMutex -FromMsBuild` -> **PASS** (exit code 0, `UnrealEditor-SurvivalGame.dll` linked cleanly, 16.46 s incremental after header fix).
+- **Headless Gémenos Import (`aoi="surround"`):** `UnrealEditor-Cmd.exe SurvivalGame.uproject -run=pythonscript -script=unreal/Content/Python/build_gemenos_pilot_level.py -unattended -nop4 -nosplash -NullRHI` -> **PASS** (0 errors, 3 warnings, 15.44 s): 2,878 pilot actors (2,148 buildings, 533 roads, 63 landmarks, 132 ecology markers), 4 DataTables under `/Game/GemenosPilot/DataTables/`, 2,148 roofed `DynamicMeshActor` building shells with complex-as-simple collision, 253×253 (127,008-tri) elevation-aligned terrain proxy with collision, lighting, and `PlayerStart` saved to `/Game/Maps/Gemenos_Pilot` (37.3 MB `.umap`, kept out of Git).
+- **Headless Map Load Smoke Test:** `UnrealEditor-Cmd.exe SurvivalGame.uproject /Game/Maps/Gemenos_Pilot -game -nullrhi -unattended -nop4 -nosplash -ExecCmds=Quit` -> **PASS** (0 errors; `Game class is 'SurvivalGameMode'`, `LoadMap(/Game/Maps/Gemenos_Pilot)` completed in 0.75 s, clean world teardown).
 
 ## 2026-12-26 · Package 20 · K08 / K09 / K12 / K13 / K20
 

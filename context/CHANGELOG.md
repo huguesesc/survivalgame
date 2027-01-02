@@ -1,5 +1,14 @@
 # Context change log
 
+## 2027-01-02 · Windows MSVC & UE 5.5 Lenovo build, Gémenos import, and headless smoke test
+
+- Built and verified `integration/ue55-unified` on the target Windows laptop (`LAPTOP-COVG0P3C`, Ryzen 9 8940HX, RTX 5070 Laptop GPU, VS 2022 17.14 / MSVC 19.44, UE 5.5 at `C:\Users\Hugues Esclapez\Epic Games\UE_5.5`). Kept `"EngineAssociation": "5.5"` untouched; UE 5.9 was not used.
+- Fixed one MSVC/UE 5.5 compile error (`USurvivalInventoryViewModel::Bind` moved out of header so `TWeakObjectPtr<USurvivalSimulationSubsystem>` does not assign an incomplete type), enabled `GeometryScripting` in `unreal/SurvivalGame.uproject`, lazy-imported `shapely` in `tools/ue_importer/building_shells.py` so UE 5.5's embedded Python 3.11 can apply precomputed shell plans, and added `unreal/Content/Python/build_gemenos_pilot_level.py`.
+- Windows MSVC Release CTest: **26/26 passed** (57.60 s). UE 5.5 `SurvivalGameEditor Win64 Development` build: **succeeded** (`UnrealEditor-SurvivalGame.dll`, exit code 0).
+- Headless UE 5.5 import (`aoi="surround"`, 0 errors in 15.44 s): spawned 2,878 pilot actors (2,148 buildings, 533 roads, 63 landmarks, 132 ecology markers), saved 4 DataTables under `/Game/GemenosPilot/DataTables/` (2,148 Buildings, 57 ShelterClusters, 20 WaterNodes, 55 Chokepoints), spawned all 2,148 roofed `DynamicMeshActor` building shells with complex-as-simple collision, added a walkable 253×253 (127,008-tri) elevation-aligned terrain proxy from `surround_height.png` with collision, daylight lighting, and `PlayerStart` in Gémenos, and saved `/Game/Maps/Gemenos_Pilot` (37.3 MB `.umap` kept out of Git; default Editor/Game map updated in `unreal/Config/DefaultEngine.ini`).
+- Headless UE 5.5 smoke test (`-game -nullrhi /Game/Maps/Gemenos_Pilot -ExecCmds=Quit`): loaded `/Game/Maps/Gemenos_Pilot` in 0.75 s with `SurvivalGameMode` active and tore down cleanly with 0 errors. Rendered FPS and interactive playtest remain **NOT RUN**.
+- No `R`/`P` decision statuses were changed.
+
 ## 2026-12-29 · Unified UE 5.5 integration branch (`integration/ue55-unified`)
 
 - Merged the two open PR stacks onto `integration/ue55-unified` without merging any open PRs into `main`:
