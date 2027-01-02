@@ -73,10 +73,13 @@ void test_chase() { // D-025
     solver.step(1. / 60, frame, {});
     CHECK(solver.collide(-1).arm_m == 0 && solver.pose().shoulder_m == 0);
 
-    // Toggling back ends exactly in first person.
+    // A single toggle frame clears the boom and shoulder even at high FPS.
     for (int i = 0; i < 120; ++i) solver.step(1. / 60, frame, {});
-    for (int i = 0; i < 180; ++i) solver.step(1. / 60, {}, {});
+    solver.step(1. / 144, {}, {});
     CHECK(solver.pose().arm_m == 0 && solver.pose().shoulder_m == 0 && solver.pose().fov_degrees == 90);
+    CHECK(solver.step(.1, frame, {}).arm_m > 2.0);
+    solver.collide(.2);
+    CHECK(solver.step(1. / 60, {}, {}).arm_m == 0 && solver.pose().shoulder_m == 0);
 }
 } // namespace
 

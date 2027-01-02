@@ -53,6 +53,9 @@ private:
     int32 VerifyStage = 0;
     bool bVerifyShots = false;
     bool bPendingShot = false;
+    bool bSkipCaptureFrame = false;
+    int32 RawFrameCount = 0;
+    double RawFrameSeconds = 0;
     TArray<double> FrameTimes;
     FVector Village = FVector::ZeroVector;
     FRotator Street = FRotator::ZeroRotator;

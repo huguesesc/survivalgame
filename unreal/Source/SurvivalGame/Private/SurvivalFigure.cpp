@@ -11,6 +11,7 @@
 #include "GameFramework/Character.h"
 #include "Kismet/GameplayStatics.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Materials/MaterialInterface.h"
 #include "Misc/PackageName.h"
 #include "Sound/SoundWaveProcedural.h"
 #include "Sound/SoundAttenuation.h"
@@ -19,19 +20,43 @@
 
 namespace SurvivalVisual
 {
-void Paint(UMeshComponent* Mesh, FLinearColor Color)
+static UMaterialInterface* TintMaster()
 {
+    // Live components retain their MID parents. Reload after world teardown/GC.
+    static const TCHAR* Path = TEXT("/Game/GemenosPilot/Materials/M_SurvivalTint.M_SurvivalTint");
+    static TWeakObjectPtr<UMaterialInterface> Cached = LoadObject<UMaterialInterface>(nullptr, Path);
+    if (Cached.IsStale()) Cached = LoadObject<UMaterialInterface>(nullptr, Path);
+    return Cached.Get();
+}
+
+static const FLinearColor InfectedCloth = FromHexSRGB(TEXT("6B1D1A"));
+
+void Paint(UMeshComponent* Mesh, FLinearColor Color, float Roughness, float Metallic)
+{
+    auto* Master = TintMaster();
     for (int32 Index = 0; Index < Mesh->GetNumMaterials(); ++Index)
-        if (auto* Material = Mesh->CreateDynamicMaterialInstance(Index))
+    {
+        // Reuse our instance on flinch, loot and restore updates.
+        auto* Material = Cast<UMaterialInstanceDynamic>(Mesh->GetMaterial(Index));
+        if (!Material || (Master && Material->Parent != Master))
         {
-            Material->SetVectorParameterValue(TEXT("Color"), Color);
+            if (Master) Mesh->SetMaterial(Index, Master);
+            Material = Mesh->CreateDynamicMaterialInstance(Index);
+        }
+        if (!Material) continue;
+        Material->SetVectorParameterValue(TEXT("Color"), Color);
+        Material->SetScalarParameterValue(TEXT("Roughness"), Roughness);
+        Material->SetScalarParameterValue(TEXT("Metallic"), Metallic);
+        if (!Master)
+        {
             Material->SetVectorParameterValue(TEXT("BaseColor"), Color);
             Material->SetVectorParameterValue(TEXT("Tint"), Color);
         }
+    }
 }
 
 UStaticMeshComponent* Part(USceneComponent* Parent, FVector Offset, FVector Size, FLinearColor Color,
-                            const TCHAR* Shape, FRotator Rotation)
+                            const TCHAR* Shape, FRotator Rotation, float Roughness, float Metallic)
 {
     auto* Piece = NewObject<UStaticMeshComponent>(Parent->GetOwner());
     Piece->SetupAttachment(Parent);
@@ -42,7 +67,7 @@ UStaticMeshComponent* Part(USceneComponent* Parent, FVector Offset, FVector Size
     Piece->SetCanEverAffectNavigation(false);
     Piece->SetRelativeLocationAndRotation(Offset, Rotation);
     Piece->SetRelativeScale3D(Size / 100.);
-    Paint(Piece, Color);
+    Paint(Piece, Color, Roughness, Metallic);
     Piece->RegisterComponent();
     return Piece;
 }
@@ -124,20 +149,15 @@ void USurvivalFigure::Build(ACharacter* Person, bool Infected)
 {
     using namespace SurvivalVisual;
     bInfected = Infected;
-    const FLinearColor Cloth = Infected ? FLinearColor(.29f,.024f,.018f) : FLinearColor(.112f,.145f,.074f);
-    const FLinearColor Dark(.028f,.037f,.046f);
+    const FLinearColor Cloth = Infected ? InfectedCloth : FromHexSRGB(TEXT("2F4028"));
+    const FLinearColor Dark = FromHexSRGB(TEXT("222830"));
     const FLinearColor Skin = Infected ? FLinearColor(.52f,.54f,.36f) : FLinearColor(.31f,.19f,.12f);
     auto* Mesh = Person->GetMesh();
     const bool Skeletal = Mannequin(Mesh);
     if (Skeletal)
     {
         Chest = Mesh;
-        if (Infected)
-        {
-            // Manny materials vary by pack. Use the engine tintable material on infected.
-            for (int32 I = 0; I < Mesh->GetNumMaterials(); ++I) Mesh->SetMaterial(I, Shapes[0]->GetMaterial(0));
-            Paint(Mesh, Cloth);
-        }
+        Paint(Mesh, Cloth);
     }
     else
     {
@@ -151,8 +171,9 @@ void USurvivalFigure::Build(ACharacter* Person, bool Infected)
             Part(this, {2,0,176}, {26,24,16}, Cloth, TEXT("Sphere"));
             Part(this, {12,0,169}, {5,20,6}, Dark);
             Part(this, {13,0,128}, {7,34,32}, Dark);
-            Part(this, {-19,0,126}, {17,37,47}, Dark);
-            Part(this, {-27,0,121}, {6,32,25}, Cloth);
+            const FLinearColor Pack = FromHexSRGB(TEXT("6E5A40"));
+            Part(this, {-19,0,126}, {17,37,47}, Pack);
+            Part(this, {-27,0,121}, {6,32,25}, Pack * .8f);
             for (int Y : {-10,0,10}) Part(this, {18.,double(Y),119.}, {6,8,14}, Cloth);
         }
         auto Pivot = [this](FVector Point)
@@ -167,7 +188,7 @@ void USurvivalFigure::Build(ACharacter* Person, bool Infected)
         {
             auto* Leg = Pivot({0,Side*10,94});
             Legs.Add(Leg);
-            Part(Leg, {0,0,-20}, {20,18,44}, Cloth, TEXT("Cylinder"));
+            Part(Leg, {0,0,-20}, {20,18,44}, Infected ? Cloth : Dark, TEXT("Cylinder"));
             Part(Leg, {2,0,-43}, {19,17,19}, Dark, TEXT("Sphere"));
             Part(Leg, {0,0,-64}, {15,15,38}, Dark, TEXT("Cylinder"));
             Part(Leg, {5,0,-87}, {28,16,14}, Dark);
@@ -217,7 +238,7 @@ void USurvivalFigure::Pose(float Seconds, double Speed, double Flinch, double Re
     if (bInfected && bRed != (Flinch > .55))
     {
         bRed = !bRed;
-        if (Chest) SurvivalVisual::Paint(Chest, bRed ? FLinearColor(.94f,.03f,.02f) : FLinearColor(.29f,.024f,.018f));
+        if (Chest) SurvivalVisual::Paint(Chest, bRed ? FLinearColor(.94f,.03f,.02f) : SurvivalVisual::InfectedCloth);
     }
 }
 

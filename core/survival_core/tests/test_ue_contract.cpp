@@ -204,6 +204,10 @@ void test_perspective_toggle() { // D-025
     // Reach and aim start at the eye in both views.
     CHECK(has(character, "Eye = Bodycam->GetEyeLocation()") && !has(character, "Bodycam->GetComponentLocation()"));
     CHECK(count(character, "SetOwnerNoSee\\(bHideBody\\)") == 2);
+    // A wall may hide the world body but must never promote chase to the viewmodel.
+    CHECK(has(character, "BodyVisibleCm = 85") && has(character, "FirstPerson || Bodycam->BoomLengthCm() < BodyVisibleCm"));
+    CHECK(has(character, "FirstPerson = Frame.mode == sc::CameraMode::FirstPersonBodycam"));
+    CHECK(has(character, "PresentWeapon(Slice,DeltaSeconds,FirstPerson)") && has(character, "Piece->SetVisibility(FirstPerson)"));
     // No combat outcome in the camera or its core interface, whichever mode is active (D-008).
     for (const auto& text : {header, camera, code(repo / "core/survival_core/include/survival_core/bodycam.hpp")})
         CHECK(!forbidden_marker(text) && !has(text, "Impact") && !has(text, "Projectile") && !has(text, "strike"));

@@ -19,6 +19,8 @@ public:
     virtual void Tick(float DeltaSeconds) override;
 private:
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> Sun;
+    float NoonIntensity = 0;
+    FLinearColor NoonColor = FLinearColor::White;
     UPROPERTY() TObjectPtr<UDirectionalLightComponent> Moon;
     UPROPERTY() TObjectPtr<USkyLightComponent> Sky;
     UPROPERTY() TObjectPtr<UExponentialHeightFogComponent> Fog;

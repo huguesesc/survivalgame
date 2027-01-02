@@ -124,7 +124,29 @@ return tint * (1. + (.12*roll+.24*(lip-1.))*saturate(1.-footprintCM/25.));
 """
 
 
-def _material(key, rgb, roughness, texture=None):
+# Smooth value noise in two rotated grids. Fade each octave to its mean
+# as the footprint of a screen pixel approaches the cell size.
+_TERRAIN_DETAIL = """
+float footprint = max(length(ddx(P.xy)), length(ddy(P.xy)));
+float2 uv = P.xy / 47.0;
+float detail = 0.5;
+[unroll] for (int octave = 0; octave < 2; ++octave)
+{
+    float2 cell = floor(uv);
+    float2 f = frac(uv);
+    f = f*f*(3.0-2.0*f);
+    float4 h = frac(dot(cell, float2(.1031,.11369)) + float4(0,.1031,.11369,.21679));
+    h = frac(h*(h+33.33)*(h+17.17));
+    float value = lerp(lerp(h.x,h.y,f.x), lerp(h.z,h.w,f.x), f.y);
+    float weight = octave == 0 ? 0.56 : 0.44;
+    detail += (value-0.5)*weight*saturate(1.0-footprint/(octave == 0 ? 47.0 : 4.7));
+    uv = float2(8*uv.x-6*uv.y, 6*uv.x+8*uv.y);
+}
+return saturate(detail);
+"""
+
+
+def _material(key, rgb=None, roughness=.68, texture=None):
     name, folder = "M_" + key, ASSETS + "/Materials"
     path = folder + "/" + name
     lib, edit = unreal.EditorAssetLibrary, unreal.MaterialEditingLibrary
@@ -152,10 +174,45 @@ def _material(key, rgb, roughness, texture=None):
         if not edit.connect_material_expressions(src, "", dest, pin):
             raise RuntimeError(f"{path}: cannot connect {pin}")
 
-    if texture:
-        color = node("TextureSample", -830, -360, texture=texture)
-    else:
-        color = node("Constant3Vector", -830, -360, constant=_linear(rgb))
+    prop = unreal.MaterialProperty
+
+    def save(color, rough, finish):
+        for expr, dest in ((color, prop.MP_BASE_COLOR), (rough, prop.MP_ROUGHNESS), finish):
+            if not edit.connect_material_property(expr, "", dest):
+                raise RuntimeError(f"{path}: failed to connect {dest}")
+        edit.recompile_material(mat)
+        lib.set_metadata_tag(mat, "PilotGenerator", name)
+        if not lib.save_loaded_asset(mat, False):
+            raise RuntimeError(f"Could not save {path}")
+        return mat
+
+    if key == "SurvivalTint":
+        edit.set_material_usage(mat, unreal.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+        color = node("VectorParameter", -400, -240, parameter_name=unreal.Name("Color"),
+                     default_value=unreal.LinearColor(.35, .35, .35, 1.))
+        rough = node("ScalarParameter", -400, 0, parameter_name=unreal.Name("Roughness"),
+                     default_value=roughness)
+        metal = node("ScalarParameter", -400, 200, parameter_name=unreal.Name("Metallic"),
+                     default_value=.08)
+        return save(color, rough, (metal, prop.MP_METALLIC))
+
+    specular = node("Constant", -300, 410, r=.25), prop.MP_SPECULAR
+    if key == "GemenosTerrain":
+        pin = unreal.CustomInput()
+        pin.set_editor_property("input_name", unreal.Name("P"))
+        detail = node("Custom", -830, 0, inputs=[pin], code=_TERRAIN_DETAIL,
+                      output_type=unreal.CustomMaterialOutputType.CMOT_FLOAT1)
+        wire(node("WorldPosition", -1250, 0), detail, "P")
+        variation = node("LinearInterpolate", -560, -150, const_a=.85, const_b=1.12)
+        rough = node("LinearInterpolate", -560, 150, const_a=.95, const_b=.78)
+        wire(detail, variation, "Alpha")
+        wire(detail, rough, "Alpha")
+        color = node("Multiply", -300, -330)
+        wire(node("TextureSample", -830, -360, texture=texture), color, "A")
+        wire(variation, color, "B")
+        return save(color, rough, specular)
+
+    color = node("Constant3Vector", -830, -360, constant=_linear(rgb))
     if key.startswith("Foliage"):
         # Keep crowns varied even with one draw batch per mesh/material.
         variation = node("Multiply", -440, -300, const_b=.32)
@@ -188,17 +245,7 @@ def _material(key, rgb, roughness, texture=None):
         for label, src in inputs.items():
             wire(src, color, label)
 
-    prop = unreal.MaterialProperty
-    for expr, dest in ((color, prop.MP_BASE_COLOR),
-                       (node("Constant", -300, 240, r=roughness), prop.MP_ROUGHNESS),
-                       (node("Constant", -300, 410, r=.25), prop.MP_SPECULAR)):
-        if not edit.connect_material_property(expr, "", dest):
-            raise RuntimeError(f"{path}: failed to connect {dest}")
-    edit.recompile_material(mat)
-    lib.set_metadata_tag(mat, "PilotGenerator", name)
-    if not lib.save_loaded_asset(mat, False):
-        raise RuntimeError(f"Could not save {path}")
-    return mat
+    return save(color, node("Constant", -300, 240, r=roughness), specular)
 
 
 def _spawn(actors, cls, label, folder, xyz=(0, 0, 0), yaw=0., pitch=0., tags=()):
@@ -339,8 +386,8 @@ def _lighting(actors, z):
 
     sun = light(unreal.DirectionalLight, "Sun", 50000, pitch=-38., yaw=-42.).light_component
     sun.set_mobility(unreal.ComponentMobility.MOVABLE)
-    sun.set_intensity(8.)
-    sun.set_light_color(_linear("FFE8CC"))
+    sun.set_intensity(5.2)
+    sun.set_light_color(unreal.LinearColor(1., .95, .86, 1.))
     sun.set_editor_property("atmosphere_sun_light", True)
     sun.set_editor_property("cast_shadows", True)
     light(unreal.SkyAtmosphere, "SkyAtmosphere")
@@ -362,12 +409,9 @@ def _lighting(actors, z):
     volume = light(unreal.PostProcessVolume, "PostProcess", z)
     volume.set_editor_property("unbound", True)
     settings = volume.get_editor_property("settings")
-    extended = unreal.SystemLibrary.get_console_variable_int_value(
-        "r.DefaultFeature.AutoExposure.ExtendDefaultLuminanceRange")
-    limits = (-2., 5.) if extended else (.03, 4.)
-    for field, value in zip(("auto_exposure_min_brightness", "auto_exposure_max_brightness"), limits):
-        if _optional(settings, field, value):
-            _optional(settings, "override_"+field, True)
+    for field, value in (("auto_exposure_min_brightness", .4), ("auto_exposure_max_brightness", 1.6)):
+        settings.set_editor_property(field, value)
+        settings.set_editor_property("override_"+field, True)
     volume.set_editor_property("settings", settings)
 
 
@@ -464,7 +508,8 @@ def main():
     ribbons = gp.road_ribbons(roads, hf)
     texture = _texture(gp.terrain_albedo(masks, grid))
     materials = {name: _material(name, *args) for name, args in PALETTE.items()}
-    terrain_material = _material("GemenosTerrain", None, .88, texture)
+    terrain_material = _material("GemenosTerrain", texture=texture)
+    _material("SurvivalTint")
 
     levels = unreal.get_editor_subsystem(unreal.LevelEditorSubsystem)
     actors = unreal.get_editor_subsystem(unreal.EditorActorSubsystem)

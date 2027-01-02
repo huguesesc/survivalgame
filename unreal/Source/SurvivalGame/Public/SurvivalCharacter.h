@@ -60,7 +60,7 @@ protected:
 private:
     UPROPERTY() TArray<TObjectPtr<UStaticMeshComponent>> FirstPersonParts;
     void AssembleWeapon();
-    void PresentWeapon(const survival_core::SliceCoordinator& Slice, float Seconds, bool Close);
+    void PresentWeapon(const survival_core::SliceCoordinator& Slice, float Seconds, bool FirstPerson);
     FVector InitialPosition = FVector::ZeroVector;
     float Kick = 0;
     float FlashTime = 0;

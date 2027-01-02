@@ -16,6 +16,10 @@
 
 R: allow interruptible backward movement for lightweight interactions, but lock in place only for actions that clearly need both hands. Never trap player in long interaction animation. Test camera stabilization, FOV, motion blur/off, head bob and controller responsiveness. Physical grounding beats extreme camera distortion.
 
+## D-025 camera revision · 2027-01-02
+
+Wave 1 caught the player’s head during the switch to first person. Wave 2 snaps to the eye, extends into chase at 18/s and retains 10/s recovery after obstruction. The owner sees the body only in chase with at least 85 cm of boom. A short boom never activates first-person hands. Check rapid toggles near walls on keyboard and gamepad in the rebuilt pilot. Q226 remains open.
+
 ## Package 9 contract · 2026-12-25
 
 Code: [solver](../../core/survival_core/src/bodycam.cpp) · [camera component](../../unreal/Source/SurvivalGame/Public/SurvivalBodycamComponent.h) · [character](../../unreal/Source/SurvivalGame/Public/SurvivalCharacter.h). Every number is an experimental default (R). Comfort and feel need Hugues in a running build.

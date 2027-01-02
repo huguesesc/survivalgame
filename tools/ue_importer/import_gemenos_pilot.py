@@ -369,15 +369,15 @@ def terrain_albedo(masks, grid, size=1024):
             i = row*res+col
             zone = zones[int((x+.5)*grid["width"]/size)]
             if land[i] and zone in "UAG":
-                base = (158, 150, 137)
+                base = (110, 101, 87)  # Village gravel
             elif forest[i]:
-                base = (62, 79, 51)
+                base = (45, 60, 36)  # Pine humus
             else:
-                base = (126, 130, 83)
+                base = (91, 102, 59)  # Garrigue
             # Crossfade to exposed limestone between 24 and 39 degrees.
             rock = min(1., max(0., (slope[i]*90/255-24)/15))
             grain = rng.randrange(-6, 7) + (height[i]/65535-.35)*9
-            for channel, stone in zip(base, (184, 176, 160)):
+            for channel, stone in zip(base, (142, 134, 120)):
                 pixels.append(round(channel+(stone-channel)*rock+grain))
     header = struct.pack(">IIBBBBB", size, size, 8, 2, 0, 0, 0)
     return (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header)
@@ -639,8 +639,13 @@ def gameplay_plan(rows, roads, ecology, waterways, hf, start):
         kind = ("weapon", "medical", "food", "ammo", "water")[k%5]
         place("SurvivalLootContainerActor", 10000+k, p, .4, kind=kind)
 
-    for k, lateral in enumerate((-1.25, 1.35, -.55, .4)):
-        loot(k, _along(origin, start["direction"], 9+4*k, lateral))
+    # East/north metres: negative lateral is right after the UE Y flip.
+    # Leave room for the pallets beyond the 2.5 m half-width of the street.
+    for k, (forward, right) in enumerate(((10.5, 3.4), (13, 3.2), (17, 3.45), (19, 3.15))):
+        curb = _along(origin, start["direction"], forward, -right)
+        if not free(curb, 1.5):
+            raise PilotImportError(f"Blocked starter pallet {k} at {curb}")
+        loot(k, curb)
 
     # Anchor power and both benches to one open site beside a central shelter.
     def distance(item):

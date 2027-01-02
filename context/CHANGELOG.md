@@ -1,5 +1,11 @@
 # Context change log
 
+## 2027-01-02 · Gémenos FPS slice and Wave 2 polish
+
+- Hugues reports that Wave 1 compiled in UE 5.5 on the Lenovo RTX 5070, built `/Game/Maps/Gemenos_Pilot` and produced five GPU screenshots. The playable world includes a HUD, combat, loot, infected AI, day/night, weather and `-AutoVerifyShots`.
+- Wave 2 replaces default mesh materials with a shared tint, adds ground detail, reduces sunlight and moves four starter pallets to the right curb. The camera previously blended inward at 10/s and hid the body below 80 cm. It now snaps to the eye on entry and hides the body in first person or below 85 cm.
+- [Linux checks](../roadmap/KPI_SCORECARD.md) passed. The revised capture starts sampling after six seconds and excludes one frame per screenshot. Wave 2 Lenovo visuals and FPS await a rebuild and capture. No decision status or gate changed.
+
 ## 2027-01-02 · Windows MSVC & UE 5.5 Lenovo build, Gémenos import, and headless smoke test
 
 - Built and verified `integration/ue55-unified` on the target Windows laptop (`LAPTOP-COVG0P3C`, Ryzen 9 8940HX, RTX 5070 Laptop GPU, VS 2022 17.14 / MSVC 19.44, UE 5.5 at `C:\Users\Hugues Esclapez\Epic Games\UE_5.5`). Kept `"EngineAssociation": "5.5"` untouched; UE 5.9 was not used.

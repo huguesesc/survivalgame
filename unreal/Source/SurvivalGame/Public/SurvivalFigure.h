@@ -11,9 +11,11 @@ class UMeshComponent;
 
 namespace SurvivalVisual
 {
-void Paint(UMeshComponent* Mesh, FLinearColor Color);
+inline FLinearColor FromHexSRGB(const TCHAR* Hex) { return FLinearColor::FromSRGBColor(FColor::FromHex(Hex)); }
+void Paint(UMeshComponent* Mesh, FLinearColor Color, float Roughness = .68f, float Metallic = .08f);
 UStaticMeshComponent* Part(USceneComponent* Parent, FVector Offset, FVector Size, FLinearColor Color,
-                            const TCHAR* Shape = TEXT("Cube"), FRotator Rotation = FRotator::ZeroRotator);
+                            const TCHAR* Shape = TEXT("Cube"), FRotator Rotation = FRotator::ZeroRotator,
+                            float Roughness = .68f, float Metallic = .08f);
 void Sound(AActor* Source, float Length, float Pitch, float Gain, float Noise);
 }
 

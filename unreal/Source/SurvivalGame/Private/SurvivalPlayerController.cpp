@@ -1,6 +1,7 @@
 #include "SurvivalPlayerController.h"
 #include "Camera/CameraActor.h"
 #include "CollisionQueryParams.h"
+#include "Engine/Engine.h"
 #include "Engine/HitResult.h"
 #include "Components/CapsuleComponent.h"
 #include "EngineUtils.h"
@@ -12,7 +13,6 @@
 #include "Misc/Paths.h"
 #include "SurvivalGameModule.h"
 #include "SurvivalInfectedEnemy.h"
-#include "SurvivalInteractableActors.h"
 #include "UnrealClient.h"
 #include "Engine/LocalPlayer.h"
 #include "Misc/CommandLine.h"
@@ -54,6 +54,7 @@ void ASurvivalPlayerController::BeginPlay()
     Super::BeginPlay();
     if (!IsLocalController()) return;
     bVerifyShots = FParse::Param(FCommandLine::Get(),TEXT("AutoVerifyShots"));
+    if (bVerifyShots && GEngine) GEngine->Exec(GetWorld(), TEXT("DisableAllScreenMessages"));
     InventoryViewModel = NewObject<USurvivalInventoryViewModel>(this);
     InventoryViewModel->Bind(Host());
     SetInputMode(FInputModeGameOnly());
@@ -256,27 +257,41 @@ void ASurvivalPlayerController::VerifyFrame()
     if (!VerifyStart)
     {
         VerifyStart = PreviousTime = Now;
-        Village = Survivor->GetActorLocation();
-        Street = GetControlRotation();
         IFileManager::Get().MakeDirectory(*Dir,true);
     }
+    constexpr double Warmup = 6.0;
+    constexpr double Finish = 16.5;
     const double T = Now - VerifyStart;
-    if (PreviousTime >= VerifyStart + 2 && Now > PreviousTime && T <= 13.5)
-        FrameTimes.Add((Now-PreviousTime)*1000);
+    // Count complete intervals only. Capture/readback occurs after the request
+    // tick, so discard exactly the next interval before checking pending shots.
+    if (PreviousTime >= VerifyStart + Warmup && Now > PreviousTime && T <= Finish)
+    {
+        ++RawFrameCount;
+        RawFrameSeconds += Now - PreviousTime;
+        if (!bSkipCaptureFrame) FrameTimes.Add((Now-PreviousTime)*1000);
+    }
+    bSkipCaptureFrame = false;
     PreviousTime = Now;
-    if (FScreenshotRequest::IsScreenshotRequested() && T < 18) return;
+    if (T < Warmup) return;
 
-    constexpr double Times[] = {4,6,8,10,12};
-    constexpr const TCHAR* Names[] = {TEXT("shot_01_3p_village.png"),TEXT("shot_02_1p_street.png"),
-        TEXT("shot_03_enemy_hud.png"),TEXT("shot_04_inventory.png"),TEXT("shot_05_overview.png")};
+    struct FShot { double Time; const TCHAR* Name; };
+    static constexpr FShot Shots[] = {
+        {6.5, TEXT("shot_01_3p_village.png")},
+        {9.0, TEXT("shot_02_1p_street.png")},
+        {11.5, TEXT("shot_03_enemy_hud.png")},
+        {13.5, TEXT("shot_04_inventory.png")},
+        {15.5, TEXT("shot_05_overview.png")}
+    };
+    constexpr int32 ShotCount = static_cast<int32>(UE_ARRAY_COUNT(Shots));
     const auto Press = [Live](sc::Action Action)
     {
         (void)Live->button(sc::InputDevice::KeyboardMouse,Action,true);
         (void)Live->button(sc::InputDevice::KeyboardMouse,Action,false);
     };
-    if (VerifyStage == static_cast<int32>(UE_ARRAY_COUNT(Times)))
+    if (T >= Finish)
     {
-        if (T < 13.5) return;
+        if (VerifyStage != ShotCount || FScreenshotRequest::IsScreenshotRequested())
+            UE_LOG(LogSurvival,Error,TEXT("Incomplete verification capture at %.2f s"),T);
         FrameTimes.Sort();
         const int32 Count = FrameTimes.Num();
         double Total = 0;
@@ -286,19 +301,21 @@ void ASurvivalPlayerController::VerifyFrame()
             return Count ? FrameTimes[static_cast<int32>(FMath::CeilToInt(Fraction*Count))-1] : 0.;
         };
         const FString Json = FString::Printf(
-            TEXT("{\"avg_fps\":%.3f,\"p50_ms\":%.3f,\"p95_ms\":%.3f,\"min_fps\":%.3f,\"frame_count\":%d}"),
-            Total ? Count*1000./Total : 0.,Quantile(.50),Quantile(.95),Count ? 1000./FrameTimes.Last() : 0.,Count);
+            TEXT("{\"avg_fps\":%.3f,\"p50_ms\":%.3f,\"p95_ms\":%.3f,\"min_fps\":%.3f,")
+            TEXT("\"frame_count\":%d,\"raw_avg_fps\":%.3f,\"excluded_frames\":%d}"),
+            Total ? Count*1000./Total : 0.,Quantile(.50),Quantile(.95),Count ? 1000./FrameTimes.Last() : 0.,
+            Count,RawFrameSeconds ? RawFrameCount/RawFrameSeconds : 0.,RawFrameCount-Count);
         if (!FFileHelper::SaveStringToFile(Json,*(Dir/TEXT("verify_fps.json")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM))
             UE_LOG(LogSurvival,Error,TEXT("Failed to write verification metrics"));
         bVerifyShots = false;
         FGenericPlatformMisc::RequestExit(false);
         return;
     }
+    if (VerifyStage == ShotCount || FScreenshotRequest::IsScreenshotRequested()) return;
+    const FShot& Shot = Shots[VerifyStage];
     if (!bPendingShot)
     {
-        // Settle the boom before capture. Keep the enemy setup short so it stays in frame.
-        const double Lead = VerifyStage == 2 ? .18 : .95;
-        if (T < Times[VerifyStage]-Lead) return;
+        if (T < Shot.Time - .5) return;
         if (VerifyStage < 2)
         {
             if ((Live->perspective() == sc::CameraMode::FirstPersonBodycam) == (VerifyStage == 0))
@@ -306,16 +323,8 @@ void ASurvivalPlayerController::VerifyFrame()
             if (!VerifyStage)
             {
                 Village = Survivor->GetActorLocation();
-                double Best = TNumericLimits<double>::Max();
-                for (TActorIterator<ASurvivalLootContainerActor> It(GetWorld()); It; ++It)
-                {
-                    const FVector To = It->GetActorLocation()-Village;
-                    if (To.SizeSquared() < Best)
-                    {
-                        Street = FRotator(-9,To.Rotation().Yaw,0);
-                        Best = To.SizeSquared();
-                    }
-                }
+                // PlayerStart follows the street. The loot is off to its right.
+                Street = FRotator(-9,GetControlRotation().Yaw,0);
             }
             SetControlRotation(Street);
         }
@@ -366,8 +375,9 @@ void ASurvivalPlayerController::VerifyFrame()
         bPendingShot = true;
         return;
     }
-    if (T < Times[VerifyStage]) return;
-    FScreenshotRequest::RequestScreenshot(Dir/Names[VerifyStage],VerifyStage != 4,false);
+    if (T < Shot.Time) return;
+    FScreenshotRequest::RequestScreenshot(Dir/Shot.Name,VerifyStage != 4,false);
+    bSkipCaptureFrame = true;
     ++VerifyStage;
     bPendingShot = false;
 }

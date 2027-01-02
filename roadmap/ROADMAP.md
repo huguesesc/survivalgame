@@ -4,24 +4,20 @@
 
 | Gate | Phase | Indicative effort | Depends on | Status |
 |---|---|---:|---|---|
-| M0 | Studio setup and feasibility | 1–3 weekends | — | In progress · [Windows and Linux evidence](KPI_SCORECARD.md), UE build and tile import pending |
-| M1 | First-person feel + map graybox | 3–6 weekends | M0 | Spring-arm and importer contracts tested on Linux · UE compile and feel pending |
-| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · ViewModel written · widget pending |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Weather and infected director and surface sounds tested on Linux · rendered pilot pending |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Weapon handling, attachments, tactics, armor and optional healing tested on Linux · playable lab pending |
-
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Seeded weather and audio descriptors tested on Linux · playback and rendered pilot pending |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested, infected fight back · playable lab pending |
-
-| M1 | First- and third-person feel + map graybox | 3–6 weekends | M0 | Browser exploration, templates and ecology checked · playable graybox pending |
-| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · UI pending |
-| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Windows solo needs and sleep tested · rendered pilot pending |
-| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Linux core tested · playable lab pending |
+| M0 | Studio setup and feasibility | 1–3 weekends | — | Lenovo Editor build and map import reported successful · package pending |
+| M1 | First- and third-person feel + map graybox | 3–6 weekends | M0 | Wave 1 rendered · Wave 2 visual review and physical input tests pending |
+| M2 | Inventory + tablet + persistence | 4–8 weekends | M1 | Windows disk recovery tested · pilot inventory HUD · usability and packaged restart pending |
+| M3 | Stealth, survival clock + infected | 4–8 weekends | M1/M2 | Pilot weather and infected AI · perception, sound and workload checks pending |
+| M4 | Fictional combat + environmental material lab | 3–6 weekends | M1/M3 | Pilot combat · handling, attachments, tactics and armor tested on Linux · lab pending |
 | M5 | Vehicles, cargo + base logistics | 4–8 weekends | M2/M3 | Windows shelter and transport core tested · playable loop pending |
 | M6 | Integrated solo vertical slice | 6–12 weekends | M2–M5 | Scripted 60-minute and 24-hour headless runs passed on Linux · world ledger tested over nine game days · playable slice pending |
 | M7 | Expand world, simulation & original assets | Ongoing; staged 3–6 month tranches | M6 | Deferred until gate |
 | M8 | Private co-op conversion | 2–6+ months; iterative | M6, networking gates throughout | Later · host and guest bridge tested in process, no transport |
 | M9 | Public multiplayer scaling | Multi-stage, potentially team/infrastructure | M8 | Long-term |
+
+## Gémenos UE 5.5 FPS slice · 2027-01-02
+
+Hugues reports a successful Wave 1 build of `/Game/Maps/Gemenos_Pilot` and five GPU captures on the Lenovo RTX 5070. The playable world connects HUD, combat, loot, infected AI, day/night and weather. Wave 2 revises materials, light, roadside placement, D-025 transitions and `-AutoVerifyShots`. [Linux checks](KPI_SCORECARD.md) passed. Lenovo visual review, Wave 2 FPS, packaging and the M6 session remain open.
 
 ## Package 22 · 2026-12-29
 
@@ -160,7 +156,7 @@ The [browser preview](../tools/graybox_viewer/README.md) lets reviewers inspect 
 - **Exit:** reproducible project opens and packages on target Windows laptop, agent can build/test and collect evidence; one tile import with deterministic manifest; engine selection recorded. KPI K01/K02/K03 baseline established. No gameplay promises.
 
 ## M1 — Camera and world test
-- [ ] Toggle between first-person bodycam and third-person chase view (D-025). Core and UE code written, UE uncompiled.
+- [ ] Toggle between first-person bodycam and third-person chase view (D-025). Wave 1 rendered both views. Recheck the Wave 2 transition near walls.
 
 - [x] Check browser perspective switching, terrain clearance and D-022 lookups against the compiled Gémenos mesh.
 - [ ] In a playable cell, switch first/third person on the same character. Review stance continuity, camera comfort, terrain and wall occlusion on both inputs.

@@ -1,5 +1,15 @@
 # Next three work packages
 
+## 2027-01-02 · Gémenos Wave 2
+
+Hugues reports a clean Wave 1 UE 5.5 build, the playable Gémenos world and five Lenovo RTX 5070 screenshots. The slice includes HUD, combat, loot, infected AI, day/night, weather and `-AutoVerifyShots`. [Wave 2 Linux checks](KPI_SCORECARD.md) passed.
+
+1. Rebuild the Win64 Release core and Development Editor, then rerun [the map builder](../unreal/Content/Python/build_gemenos_pilot_level.py) to save the generated materials and map.
+2. Run `/Game/Maps/Gemenos_Pilot -game -AutoVerifyShots` on the Lenovo. Review the five new PNGs for tint, head clearance, roadside supplies, terrain, enemy visibility and clean HUD. Record settings and the pending Wave 2 FPS from `Saved/VerifyShots/verify_fps.json`.
+3. Test rapid view changes near walls on both devices. Keep the packaged restart and three five-minute K02 routes as separate gates.
+
+### Prior handoffs
+
 **2027-01-02 · Unified UE 5.5 Lenovo build** — Windows MSVC CTest (**26/26 passed**), UE 5.5 `SurvivalGameEditor` compile (**succeeded**), headless Gémenos `surround` import (2,878 pilot actors + 2,148 roofed building shells + 4 DataTables + walkable terrain proxy saved to `/Game/Maps/Gemenos_Pilot`), and headless `-game -nullrhi` map load smoke test (**passed**) are all green on `LAPTOP-COVG0P3C`. Next: open `unreal/SurvivalGame.uproject` in UE 5.5 Editor on the Lenovo to playtest movement and D-025 1st/3rd-person toggle (`P` / hold gamepad `A`), measure real RTX 5070 FPS, optionally import `data/gemenos_pilot/surround_height.png` as a native UE Landscape via Landscape Mode, and review open design decisions (D-027 roof heuristics and Q227–Q236).
 
 **2026-12-29 · Package 22** — Review [buildings_3d](../data/gemenos_pilot/buildings_3d.json) roof heuristics (D-027, P) and decide whether the 260 buildings without a BD TOPO or Overture height should keep D-022 estimates. Next, run `import_building_shells` in UE 5.5 on the Lenovo beside the unified importer, and check eave placement on slopes. Optionally add a viewer layer colouring buildings by height source.
@@ -45,7 +55,7 @@ The following entries record earlier plans. The current checkout includes a reco
 
 **2026-12-18 · Package 5 review fixes tested** — The [standalone core](../core/survival_core/README.md) rejects mismatched combat and inventory revisions and out-of-bounds driving. [Linux evidence](KPI_SCORECARD.md) covers five CTest suites and 32 pytest cases. M0–M5 remain open. The [Package 4 viewer](../tools/graybox_viewer/README.md) runs separately via `python3 tools/graybox_viewer/serve.py`.
 
-### Active priorities
+### Earlier priority lists
 
 1. **M0 / DEV-01** — Next build both core libraries with MSVC, run the 24 CTest entries there, and compile the Package 9, 10 and 16 module using the [Windows steps and first checks](../unreal/README.md). Expect some compile fixes. The existing Win64 library predates Package 9 and must be rebuilt. Toggle the view near walls and in the truck, since collision has only been tested in the core. Verify engine availability and version before editor integration. Record SSD budget, tool versions, generation, editor build, launch and packaged smoke results. Establish K01–K03 with appropriate scenes before engine commitment. Then compare native first-person rendering and one locomotion path against the lightweight foundation. Lyra stays an architecture reference.
 2. **M0 / GEO-01** — Use Landmark jump and the core boundary layer to review the proposed P/R squares with Hugues. Check whether 42 core building centroids give enough village play space. Verify 10 independent controls, datum, road grades, tile seams and [license evidence](../ASSET_PROVENANCE.md). Import one terrain into UE5 on Windows, check orientation and scale, then measure urban/rural streaming and package cost. Keep expansion gated.

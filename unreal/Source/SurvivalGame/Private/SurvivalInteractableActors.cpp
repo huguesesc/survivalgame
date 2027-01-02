@@ -228,11 +228,12 @@ void ASurvivalLootContainerActor::BeginPlay()
     using namespace SurvivalVisual;
     const auto Kind = KindName();
     FVector Size(66,46,42);
-    Tint = {.42f,.255f,.102f};
-    if (Kind == TEXT("weapon")) { Size = {108,42,24}; Tint = {.16f,.21f,.07f}; }
-    if (Kind == TEXT("ammo")) { Size = {42,29,32}; Tint = {.055f,.116f,.065f}; }
-    if (Kind == TEXT("medical")) { Size = {48,36,32}; Tint = {.8f,.8f,.74f}; }
-    if (Kind == TEXT("water")) { Size = {33,25,48}; Tint = {.024f,.19f,.5f}; }
+    Tint = FromHexSRGB(TEXT("9E7B42"));
+    if (Kind == TEXT("weapon")) { Size = {108,42,24}; Tint = FromHexSRGB(TEXT("2B3B24")); }
+    if (Kind == TEXT("ammo")) { Size = {42,29,32}; Tint = FromHexSRGB(TEXT("25402A")); }
+    if (Kind == TEXT("medical")) { Size = {48,36,32}; Tint = FromHexSRGB(TEXT("DDDCD6")); }
+    if (Kind == TEXT("water")) { Size = {33,25,48}; Tint = FromHexSRGB(TEXT("235A8C")); }
+    LidTint = Kind == TEXT("medical") ? FromHexSRGB(TEXT("9E2622")) : Tint*1.35f;
     Height = Size.Z;
     Mesh->SetRelativeLocation({0,0,Height/2});
     Mesh->SetRelativeScale3D(Size/100.);
@@ -244,13 +245,13 @@ void ASurvivalLootContainerActor::BeginPlay()
         if (FMath::Abs(Origin.Z-Ground.Z) < 120) SetActorLocation(Ground);
     }
     Paint(Mesh,Tint);
-    Lid = Part(Pivot,{0,0,Height+3},{Size.X+2,Size.Y+2,6},Tint*1.35f);
+    Lid = Part(Pivot,{0,0,Height+3},{Size.X+2,Size.Y+2,6},LidTint);
     const FLinearColor Trim(.045f,.055f,.05f);
     for (double Sign : {-1.,1.})
     {
         if (Kind == TEXT("medical"))
         {
-            const FLinearColor Red(.72f,.016f,.012f);
+            const FLinearColor Red = LidTint;
             Part(Pivot,{0,Sign*18.5,17},{6,2,21},Red);
             Part(Pivot,{0,Sign*18.5,17},{21,2,6},Red);
             Part(Pivot,{Sign*24.5,0,17},{2,6,21},Red);
@@ -282,5 +283,5 @@ void ASurvivalLootContainerActor::RefreshLid()
     Lid->SetRelativeLocationAndRotation(Empty ? FVector(0,Depth,Height+Depth) : FVector(0,0,Height+3),
                                         FRotator(0,0,Empty ? 85 : 0));
     SurvivalVisual::Paint(Mesh,Tint * (Empty ? .25f : 1.f));
-    SurvivalVisual::Paint(Lid,Tint * (Empty ? .28f : 1.35f));
+    SurvivalVisual::Paint(Lid,LidTint * (Empty ? .25f : 1.f));
 }

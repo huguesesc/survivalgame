@@ -49,6 +49,7 @@ public:
 private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Lid;
     FLinearColor Tint = FLinearColor::White;
+    FLinearColor LidTint = FLinearColor::White;
     double Height = 0;
 };
 

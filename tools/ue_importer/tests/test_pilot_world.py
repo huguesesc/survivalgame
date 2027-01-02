@@ -64,7 +64,7 @@ def test_albedo_deterministic_png_with_four_biomes(world):
         assert image.size == (1024, 1024) and image.mode == "RGB"
         colors = image.getcolors(1024**2)
         assert len(colors) > 200
-        for color in [(184, 176, 160), (62, 79, 51), (126, 130, 83), (158, 150, 137)]:
+        for color in [(142, 134, 120), (45, 60, 36), (91, 102, 59), (110, 101, 87)]:
             assert any(pixel == color and count > 100 for count, pixel in colors)
 
 
@@ -148,6 +148,12 @@ def test_start_and_gameplay_clearances_and_identity(world):
                 assert distance >= 8
                 angle = math.radians(start["yaw"])
                 assert (p[0]-xy[0])*math.cos(angle)-(p[1]-xy[1])*math.sin(angle) > .95*distance
+                right = -(p[0]-xy[0])*math.sin(angle)-(p[1]-xy[1])*math.cos(angle)
+                assert 2.5 <= right <= 3.5
+                # Include the full extent of the world-aligned timber deck.
+                width = 1.26 if o["kind"] == "weapon" else .86
+                half = (width*abs(math.sin(angle)) + .64*abs(math.cos(angle))) / 2
+                assert right - half > gp.road_width("residential") / 2
                 starter += 1
         elif o["cls"] == "SurvivalWorkbenchActor":
             assert o["shelter"] in ids
@@ -182,6 +188,53 @@ def editor(monkeypatch):
     builder = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(builder)
     return builder, ue
+
+
+def test_tint_parameters_and_saved_package(editor):
+    builder, ue = editor
+    ue.LinearColor.side_effect = lambda *values: values
+    lib, edit = ue.EditorAssetLibrary, ue.MaterialEditingLibrary
+    lib.does_asset_exist.return_value = False
+    edit.create_material_expression.side_effect = lambda mat, kind, x, y: MagicMock(kind=kind)
+    mat = builder._material("SurvivalTint")
+    ue.AssetToolsHelpers.get_asset_tools().create_asset.assert_called_once_with(
+        "M_SurvivalTint", "/Game/GemenosPilot/Materials", ue.Material, ue.MaterialFactoryNew())
+    edit.set_material_usage.assert_called_once_with(mat, ue.MaterialUsage.MATUSAGE_SKELETAL_MESH)
+    outputs = {dest: node for node, _, dest in (c.args for c in edit.connect_material_property.call_args_list)}
+    prop = ue.MaterialProperty
+    assert outputs[prop.MP_BASE_COLOR].kind == ue.MaterialExpressionVectorParameter
+    for dest, name, default in ((prop.MP_BASE_COLOR, "Color", (.35, .35, .35, 1.)),
+                                (prop.MP_ROUGHNESS, "Roughness", .68), (prop.MP_METALLIC, "Metallic", .08)):
+        if dest != prop.MP_BASE_COLOR:
+            assert outputs[dest].kind == ue.MaterialExpressionScalarParameter
+        outputs[dest].set_editor_property.assert_any_call("parameter_name", name)
+        outputs[dest].set_editor_property.assert_any_call("default_value", default)
+    edit.recompile_material.assert_called_once_with(mat)
+    lib.set_metadata_tag.assert_called_once_with(mat, "PilotGenerator", "M_SurvivalTint")
+    lib.save_loaded_asset.assert_called_once_with(mat, False)
+    lib.save_loaded_asset.return_value = False
+    with pytest.raises(RuntimeError, match="Could not save /Game/GemenosPilot/Materials/M_SurvivalTint"):
+        builder._material("SurvivalTint")
+
+
+def test_terrain_detail_drives_both_color_and_roughness(editor):
+    builder, ue = editor
+    ue.EditorAssetLibrary.does_asset_exist.return_value = False
+    edit = ue.MaterialEditingLibrary
+    edit.create_material_expression.side_effect = lambda mat, kind, x, y: MagicMock(kind=kind)
+    builder._material("GemenosTerrain", texture="albedo")
+    outputs = {dest: node for node, _, dest in (c.args for c in edit.connect_material_property.call_args_list)}
+    inputs = {(dest, pin): src for src, _, dest, pin in (c.args for c in edit.connect_material_expressions.call_args_list)}
+    color = outputs[ue.MaterialProperty.MP_BASE_COLOR]
+    rough = outputs[ue.MaterialProperty.MP_ROUGHNESS]
+    assert color.kind == ue.MaterialExpressionMultiply
+    inputs[color, "A"].set_editor_property.assert_any_call("texture", "albedo")
+    detail = inputs[rough, "Alpha"]
+    assert inputs[detail, "P"].kind == ue.MaterialExpressionWorldPosition
+    for node, a, b in ((inputs[color, "B"], .85, 1.12), (rough, .95, .78)):
+        assert inputs[node, "Alpha"] is detail
+        node.set_editor_property.assert_any_call("const_a", a)
+        node.set_editor_property.assert_any_call("const_b", b)
 
 
 def test_gameplay_adapter_handles_missing_class_and_sets_component_ids(world, editor):
@@ -249,7 +302,9 @@ def test_lighting_adapter_keeps_runtime_tags_and_rotation(editor):
     builder._lighting(actors, 14000)
     sun = spawned[ue.DirectionalLight]
     assert sun.rotation == {"roll":0, "pitch":-38, "yaw":-42}
-    sun.light_component.set_intensity.assert_called_once_with(8)
+    sun.light_component.set_intensity.assert_called_once_with(5.2)
+    ue.LinearColor.assert_any_call(1., .95, .86, 1.)
+    sun.light_component.set_light_color.assert_called_once_with(ue.LinearColor.return_value)
     sun.light_component.set_editor_property.assert_any_call("atmosphere_sun_light", True)
     spawned[ue.SkyLight].light_component.set_editor_property.assert_any_call("real_time_capture", True)
     fog = spawned[ue.ExponentialHeightFog]
@@ -259,6 +314,11 @@ def test_lighting_adapter_keeps_runtime_tags_and_rotation(editor):
         actor.set_actor_label.assert_called_once_with(label)
         actor.set_editor_property.assert_any_call("tags", ["GemenosPilot", label])
     spawned[ue.PostProcessVolume].set_editor_property.assert_any_call("unbound", True)
+    settings = spawned[ue.PostProcessVolume].get_editor_property("settings")
+    for field, value in (("auto_exposure_min_brightness", .4), ("auto_exposure_max_brightness", 1.6)):
+        settings.set_editor_property.assert_any_call(field, value)
+        settings.set_editor_property.assert_any_call("override_"+field, True)
+    spawned[ue.PostProcessVolume].set_editor_property.assert_any_call("settings", settings)
 
 
 def test_mesh_adapter_passes_uv_normals_collision_and_tag(world, editor):

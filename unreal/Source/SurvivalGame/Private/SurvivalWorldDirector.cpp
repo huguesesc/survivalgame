@@ -52,6 +52,11 @@ void ASurvivalWorldDirector::BeginPlay()
 {
     Super::BeginPlay();
     Sun = PilotLight<ADirectionalLight,UDirectionalLightComponent>(GetWorld(),TEXT("GemenosPilot_Sun"));
+    if (Sun)
+    {
+        NoonIntensity = Sun->Intensity;
+        NoonColor = Sun->GetLightColor();
+    }
     Sky = PilotLight<ASkyLight,USkyLightComponent>(GetWorld(),TEXT("GemenosPilot_SkyLight"));
     Fog = PilotLight<AExponentialHeightFog,UExponentialHeightFogComponent>(GetWorld(),TEXT("GemenosPilot_HeightFog"));
 }
@@ -73,9 +78,9 @@ void ASurvivalWorldDirector::Tick(float DeltaSeconds)
     {
         // The atmosphere follows the actual sun below the horizon at dusk.
         Sun->SetWorldRotation(FRotator(-Elevation,Hour*15.-270.,0));
-        const auto Warm = FLinearColor::MakeFromColorTemperature(3100.f + High*3050.f);
+        const auto Warm = FMath::Lerp(FLinearColor::MakeFromColorTemperature(3100.f), NoonColor, High);
         Sun->SetLightColor(FMath::Lerp(FLinearColor(.29f,.42f,.74f),Warm,Day));
-        Sun->SetIntensity(Day*(2.f + 9.f*High)*(1.f-.78f*Cloud));
+        Sun->SetIntensity(NoonIntensity * Day * (.18f + .82f*High) * (1.f-.78f*Cloud));
     }
     Moon->SetWorldRotation(FRotator(Elevation,Hour*15.-90.,0));
     Moon->SetIntensity(.17f*(1.f-Day)*(1.f-.54f*Cloud));

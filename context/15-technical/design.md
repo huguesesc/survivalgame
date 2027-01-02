@@ -19,6 +19,10 @@ R: tune gameplay via versioned data profiles, not dozens of visible sliders at f
 
 R: keep the geometry/building IDs, interaction collision and save state decoupled from visual meshes. Upgrade materials, vegetation, silhouettes, lighting, animation, sound and hero locations incrementally. A small scene can reach high visual quality; an entire AAA-scale world at that fidelity is not a realistic solo-project promise.
 
+## UE 5.5 pilot capture · 2027-01-02
+
+Wave 1 produced five rendered views on the Lenovo RTX 5070 according to Hugues. Rebuild the Win64 core and Editor, then rerun the [pilot builder](../../unreal/Content/Python/build_gemenos_pilot_level.py) to generate the tint material, terrain and map. Launch `UnrealEditor.exe SurvivalGame.uproject /Game/Maps/Gemenos_Pilot -game -AutoVerifyShots` with rendering enabled. Keep the five PNGs, `verify_fps.json` and run settings together. The [scorecard](../../roadmap/KPI_SCORECARD.md) separates this short check from packaged K02. D-017 remains R.
+
 ## Package 9 architecture · 2026-12-25
 
 The first-person slice puts its rules in the engine-free [core](../../core/survival_core/README.md) so Linux tests and UE compile the same source. **UE 5.5 compilation, Editor launch, packaging and play are NOT RUN.** D-017 stays R.

@@ -1,4 +1,5 @@
 #include "SurvivalCharacter.h"
+#include "Camera/PlayerCameraManager.h"
 #include "CollisionQueryParams.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -7,6 +8,7 @@
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
 #include "SurvivalBodycamComponent.h"
 #include "SurvivalCombatComponent.h"
 #include "SurvivalInteractable.h"
@@ -26,7 +28,7 @@ namespace
 
 constexpr double AimRangeCm = 30000;
 constexpr double LeanProbeCm = 28;
-constexpr double BodyVisibleCm = 80;
+constexpr double BodyVisibleCm = 85;
 }
 
 ASurvivalCharacter::ASurvivalCharacter()
@@ -79,7 +81,10 @@ void ASurvivalCharacter::BeginPlay()
     Body->SetRelativeLocation({0,0,-GetCapsuleComponent()->GetScaledCapsuleHalfHeight()});
     GetMesh()->AttachToComponent(Body,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
     Body->Build(this,false);
+    Body->SetOwnerNoSee(true);
+    GetMesh()->SetOwnerNoSee(true);
     AssembleWeapon();
+    Weapon->SetVisibility(false, true);
     if (auto* Simulation = Host())
         Simulation->OnSessionRestored.AddUObject(this, &ASurvivalCharacter::HandleSessionRestored);
 }
@@ -106,7 +111,7 @@ void ASurvivalCharacter::Tick(float DeltaSeconds)
 
     FireDelay -= DeltaSeconds;
     FlashTime -= DeltaSeconds;
-    Flash->SetVisibility(FlashTime > 0);
+    Flash->SetVisibility(Weapon->IsVisible() && FlashTime > 0);
     if (Simulation->IsDead())
     {
         GetCharacterMovement()->StopMovementImmediately();
@@ -253,15 +258,29 @@ void ASurvivalCharacter::AdvanceCamera(const sc::SliceCoordinator& Slice, float 
             Frame.lean_clearance = Wall.Time;
     }
     const float HalfHeight = GetCapsuleComponent()->GetScaledCapsuleHalfHeight();
+    const bool FirstPerson = Frame.mode == sc::CameraMode::FirstPersonBodycam;
+    if (FirstPerson && Bodycam->BoomLengthCm() > 0)
+    {
+        // Drop the previous view's temporal history when snapping to the eye.
+        if (auto* Player = Cast<APlayerController>(GetController()); Player && Player->PlayerCameraManager)
+            Player->PlayerCameraManager->SetGameCameraCutThisFrame();
+    }
     Bodycam->Advance(DeltaSeconds, Frame, GetControlRotation(), HalfHeight);
-    const bool bHideBody = Bodycam->BoomLengthCm() < BodyVisibleCm;
+    const bool bHideBody = FirstPerson || Bodycam->BoomLengthCm() < BodyVisibleCm;
     Body->SetRelativeLocation({0,0,-HalfHeight});
     Body->SetRelativeScale3D(FVector(1,1,HalfHeight / 92.));
     GetMesh()->SetRelativeLocation(FVector::ZeroVector);
     Body->Pose(DeltaSeconds,GetVelocity().Size2D());
     Body->SetOwnerNoSee(bHideBody);
     GetMesh()->SetOwnerNoSee(bHideBody);
-    PresentWeapon(Slice,DeltaSeconds,bHideBody);
+    // Hide the world weapon too if a wall pushes chase view into the body.
+    const bool ShowWeapon = FirstPerson || !bHideBody;
+    if (Weapon->IsVisible() != ShowWeapon)
+    {
+        Weapon->SetVisibility(ShowWeapon, true);
+        Flash->SetVisibility(ShowWeapon && FlashTime > 0);
+    }
+    PresentWeapon(Slice,DeltaSeconds,FirstPerson);
 }
 
 void ASurvivalCharacter::Jump()
@@ -276,28 +295,33 @@ void ASurvivalCharacter::Jump()
 void ASurvivalCharacter::AssembleWeapon()
 {
     using namespace SurvivalVisual;
-    const FLinearColor Iron(.055f,.065f,.076f), Black(.014f,.02f,.025f), Grip(.095f,.097f,.065f);
-    Part(Weapon,{0,0,0},{25,6,8},Iron);
+    const FLinearColor Black(.008f,.009f,.011f), Grip(.045f,.048f,.035f);
+    const auto Gunmetal = [this](FVector Offset, FVector Size, const TCHAR* Shape = TEXT("Cube"),
+                                 FRotator Rotation = FRotator::ZeroRotator)
+    {
+        Part(Weapon,Offset,Size,FromHexSRGB(TEXT("1E2126")),Shape,Rotation,.35f,.65f);
+    };
+    Gunmetal({0,0,0},{25,6,8});
     Part(Weapon,{-19,0,-1},{15,5,6},Black);
     Part(Weapon,{-27,0,-2},{4,6,12},Grip);
     Part(Weapon,{-5,0,-8},{5,4,12},Grip,TEXT("Cube"),FRotator(-16,0,0));
     Part(Weapon,{8,0,-9},{7,4,15},Black,TEXT("Cube"),FRotator(10,0,0));
     Part(Weapon,{25,0,0},{26,5,6},Grip);
-    for (double X : {15.,20.,25.,30.,35.}) Part(Weapon,{X,0,.1},{2,5.5,6.6},Iron);
-    Part(Weapon,{49,0,0},{2.7,2.7,24},Black,TEXT("Cylinder"),FRotator(90,0,0));
-    Part(Weapon,{59,0,0},{3.6,3.6,6},Iron,TEXT("Cylinder"),FRotator(90,0,0));
+    for (double X : {15.,20.,25.,30.,35.}) Gunmetal({X,0,.1},{2,5.5,6.6});
+    Gunmetal({49,0,0},{2.7,2.7,24},TEXT("Cylinder"),FRotator(90,0,0));
+    Gunmetal({59,0,0},{3.6,3.6,6},TEXT("Cylinder"),FRotator(90,0,0));
     Part(Weapon,{0,0,4.6},{23,4,1.3},Black);
-    Part(Weapon,{0,0,5.8},{8,5,2},Iron);
+    Gunmetal({0,0,5.8},{8,5,2});
     for (double Y : {-2.6,2.6}) Part(Weapon,{0,Y,9.3},{5,.65,6},Black);
     Part(Weapon,{0,0,12.4},{5,5.8,.65},Black);
     Part(Weapon,{37,0,4.6},{1.4,1,3},Black);
     // Glove and cuff wrap the fore-end and keep the near plane clear at full aim.
     auto* Palm = Part(Weapon,{23,-2,-4},{13,10,9},Black,TEXT("Sphere"));
     auto* Cuff = Part(Weapon,{15,-8,-9},{18,11,11},Grip,TEXT("Cylinder"),FRotator(-48,33,0));
-    auto* Sleeve = Part(Weapon,{3,-14,-18},{16,15,28},Grip,TEXT("Cylinder"),FRotator(-53,30,0));
+    auto* Sleeve = Part(Weapon,{3,-14,-18},{16,15,28},FromHexSRGB(TEXT("2F4028")),TEXT("Cylinder"),FRotator(-53,30,0));
     FirstPersonParts = {Palm,Cuff,Sleeve};
     for (double X : {19.,22.,25.,28.})
-        FirstPersonParts.Add(Part(Weapon,{X,3.3,-1},{2.8,3,7},Iron,TEXT("Sphere"),FRotator(0,0,-12)));
+        FirstPersonParts.Add(Part(Weapon,{X,3.3,-1},{2.8,3,7},Black,TEXT("Sphere"),FRotator(0,0,-12)));
     for (UStaticMeshComponent* Piece : FirstPersonParts)
     {
         Piece->SetOnlyOwnerSee(true);
@@ -305,17 +329,17 @@ void ASurvivalCharacter::AssembleWeapon()
     }
 }
 
-void ASurvivalCharacter::PresentWeapon(const sc::SliceCoordinator& Slice, float Seconds, bool Close)
+void ASurvivalCharacter::PresentWeapon(const sc::SliceCoordinator& Slice, float Seconds, bool FirstPerson)
 {
     const bool Aiming = Slice.input().held(sc::Action::SecondaryAction) && !SeatedVehicle;
     AimBlend = FMath::FInterpTo(AimBlend,Aiming ? 1.f : 0.f,Seconds,13.f);
     Bodycam->SetFieldOfView(FMath::Lerp(Bodycam->FieldOfView,62.f,AimBlend));
     Light->SetVisibility(Slice.session().simulation.actor()->flashlight);
     Light->SetWorldLocation(Bodycam->GetEyeLocation()+Bodycam->GetForwardVector()*25);
-    USceneComponent* Parent = Close ? static_cast<USceneComponent*>(Bodycam.Get()) : GetRootComponent();
+    USceneComponent* Parent = FirstPerson ? static_cast<USceneComponent*>(Bodycam.Get()) : GetRootComponent();
     if (Weapon->GetAttachParent() != Parent)
         Weapon->AttachToComponent(Parent,FAttachmentTransformRules::SnapToTargetNotIncludingScale);
-    for (UStaticMeshComponent* Piece : FirstPersonParts) Piece->SetVisibility(Close);
+    for (UStaticMeshComponent* Piece : FirstPersonParts) Piece->SetVisibility(FirstPerson);
     const bool Rifle = Slice.weapon().definition == "carbine";
     const double Scale = Rifle ? 1. : .78;
     Weapon->SetRelativeScale3D(FVector(Scale));
@@ -324,12 +348,12 @@ void ASurvivalCharacter::PresentWeapon(const sc::SliceCoordinator& Slice, float 
     Kick = FMath::FInterpTo(Kick,0.f,Seconds,15.f);
     const double Bob = Pace * (1.-AimBlend);
     const bool Handling = Slice.session().weapons.handling().has_value();
-    FVector Offset = Close ? FMath::Lerp(FVector(41,15,-18),FVector(38,0,-9.4*Scale),double(AimBlend))
+    FVector Offset = FirstPerson ? FMath::Lerp(FVector(41,15,-18),FVector(38,0,-9.4*Scale),double(AimBlend))
                            : FVector(34,14,GetCapsuleComponent()->GetScaledCapsuleHalfHeight()*.45);
     Offset += FVector(-6*Kick,1.4*Bob*FMath::Sin(WalkPhase),Bob*FMath::Cos(2*WalkPhase));
-    const double Pitch = Close ? 0 : GetControlRotation().GetNormalized().Pitch;
+    const double Pitch = FirstPerson ? 0 : GetControlRotation().GetNormalized().Pitch;
     Weapon->SetRelativeLocationAndRotation(Offset,FRotator(Pitch + Kick*6 - (Handling ? 22 : 0),
-        Close ? -5*(1-AimBlend) : 0,Handling ? -28 : 0));
+        FirstPerson ? -5*(1-AimBlend) : 0,Handling ? -28 : 0));
 }
 
 void ASurvivalCharacter::Fire(sc::InputDevice Device)
@@ -373,7 +397,7 @@ void ASurvivalCharacter::Fire(sc::InputDevice Device)
     FireDelay = .12f;
     Kick = 1;
     FlashTime = .075f + GetWorld()->GetDeltaSeconds();
-    Flash->SetVisibility(true);
+    Flash->SetVisibility(Weapon->IsVisible());
     SurvivalVisual::Sound(this,.36f,152.f,.91f,.74f);
     const FVector Finish = Blocked ? FVector(Contact.ImpactPoint) : End;
     DrawDebugLine(GetWorld(),Flash->GetComponentLocation(),Finish,FColor(255,188,82),false,.06f,0,1.3f);

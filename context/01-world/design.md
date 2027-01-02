@@ -16,6 +16,10 @@
 
 See [geodata feasibility](geodata-feasibility.md). Design constraint: large region can be grayboxed before detailed environments; avoid treating original real properties as accurate private interiors.
 
+## Gémenos pilot presentation · 2027-01-02
+
+Hugues’s Wave 1 review flagged pale village ground, flat hills and supplies blocking the road. The [level builder](../../unreal/Content/Python/build_gemenos_pilot_level.py) now combines dusty earth, sage grass, pine humus and weathered limestone with world-space grain. The day/night director uses the level’s warm 5.2 sun as its clear midday peak. The four starter pallets sit 3.15–3.45 m right of the street centre. Review the rebuilt scene on the Lenovo before judging Q011.
+
 ## 2026-12-17 refinement
 The owner accepts Gémenos as first manageable geographic pilot and wants reproducible modular building templates. Exact AOI, eventual world location and expansion are still open. Montréal is a candidate second benchmark; see [real-world and character pipeline research](../15-technical/animation-and-geodata.md). Prototype visual fidelity should be comparable in ambition to an ordinary survival sandbox (DayZ as reference, not a copied asset/style); much higher realism later if performance and resources permit.
 

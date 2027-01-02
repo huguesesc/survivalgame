@@ -39,11 +39,13 @@ const BodycamPose& BodycamSolver::step(double seconds, const BodycamFrame& f, co
     approach(eye_, prone ? 0.4 : crouched ? 1.1 : 1.65, 10);
     approach(strain_.tremor, bounded(f.strain.tremor, 0, 1), 2);
     approach(strain_.sway, bounded(f.strain.sway, 0, 1), 2);
-    // The mode sets the look and the target length. A wall shortens the boom without changing the look.
-    const double third = f.mode == CameraMode::ThirdPersonChase ? 1 : 0;
-    approach(chase_, third, 10);
-    approach(boom_, third, 10);
-    if (third == 0 && chase_ < 1e-4) chase_ = boom_ = 0;
+    if (f.mode == CameraMode::ThirdPersonChase) {
+        // Extend quickly on toggle, more gently when recovering from a wall.
+        approach(boom_, 1, boom_ < chase_ ? 10 : 18);
+        approach(chase_, 1, 18);
+    } else {
+        chase_ = boom_ = 0; // Put the view at the eye on the first frame.
+    }
     if (f.freelook) {
         free_yaw_ = std::clamp(free_yaw_ + bounded(f.freelook_yaw, -180, 180), -90., 90.);
         free_pitch_ = std::clamp(free_pitch_ + bounded(f.freelook_pitch, -180, 180), -45., 45.);
